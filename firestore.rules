@@ -6,19 +6,41 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // 個人資料根目錄：只有 UID 本人可以讀寫。
-    match /users/{userId} {
-      allow read, create, update, delete: if signedIn()
-        && request.auth.uid == userId;
+    function ownsUser(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
 
-      // 個人資料的子集合同樣僅限本人。
+    // LifeHub 個人資料根文件：只允許本人存取，且限制欄位及型別。
+    match /users/{userId} {
+      allow read: if ownsUser(userId);
+
+      allow create: if ownsUser(userId)
+        && request.resource.data.keys().hasOnly(['displayName', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['displayName', 'createdAt', 'updatedAt'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 0
+        && request.resource.data.displayName.size() <= 40
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
+
+      allow update: if ownsUser(userId)
+        && request.resource.data.keys().hasOnly(['displayName', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['displayName', 'createdAt', 'updatedAt'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 0
+        && request.resource.data.displayName.size() <= 40
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt is timestamp;
+
+      allow delete: if ownsUser(userId);
+
+      // 個人子集合目前由 UID 隔離；未來新增模組欄位時再逐項收斂規則。
       match /{document=**} {
-        allow read, write: if signedIn()
-          && request.auth.uid == userId;
+        allow read, write: if ownsUser(userId);
       }
     }
 
-    // 其餘路徑一律拒絕；家庭共享規則待成員/邀請機制完成後再新增。
+    // 家庭共享及其他路徑尚未開放，一律拒絕。
     match /{document=**} {
       allow read, write: if false;
     }
