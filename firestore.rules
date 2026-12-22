@@ -342,6 +342,7 @@ service cloud.firestore {
             && data.totalLimit <= 1000000000
             && data.categoryLimits is map
             && data.categoryLimits.size() <= 20
+            && data.categoryLimits.keys().hasOnly(['餐飲','交通','居住','家庭用品','醫療','教育','娛樂','訂閱','其他支出'])
             && data.updatedBy is string
             && data.updatedBy == request.auth.uid
             && data.updatedAt is timestamp;
