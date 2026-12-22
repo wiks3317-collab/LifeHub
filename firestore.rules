@@ -2,37 +2,33 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() {
-      return request.auth != null;
-    }
-
-    function ownsUser(userId) {
-      return signedIn() && request.auth.uid == userId;
-    }
-
+    function signedIn() { return request.auth != null; }
+    function ownsUser(userId) { return signedIn() && request.auth.uid == userId; }
     function memberPath(familyId, userId) {
       return /databases/$(database)/documents/families/$(familyId)/members/$(userId);
     }
-
     function familyPath(familyId) {
       return /databases/$(database)/documents/families/$(familyId);
     }
-
     function invitePath(code) {
       return /databases/$(database)/documents/familyInvites/$(code);
     }
-
     function isFamilyMember(familyId) {
       return signedIn() && exists(memberPath(familyId, request.auth.uid));
     }
-
+    function myRole(familyId) {
+      return isFamilyMember(familyId) ? get(memberPath(familyId, request.auth.uid)).data.role : '';
+    }
     function isFamilyOwner(familyId) {
-      return signedIn()
-        && exists(familyPath(familyId))
-        && get(familyPath(familyId)).data.ownerUid == request.auth.uid;
+      return signedIn() && exists(familyPath(familyId))
+        && get(familyPath(familyId)).data.ownerUid == request.auth.uid
+        && myRole(familyId) == 'owner';
+    }
+    function isFamilyAdmin(familyId) {
+      return signedIn() && isFamilyMember(familyId)
+        && myRole(familyId) in ['owner', 'admin'];
     }
 
-    // Personal profile and private family index: only the UID owner can access.
     match /users/{userId} {
       allow read: if ownsUser(userId);
       allow create: if ownsUser(userId)
@@ -52,13 +48,16 @@ service cloud.firestore {
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.updatedAt is timestamp;
       allow delete: if ownsUser(userId);
-
+      match /familyRefs/{familyId} {
+        allow read: if ownsUser(userId);
+        allow create, update: if ownsUser(userId);
+        allow delete: if ownsUser(userId) || isFamilyAdmin(familyId);
+      }
       match /{document=**} {
         allow read, write: if ownsUser(userId);
       }
     }
 
-    // Family root. Creation must atomically create its owner membership.
     match /families/{familyId} {
       allow read: if isFamilyMember(familyId);
       allow create: if signedIn()
@@ -70,12 +69,22 @@ service cloud.firestore {
         && request.resource.data.createdAt is timestamp
         && request.resource.data.updatedAt is timestamp
         && getAfter(memberPath(familyId, request.auth.uid)).data.role == 'owner';
-      allow update: if isFamilyOwner(familyId)
+      allow update: if (
+        isFamilyOwner(familyId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'updatedAt'])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 40
-        && request.resource.data.updatedAt is timestamp;
+        && request.resource.data.updatedAt is timestamp
+      ) || (
+        isFamilyOwner(familyId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerUid', 'updatedAt'])
+        && request.resource.data.ownerUid is string
+        && request.resource.data.ownerUid != request.auth.uid
+        && request.resource.data.updatedAt is timestamp
+        && getAfter(memberPath(familyId, request.resource.data.ownerUid)).data.role == 'owner'
+        && getAfter(memberPath(familyId, request.auth.uid)).data.role == 'member'
+      );
       allow delete: if isFamilyOwner(familyId);
 
       match /members/{memberUid} {
@@ -87,47 +96,72 @@ service cloud.firestore {
           && request.resource.data.email is string
           && request.resource.data.joinedAt is timestamp
           && (
-            (
-              request.resource.data.role == 'owner'
-              && request.resource.data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'joinedAt'])
-              && getAfter(familyPath(familyId)).data.ownerUid == request.auth.uid
-            )
+            (request.resource.data.role == 'owner'
+              && request.resource.data.keys().hasOnly(['uid','displayName','email','role','joinedAt'])
+              && getAfter(familyPath(familyId)).data.ownerUid == request.auth.uid)
             ||
-            (
-              request.resource.data.role == 'member'
-              && request.resource.data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'inviteCode', 'joinedAt'])
+            (request.resource.data.role == 'member'
+              && request.resource.data.keys().hasOnly(['uid','displayName','email','role','inviteCode','joinedAt'])
               && request.resource.data.inviteCode is string
               && exists(invitePath(request.resource.data.inviteCode))
               && get(invitePath(request.resource.data.inviteCode)).data.familyId == familyId
               && get(invitePath(request.resource.data.inviteCode)).data.used == false
               && get(invitePath(request.resource.data.inviteCode)).data.expiresAt > request.time
               && getAfter(invitePath(request.resource.data.inviteCode)).data.used == true
-              && getAfter(invitePath(request.resource.data.inviteCode)).data.usedBy == request.auth.uid
-            )
+              && getAfter(invitePath(request.resource.data.inviteCode)).data.usedBy == request.auth.uid)
           );
-        allow update: if isFamilyOwner(familyId)
+        allow update: if (
+          isFamilyOwner(familyId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','email','role'])
+          && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','email'])
+              || (memberUid != get(familyPath(familyId)).data.ownerUid
+                  && request.resource.data.role in ['admin','member']))
+        ) || (
+          isFamilyOwner(familyId)
+          && memberUid == request.auth.uid
+          && resource.data.role == 'owner'
+          && request.resource.data.role == 'member'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
+          && getAfter(familyPath(familyId)).data.ownerUid != request.auth.uid
+        ) || (
+          isFamilyAdmin(familyId)
+          && myRole(familyId) == 'admin'
           && memberUid != request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'email']);
-        allow delete: if isFamilyOwner(familyId) && memberUid != get(familyPath(familyId)).data.ownerUid;
+          && resource.data.role == 'member'
+          && request.resource.data.role == 'member'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','email'])
+        ) || (
+          isFamilyOwner(familyId)
+          && memberUid != request.auth.uid
+          && resource.data.role != 'owner'
+          && request.resource.data.role == 'owner'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
+          && getAfter(familyPath(familyId)).data.ownerUid == memberUid
+        );
+        allow delete: if (
+          isFamilyOwner(familyId) && memberUid != get(familyPath(familyId)).data.ownerUid
+        ) || (
+          isFamilyAdmin(familyId) && myRole(familyId) == 'admin'
+          && memberUid != request.auth.uid && resource.data.role == 'member'
+        ) || (
+          signedIn() && memberUid == request.auth.uid && resource.data.role in ['member','admin']
+        );
       }
     }
 
-    // Invite codes can be read individually by signed-in users while valid.
-    // A code is one-time: redemption must atomically create the member and consume the invite.
     match /familyInvites/{code} {
-      allow get: if signedIn()
-        && (
-          resource.data.createdBy == request.auth.uid
-          || (resource.data.used == false && resource.data.expiresAt > request.time)
-        );
-      allow list: if false;
+      allow get: if signedIn() && (
+        resource.data.createdBy == request.auth.uid
+        || (resource.data.used == false && resource.data.expiresAt > request.time)
+      );
+      allow list: if signedIn() && isFamilyAdmin(resource.data.familyId);
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['familyId', 'familyName', 'role', 'createdBy', 'createdAt', 'expiresAt', 'used', 'usedBy'])
+        && request.resource.data.keys().hasOnly(['familyId','familyName','role','createdBy','createdAt','expiresAt','used','usedBy'])
         && request.resource.data.familyId is string
         && request.resource.data.familyName is string
         && request.resource.data.familyName.size() > 0
         && request.resource.data.familyName.size() <= 40
-        && isFamilyOwner(request.resource.data.familyId)
+        && isFamilyAdmin(request.resource.data.familyId)
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.role == 'member'
         && request.resource.data.used == false
@@ -139,15 +173,14 @@ service cloud.firestore {
       allow update: if signedIn()
         && resource.data.used == false
         && resource.data.expiresAt > request.time
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedBy', 'usedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used','usedBy','usedAt'])
         && request.resource.data.used == true
         && request.resource.data.usedBy == request.auth.uid
         && request.resource.data.usedAt is timestamp
         && getAfter(memberPath(resource.data.familyId, request.auth.uid)).data.inviteCode == code;
-      allow delete: if signedIn() && isFamilyOwner(resource.data.familyId);
+      allow delete: if signedIn() && isFamilyAdmin(resource.data.familyId);
     }
 
-    // All other collections and documents remain closed by default.
     match /{document=**} {
       allow read, write: if false;
     }
