@@ -124,6 +124,9 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['familyId', 'familyName', 'role', 'createdBy', 'createdAt', 'expiresAt', 'used', 'usedBy'])
         && request.resource.data.familyId is string
+        && request.resource.data.familyName is string
+        && request.resource.data.familyName.size() > 0
+        && request.resource.data.familyName.size() <= 40
         && isFamilyOwner(request.resource.data.familyId)
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.role == 'member'
