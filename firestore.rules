@@ -190,7 +190,16 @@ service cloud.firestore {
           && validRecurring(request.resource.data)
           && request.resource.data.createdBy == resource.data.createdBy
           && request.resource.data.createdByName == resource.data.createdByName
-          && request.resource.data.createdAt == resource.data.createdAt;
+          && request.resource.data.createdAt == resource.data.createdAt
+        ) || (
+          isFamilyMember(familyId)
+          && (resource.data.createdBy == request.auth.uid || isFamilyAdmin(familyId))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nextDueDate', 'updatedAt'])
+          && request.resource.data.nextDueDate is string
+          && request.resource.data.nextDueDate.size() == 10
+          && request.resource.data.nextDueDate > resource.data.nextDueDate
+          && request.resource.data.updatedAt is timestamp
+        );
         allow delete: if isFamilyMember(familyId)
           && (resource.data.createdBy == request.auth.uid || isFamilyAdmin(familyId));
       }
