@@ -546,25 +546,6 @@ function renderRecurringItems(){
   [toggle,remove].forEach(b=>b.disabled=!canManage);actions.append(generate,toggle,remove);row.append(main,actions);host.append(row);
  });
 }
-function beginEditRecurring(item){
- editingRecurringId=item.id;$("recurringKind").value=item.kind;$("recurringType").value=item.type;$("recurringName").value=item.name;$("recurringAmount").value=item.amount;
- $("recurringCategory").value=item.category;$("recurringCycle").value=item.cycle;$("recurringNextDate").value=item.nextDueDate;$("recurringNote").value=item.note||"";
- $("recurringFormTitle").textContent="編輯固定項目";$("saveRecurringButton").textContent="儲存修改";$("cancelRecurringEditButton").hidden=false;recurringMessage("正在編輯固定項目。");$("recurringForm").scrollIntoView({behavior:"smooth",block:"center"});
-}
-function resetRecurringForm(){editingRecurringId=null;$("recurringForm").reset();$("recurringNextDate").value=localDateValue();$("recurringFormTitle").textContent="新增固定項目";$("saveRecurringButton").textContent="新增項目";$("cancelRecurringEditButton").hidden=true;recurringMessage("");}
-async function saveRecurring(event){
- event.preventDefault();if(!activeUser||!activeFamilyId){recurringMessage("請先登入並選取家庭。",true);return;}
- const amount=Number($("recurringAmount").value),nextDueDate=$("recurringNextDate").value;
- if(!Number.isSafeInteger(amount)||amount<1||amount>1000000000){recurringMessage("金額須為 1 至 1,000,000,000 的整數。",true);return;}
- if(!/^\d{4}-\d{2}-\d{2}$/.test(nextDueDate)){recurringMessage("請選擇有效的到期日。",true);return;}
- const payload={kind:$("recurringKind").value,type:$("recurringType").value,name:$("recurringName").value.trim(),amount,category:$("recurringCategory").value,cycle:$("recurringCycle").value,nextDueDate,note:$("recurringNote").value.trim(),updatedAt:serverTimestamp()};
- if(!payload.name||payload.name.length>60||payload.note.length>200){recurringMessage("請確認項目名稱及備註長度。",true);return;}
- const button=$("saveRecurringButton");setBusy(button,true,"儲存中…");
- try{if(editingRecurringId){await updateDoc(doc(db,"families",activeFamilyId,"recurringItems",editingRecurringId),payload);recurringMessage("固定項目已更新。");}
- else{await setDoc(doc(collection(db,"families",activeFamilyId,"recurringItems")),{...payload,active:true,createdBy:activeUser.uid,createdByName:($("profileName").value.trim()||activeUser.displayName||activeUser.email||"家庭成員").slice(0,40),createdAt:serverTimestamp()});recurringMessage("固定項目已新增。");}
- resetRecurringForm();await loadRecurringItems(activeFamilyId);
- }catch(error){console.error("儲存固定項目失敗",error);recurringMessage("儲存失敗："+(error.code||error.message||"未知錯誤")+"。請確認第七階段 Firestore Rules 已發布。",true);}finally{setBusy(button,false);}
-}
 async function toggleRecurring(item){
  if(!(activeRole==="owner"||activeRole==="admin"||item.createdBy===activeUser?.uid))return;
  try{await updateDoc(doc(db,"families",activeFamilyId,"recurringItems",item.id),{active:!item.active,updatedAt:serverTimestamp()});await loadRecurringItems(activeFamilyId);}catch(error){recurringMessage("狀態更新失敗："+(error.code||error.message||"未知錯誤"),true);}
