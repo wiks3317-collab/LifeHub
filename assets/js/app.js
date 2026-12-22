@@ -30,10 +30,13 @@ function makeCode() {
 }
 
 async function loadProfile(user) {
+  $("accountMenuToggle").hidden = !user;
+  $("accountMenu").hidden = true;
+  $("accountMenuToggle").setAttribute("aria-expanded","false");
   $("profileSection").hidden = !user;
   $("familySection").hidden = !user;
   $("saveProfileButton").disabled = !user;
-  if (!user) { $("familyList").replaceChildren(); $("familyDetail").hidden = true; $("financePanel").hidden = true; $("financeModuleButton").disabled = true; transactions = []; recurringItems = []; return; }
+  if (!user) { $("familyList").replaceChildren(); $("familyDetail").hidden = true; $("financePanel").hidden = true; $("financeModuleButton").textContent = "請先登入並選擇家庭"; transactions = []; recurringItems = []; return; }
   $("profileName").value = user.displayName || "";
   $("profileEmail").textContent = user.email || "未提供電子郵件";
   $("profileUid").textContent = user.uid;
@@ -107,7 +110,6 @@ async function selectFamily(familyId) {
     $("deleteFamilyButton").hidden = activeRole !== "owner";
     $("inviteResult").textContent = "";
     $("financeFamilyName").textContent = data.name || family.name || "家庭空間";
-    $("financeModuleButton").disabled = false;
     $("financeModuleButton").textContent = "開啟家庭記帳";
     const list = $("memberList"); list.replaceChildren();
     membersSnap.docs.forEach(memberDoc => {
@@ -496,8 +498,10 @@ async function removeTransaction(item) {
   }
 }
 async function openFinanceModule() {
-  if (!activeUser || !activeFamilyId) { alert("請先登入並選取一個家庭。"); return; }
+  if (!activeUser || !activeFamilyId) { $("accountMenu").hidden = false; $("accountMenuToggle").setAttribute("aria-expanded","true"); $("familySection").scrollIntoView({behavior:"smooth",block:"start"}); setFamilyMessage("請先建立或選擇家庭，再開啟家庭記帳。",true); return; }
   $("financePanel").hidden = false;
+  $("accountMenu").hidden = true; $("accountMenuToggle").setAttribute("aria-expanded","false");
+  $("financeEntryMode").value = "transactions"; $("transactionModePanel").hidden = false; $("recurringModePanel").hidden = true;
   $("financeFamilyName").textContent = $("activeFamilyName").textContent;
   $("financeMonth").value ||= localMonthValue();
   $("transactionDate").value ||= localDateValue();
@@ -636,6 +640,8 @@ $("createInviteButton").addEventListener("click", createInvite);
 $("leaveFamilyButton").addEventListener("click", leaveFamily);
 $("deleteFamilyButton").addEventListener("click", deleteFamily);
 $("financeModuleButton").addEventListener("click", openFinanceModule);
+$("accountMenuToggle").addEventListener("click", () => { const open=$("accountMenu").hidden; $("accountMenu").hidden=!open; $("accountMenuToggle").setAttribute("aria-expanded",String(open)); });
+$("financeEntryMode").addEventListener("change", event => { const recurring=event.target.value==="recurring"; $("transactionModePanel").hidden=recurring; $("recurringModePanel").hidden=!recurring; if(recurring) loadRecurringItems(activeFamilyId); });
 $("transactionForm").addEventListener("submit", saveTransaction);
 $("cancelEditTransactionButton").addEventListener("click", resetTransactionForm);
 $("financeMonth").addEventListener("change", renderTransactions);
