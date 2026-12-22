@@ -238,7 +238,7 @@ async function deleteFamily() {
       jobs.push({ref:doc(db,"families",familyId,"members",member.id)});
       jobs.push({ref:doc(db,"users",member.id,"familyRefs",familyId)});
     }
-    for (const invite of inviteDocs.docs) jobs.push({ref:invite.ref});
+    for (const invite of inviteDocs) jobs.push({ref:invite.ref});
     for (let i = 0; i < jobs.length; i += 400) {
       const batch = writeBatch(db);
       jobs.slice(i, i + 400).forEach(job => batch.delete(job.ref));
