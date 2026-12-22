@@ -15,7 +15,7 @@
 <section class="welcome"><div><p class="eyebrow">YOUR LIFE, IN ONE PLACE</p><h1>把生活大小事，整理在一起。</h1><p class="lead">個人管理、家庭共享，讓日常安排更清楚。</p></div><div class="welcome-art" aria-hidden="true">✦</div></section>
 <section class="account-strip"><div><strong id="accountTitle">尚未登入</strong><p id="accountHint">登入後即可建立個人資料空間。</p></div><span class="status" id="authStatus">訪客模式</span></section>
 
-<div class="account-menu" id="accountMenu" hidden>
+<div class="account-modal" id="accountModal" hidden><div class="account-modal-backdrop" data-close-account></div><div class="account-menu" id="accountMenu" role="dialog" aria-modal="true" aria-label="個人資料與家庭共享空間"><div class="account-modal-header"><h2>個人資料／家庭共享空間</h2><button id="closeAccountButton" class="icon-btn" type="button" aria-label="關閉">✕</button></div>
 <section class="profile-panel" id="profileSection" hidden>
   <div class="profile-heading"><div><p class="eyebrow">MY ACCOUNT</p><h2>個人資料</h2></div><span class="tag active">私人空間</span></div>
   <div class="profile-identity"><div class="profile-avatar" id="profileAvatar">U</div><div><strong id="profileEmail">—</strong><p>Google 帳號已驗證</p></div></div>
@@ -64,7 +64,7 @@
     <p class="field-hint">家庭財務已開放，可管理收支及固定週期項目。</p>
   </div>
 </section>
-</div>
+</div></div>
 
 <div class="finance-modal" id="financeModal" hidden><div class="finance-modal-backdrop" data-close-finance></div><section class="finance-panel" id="financePanel" role="dialog" aria-modal="true" aria-labelledby="financeHeading">
   <div class="finance-modal-header"><div><p class="eyebrow">LIFEHUB · FAMILY FINANCE</p><h2 id="financeHeading">家庭收支記帳</h2></div><button id="closeFinanceButton" class="icon-btn" type="button" aria-label="關閉家庭記帳">✕</button></div>
@@ -82,7 +82,7 @@
   <form id="transactionForm" class="transaction-form">
     <h3 id="transactionFormTitle">新增一筆收支</h3>
     <div class="transaction-fields">
-      <label>收支類型<select id="transactionType" required><option value="expense">一般支出</option><option value="income">一般收入</option><option value="fixed">固定支出</option><option value="subscription">訂閱</option></select></label>
+      <label>收支類型<select id="transactionType" required><option value="expense">一般支出</option><option value="income">一般收入</option><option value="fixed">固定支出</option></select></label>
       <label>金額（新臺幣）<input id="transactionAmount" type="number" min="1" max="1000000000" step="1" inputmode="numeric" required placeholder="例如 250"></label>
       <label>分類<select id="transactionCategory" required>
         <option>餐飲</option><option>交通</option><option>居住</option><option>家庭用品</option><option>醫療</option><option>教育</option><option>娛樂</option><option>訂閱</option><option>薪資</option><option>獎金</option><option>投資收益</option><option>其他收入</option><option>其他支出</option>
@@ -95,31 +95,18 @@
   <div class="transaction-list-heading"><h3>收支明細</h3><div class="transaction-export-tools"><span id="transactionCount" class="muted">0 筆</span><button id="exportXlsxButton" class="secondary" type="button">匯出 XLSX</button></div></div>
   <div class="transaction-table-wrap"><table class="transaction-table"><thead><tr><th>日期</th><th>類型</th><th>分類</th><th>備註／建立者</th><th class="numeric">金額</th><th>操作</th></tr></thead><tbody id="transactionList"><tr><td colspan="6">請先選取家庭。</td></tr></tbody></table></div>
   </div>
-  <div id="recurringModePanel" hidden>
-  <section class="recurring-section" aria-labelledby="recurringHeading">
-    <div class="transaction-list-heading"><div><h3 id="recurringHeading">固定支出與訂閱</h3><p class="field-hint">到期後按「產生帳目」才會寫入收支明細；同一期不會重複入帳。</p></div><span id="recurringCount" class="muted">0 項</span></div>
-    <form id="recurringForm" class="transaction-form">
-      <h3 id="recurringFormTitle">新增固定項目</h3>
-      <div class="transaction-fields recurring-fields">
-        <label>項目類型<select id="recurringKind" required><option value="fixed">固定收支</option><option value="subscription">訂閱服務</option></select></label>
-        <label>收支方向<select id="recurringType" required><option value="expense">支出</option><option value="income">收入</option></select></label>
-        <label>項目名稱<input id="recurringName" type="text" maxlength="60" required placeholder="例如：房租、Netflix"></label>
-        <label>金額（新臺幣）<input id="recurringAmount" type="number" min="1" max="1000000000" step="1" required></label>
-        <label>分類<select id="recurringCategory" required><option>居住</option><option>水電瓦斯</option><option>電信網路</option><option>保險</option><option>訂閱</option><option>薪資</option><option>其他收入</option><option>其他支出</option></select></label>
-        <label>週期<select id="recurringCycle" required><option value="monthly">每月</option><option value="quarterly">每季</option><option value="yearly">每年</option></select></label>
-        <label>下次到期日<input id="recurringNextDate" type="date" required></label>
-        <label class="transaction-note">備註（選填）<input id="recurringNote" type="text" maxlength="200"></label>
-      </div>
-      <div class="transaction-actions"><button id="saveRecurringButton" class="primary" type="submit">新增項目</button><button id="cancelRecurringEditButton" class="secondary" type="button" hidden>取消編輯</button><span id="recurringMessage" role="status" aria-live="polite"></span></div>
-    </form>
-    <div id="recurringList" class="recurring-list">尚無固定支出或訂閱項目。</div>
-  </section>
+  <div id="recurringInlineFields" class="recurring-inline-fields" hidden>
+    <p class="field-hint">固定支出會建立週期項目；到期後可在下方固定項目清單產生收支明細。</p>
+    <label>項目名稱<input id="recurringName" type="text" maxlength="60" placeholder="例如：房租、水電費" /></label>
+    <label>週期<select id="recurringCycle"><option value="monthly">每月</option><option value="quarterly">每季</option><option value="yearly">每年</option></select></label>
+    <label>下次到期日<input id="recurringNextDate" type="date" /></label>
   </div>
+  <section class="recurring-inline-list"><div class="transaction-list-heading"><h3>固定支出項目</h3><span id="recurringCount" class="muted">0 項</span></div><div id="recurringList" class="recurring-list">尚無固定支出項目。</div></section>
 </section></div>
 
 <section class="section-heading"><div><p class="eyebrow">YOUR WORKSPACE</p><h2>生活管理模組</h2></div><span class="muted">第七階段・固定支出與訂閱管理</span></section>
 <div class="modules">
-<article class="module"><div class="module-icon finance">💰</div><div class="module-copy"><span class="tag active">第一版開放</span><h3>家庭財務</h3><p>家庭收支、固定支出、訂閱週期與到期入帳管理。</p></div><button id="financeModuleButton" class="module-action" type="button">開啟家庭記帳</button></article>
+<article class="module"><div class="module-icon finance">💰</div><div class="module-copy"><span class="tag active">第一版開放</span><h3>家庭財務</h3><p>家庭收支、固定支出、訂閱週期與到期入帳管理。</p></div><button id="financeModuleButton" class="module-action finance-launch" type="button">開啟家庭記帳</button></article>
 <article class="module"><div class="module-icon food">🍜</div><div class="module-copy"><span class="tag">規劃中</span><h3>今天吃什麼</h3><p>整理餐廳清單、條件篩選、轉盤抽選與家庭投票。</p></div><button class="module-action" disabled>即將推出</button></article>
 <article class="module"><div class="module-icon home">🏠</div><div class="module-copy"><span class="tag active">平台核心</span><h3>家庭共享空間</h3><p>已支援家庭建立、邀請碼加入與成員權限隔離。</p></div><button class="module-action" disabled>逐步開放</button></article>
 </div>
@@ -127,5 +114,5 @@
 <footer><span>LifeHub · 第七階段建置中</span><span>獨立平台，不與 Tools 專案共用資料</span></footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script type="module" src="assets/js/app.js?v=20261222-8b"></script>
+<script type="module" src="assets/js/app.js?v=20261222-9a"></script>
 </body></html>
