@@ -10,11 +10,12 @@
 <title>LifeHub｜生活管理中心</title>
 </head>
 <body>
-<header class="topbar"><a class="brand" href="./"><span class="brand-icon">🏡</span><span>LifeHub<small>Personal & Family Space</small></span></a><div class="top-actions"><button id="themeToggle" class="icon-btn" type="button" aria-label="切換主題">☾</button><button id="loginButton" class="primary" type="button">Google 登入</button></div></header>
+<header class="topbar"><a class="brand" href="./"><span class="brand-icon">🏡</span><span>LifeHub<small>Personal & Family Space</small></span></a><div class="top-actions"><button id="accountMenuToggle" class="secondary account-menu-toggle" type="button" aria-expanded="false" aria-controls="accountMenu" hidden>個人／家庭空間 ▾</button><button id="themeToggle" class="icon-btn" type="button" aria-label="切換主題">☾</button><button id="loginButton" class="primary" type="button">Google 登入</button></div></header>
 <main class="container">
 <section class="welcome"><div><p class="eyebrow">YOUR LIFE, IN ONE PLACE</p><h1>把生活大小事，整理在一起。</h1><p class="lead">個人管理、家庭共享，讓日常安排更清楚。</p></div><div class="welcome-art" aria-hidden="true">✦</div></section>
 <section class="account-strip"><div><strong id="accountTitle">尚未登入</strong><p id="accountHint">登入後即可建立個人資料空間。</p></div><span class="status" id="authStatus">訪客模式</span></section>
 
+<div class="account-menu" id="accountMenu" hidden>
 <section class="profile-panel" id="profileSection" hidden>
   <div class="profile-heading"><div><p class="eyebrow">MY ACCOUNT</p><h2>個人資料</h2></div><span class="tag active">私人空間</span></div>
   <div class="profile-identity"><div class="profile-avatar" id="profileAvatar">U</div><div><strong id="profileEmail">—</strong><p>Google 帳號已驗證</p></div></div>
@@ -63,7 +64,7 @@
     <p class="field-hint">家庭財務已開放，可管理收支及固定週期項目。</p>
   </div>
 </section>
-
+</div>
 
 <section class="finance-panel" id="financePanel" hidden>
   <div class="profile-heading"><div><p class="eyebrow">FAMILY FINANCE</p><h2>家庭收支記帳</h2></div><span class="tag active">第七階段</span></div>
@@ -74,6 +75,8 @@
     <article><span>本月結餘</span><strong id="financeBalance">NT$ 0</strong></article>
   </div>
   <div class="finance-toolbar"><label for="financeMonth">查看月份</label><input id="financeMonth" type="month"><button id="financeRefreshButton" class="secondary" type="button">重新整理</button></div>
+  <div class="finance-entry-toolbar"><label for="financeEntryMode">管理項目</label><select id="financeEntryMode"><option value="transactions">一般收支</option><option value="recurring">固定支出／訂閱</option></select></div>
+  <div id="transactionModePanel">
   <form id="transactionForm" class="transaction-form">
     <h3 id="transactionFormTitle">新增一筆收支</h3>
     <div class="transaction-fields">
@@ -89,7 +92,8 @@
   </form>
   <div class="transaction-list-heading"><h3>收支明細</h3><span id="transactionCount" class="muted">0 筆</span></div>
   <div id="transactionList" class="transaction-list">請先選取家庭。</div>
-
+  </div>
+  <div id="recurringModePanel" hidden>
   <section class="recurring-section" aria-labelledby="recurringHeading">
     <div class="transaction-list-heading"><div><h3 id="recurringHeading">固定支出與訂閱</h3><p class="field-hint">到期後按「產生帳目」才會寫入收支明細；同一期不會重複入帳。</p></div><span id="recurringCount" class="muted">0 項</span></div>
     <form id="recurringForm" class="transaction-form">
@@ -108,16 +112,17 @@
     </form>
     <div id="recurringList" class="recurring-list">尚無固定支出或訂閱項目。</div>
   </section>
+  </div>
 </section>
 
 <section class="section-heading"><div><p class="eyebrow">YOUR WORKSPACE</p><h2>生活管理模組</h2></div><span class="muted">第七階段・固定支出與訂閱管理</span></section>
 <div class="modules">
-<article class="module"><div class="module-icon finance">💰</div><div class="module-copy"><span class="tag active">第一版開放</span><h3>家庭財務</h3><p>家庭收支、固定支出、訂閱週期與到期入帳管理。</p></div><button id="financeModuleButton" class="module-action" type="button" disabled>請先選擇家庭</button></article>
+<article class="module"><div class="module-icon finance">💰</div><div class="module-copy"><span class="tag active">第一版開放</span><h3>家庭財務</h3><p>家庭收支、固定支出、訂閱週期與到期入帳管理。</p></div><button id="financeModuleButton" class="module-action" type="button">開啟家庭記帳</button></article>
 <article class="module"><div class="module-icon food">🍜</div><div class="module-copy"><span class="tag">規劃中</span><h3>今天吃什麼</h3><p>整理餐廳清單、條件篩選、轉盤抽選與家庭投票。</p></div><button class="module-action" disabled>即將推出</button></article>
 <article class="module"><div class="module-icon home">🏠</div><div class="module-copy"><span class="tag active">平台核心</span><h3>家庭共享空間</h3><p>已支援家庭建立、邀請碼加入與成員權限隔離。</p></div><button class="module-action" disabled>逐步開放</button></article>
 </div>
 <section class="privacy-note"><span>🔒</span><div><strong>資料與隱私</strong><p>個人資料依 users/{uid} 隔離；家庭資料依家庭成員文件驗證。邀請碼限時且僅能使用一次。</p></div></section>
-<footer><span>LifeHub · 第六階段建置中</span><span>獨立平台，不與 Tools 專案共用資料</span></footer>
+<footer><span>LifeHub · 第七階段建置中</span><span>獨立平台，不與 Tools 專案共用資料</span></footer>
 </main>
 <script type="module" src="assets/js/app.js?v=20261222-7a"></script>
 </body></html>
