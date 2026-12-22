@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
 <meta name="theme-color" content="#f5f7fb">
 <link rel="manifest" href="manifest.webmanifest">
@@ -78,7 +78,7 @@
   <section class="budget-section">
     <div class="budget-heading"><div><h3>家庭月預算</h3><p class="field-hint">設定整體月預算與分類上限；僅統計已入帳的實際支出。</p></div><span id="budgetMonthLabel" class="tag">—</span></div>
     <form id="budgetForm" class="budget-form">
-      <label class="budget-total-field">每月總預算（新臺幣）<input id="monthlyBudgetInput" type="number" min="0" max="1000000000" step="1" placeholder="例如 50000"></label>
+      <label class="budget-total-field">每月總預算（新臺幣）<input id="monthlyBudgetInput" type="number" inputmode="numeric" min="0" max="1000000000" step="1" placeholder="例如 50000"></label>
       <div class="budget-category-editor"><strong>分類預算上限</strong><div id="budgetCategoryInputs" class="budget-category-inputs"></div></div>
       <div class="budget-form-actions"><button id="saveBudgetButton" class="primary" type="submit">儲存本月預算</button><span id="budgetMessage" role="status" aria-live="polite"></span></div>
     </form>
