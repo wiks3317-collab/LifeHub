@@ -60,13 +60,13 @@
       <button id="leaveFamilyButton" class="danger-outline" type="button" hidden>退出此家庭</button>
       <button id="deleteFamilyButton" class="danger" type="button" hidden>刪除此家庭</button>
     </div>
-    <p class="field-hint">家庭財務等敏感模組尚未開放。</p>
+    <p class="field-hint">家庭財務已開放，可管理收支及固定週期項目。</p>
   </div>
 </section>
 
 
 <section class="finance-panel" id="financePanel" hidden>
-  <div class="profile-heading"><div><p class="eyebrow">FAMILY FINANCE</p><h2>家庭收支記帳</h2></div><span class="tag active">第六階段</span></div>
+  <div class="profile-heading"><div><p class="eyebrow">FAMILY FINANCE</p><h2>家庭收支記帳</h2></div><span class="tag active">第七階段</span></div>
   <p class="family-intro">目前家庭：<strong id="financeFamilyName">—</strong>。資料僅限該家庭成員讀取。</p>
   <div class="finance-summary">
     <article><span>本月收入</span><strong id="financeIncome">NT$ 0</strong></article>
@@ -89,16 +89,35 @@
   </form>
   <div class="transaction-list-heading"><h3>收支明細</h3><span id="transactionCount" class="muted">0 筆</span></div>
   <div id="transactionList" class="transaction-list">請先選取家庭。</div>
+
+  <section class="recurring-section" aria-labelledby="recurringHeading">
+    <div class="transaction-list-heading"><div><h3 id="recurringHeading">固定支出與訂閱</h3><p class="field-hint">到期後按「產生帳目」才會寫入收支明細；同一期不會重複入帳。</p></div><span id="recurringCount" class="muted">0 項</span></div>
+    <form id="recurringForm" class="transaction-form">
+      <h3 id="recurringFormTitle">新增固定項目</h3>
+      <div class="transaction-fields recurring-fields">
+        <label>項目類型<select id="recurringKind" required><option value="fixed">固定收支</option><option value="subscription">訂閱服務</option></select></label>
+        <label>收支方向<select id="recurringType" required><option value="expense">支出</option><option value="income">收入</option></select></label>
+        <label>項目名稱<input id="recurringName" type="text" maxlength="60" required placeholder="例如：房租、Netflix"></label>
+        <label>金額（新臺幣）<input id="recurringAmount" type="number" min="1" max="1000000000" step="1" required></label>
+        <label>分類<select id="recurringCategory" required><option>居住</option><option>水電瓦斯</option><option>電信網路</option><option>保險</option><option>訂閱</option><option>薪資</option><option>其他收入</option><option>其他支出</option></select></label>
+        <label>週期<select id="recurringCycle" required><option value="monthly">每月</option><option value="quarterly">每季</option><option value="yearly">每年</option></select></label>
+        <label>下次到期日<input id="recurringNextDate" type="date" required></label>
+        <label class="transaction-note">備註（選填）<input id="recurringNote" type="text" maxlength="200"></label>
+      </div>
+      <div class="transaction-actions"><button id="saveRecurringButton" class="primary" type="submit">新增項目</button><button id="cancelRecurringEditButton" class="secondary" type="button" hidden>取消編輯</button><span id="recurringMessage" role="status" aria-live="polite"></span></div>
+    </form>
+    <div id="recurringList" class="recurring-list">尚無固定支出或訂閱項目。</div>
+  </section>
 </section>
 
-<section class="section-heading"><div><p class="eyebrow">YOUR WORKSPACE</p><h2>生活管理模組</h2></div><span class="muted">第六階段・家庭財務記帳</span></section>
+<section class="section-heading"><div><p class="eyebrow">YOUR WORKSPACE</p><h2>生活管理模組</h2></div><span class="muted">第七階段・固定支出與訂閱管理</span></section>
 <div class="modules">
-<article class="module"><div class="module-icon finance">💰</div><div class="module-copy"><span class="tag active">第一版開放</span><h3>家庭財務</h3><p>家庭收支記帳、本月收支摘要與明細管理。</p></div><button id="financeModuleButton" class="module-action" type="button" disabled>請先選擇家庭</button></article>
+<article class="module"><div class="module-icon finance">💰</div><div class="module-copy"><span class="tag active">第一版開放</span><h3>家庭財務</h3><p>家庭收支、固定支出、訂閱週期與到期入帳管理。</p></div><button id="financeModuleButton" class="module-action" type="button" disabled>請先選擇家庭</button></article>
 <article class="module"><div class="module-icon food">🍜</div><div class="module-copy"><span class="tag">規劃中</span><h3>今天吃什麼</h3><p>整理餐廳清單、條件篩選、轉盤抽選與家庭投票。</p></div><button class="module-action" disabled>即將推出</button></article>
 <article class="module"><div class="module-icon home">🏠</div><div class="module-copy"><span class="tag active">平台核心</span><h3>家庭共享空間</h3><p>已支援家庭建立、邀請碼加入與成員權限隔離。</p></div><button class="module-action" disabled>逐步開放</button></article>
 </div>
 <section class="privacy-note"><span>🔒</span><div><strong>資料與隱私</strong><p>個人資料依 users/{uid} 隔離；家庭資料依家庭成員文件驗證。邀請碼限時且僅能使用一次。</p></div></section>
 <footer><span>LifeHub · 第六階段建置中</span><span>獨立平台，不與 Tools 專案共用資料</span></footer>
 </main>
-<script type="module" src="assets/js/app.js?v=20261222-6a"></script>
+<script type="module" src="assets/js/app.js?v=20261222-7a"></script>
 </body></html>
