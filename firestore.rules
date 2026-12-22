@@ -163,13 +163,30 @@ service cloud.firestore {
           && (resource.data.createdBy == request.auth.uid || isFamilyAdmin(familyId));
       }
 
+
       match /budgets/{monthId} {
         function validBudget(data) {
           return data.keys().hasOnly(['month', 'totalLimit', 'categoryLimits', 'updatedBy', 'updatedAt'])
             && data.keys().hasAll(['month', 'totalLimit', 'categoryLimits', 'updatedBy', 'updatedAt'])
             && data.month is string
-            && data.month.matches('^[0-9]{4}-[0-9]{2}
-        function validRecurring(data) {
+            && data.month.matches('^[0-9]{4}-[0-9]{2}$')
+            && data.month == monthId
+            && data.totalLimit is int
+            && data.totalLimit >= 0
+            && data.totalLimit <= 1000000000
+            && data.categoryLimits is map
+            && data.categoryLimits.size() <= 20
+            && data.categoryLimits.keys().hasOnly(['餐飲', '交通', '居住', '家庭用品', '醫療', '教育', '娛樂', '訂閱', '其他支出'])
+            && data.updatedBy is string
+            && data.updatedBy == request.auth.uid
+            && data.updatedAt is timestamp;
+        }
+        allow read: if isFamilyMember(familyId);
+        allow create, update: if isFamilyMember(familyId) && validBudget(request.resource.data);
+        allow delete: if isFamilyAdmin(familyId);
+      }
+
+      match /recurringItems/{itemId} {
         function validRecurring(data) {
           return data.keys().hasOnly(['kind','type','name','amount','category','cycle','nextDueDate','note','active','createdBy','createdByName','createdAt','updatedAt'])
             && data.keys().hasAll(['kind','type','name','amount','category','cycle','nextDueDate','note','active','createdBy','createdByName','createdAt','updatedAt'])
