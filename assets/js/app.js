@@ -147,7 +147,7 @@ async function selectFamily(familyId) {
       }
       item.append(identity, actions); list.append(item);
     });
-    if (!$("financePanel").hidden) { await loadTransactions(familyId); await loadRecurringItems(familyId); }
+    if (!$("financePanel").hidden) { await loadTransactions(familyId); await loadRecurringItems(familyId); await loadBudget(familyId); }
   } catch (error) {
     console.error("讀取家庭空間失敗", error);
     setFamilyMessage("無法讀取家庭空間：" + (error.code || error.message || "未知錯誤"), true);
@@ -657,7 +657,7 @@ if (configReady) {
     $("authStatus").textContent = "連線初始化中";
     $("accountHint").textContent = "Firebase 設定已載入，正在確認登入狀態。";
     onAuthStateChanged(auth, async user => {
-      activeUser = user; activeFamilyId = null; activeRole = null; families = [];
+      activeUser = user; activeFamilyId = null; activeRole = null; families = []; currentBudget = null;
       $("accountTitle").textContent = user ? (user.displayName || user.email || "已登入") : "尚未登入";
       $("accountHint").textContent = user ? "Google 帳號已驗證，可管理個人資料及家庭空間。" : "Firebase 已完成初始化；請使用 Google 帳號登入。";
       $("authStatus").textContent = user ? "已登入" : "Firebase 已連線";
