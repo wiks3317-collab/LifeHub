@@ -64,14 +64,41 @@
   </div>
 </section>
 
-<section class="section-heading"><div><p class="eyebrow">YOUR WORKSPACE</p><h2>生活管理模組</h2></div><span class="muted">第五階段・家庭權限管理</span></section>
+
+<section class="finance-panel" id="financePanel" hidden>
+  <div class="profile-heading"><div><p class="eyebrow">FAMILY FINANCE</p><h2>家庭收支記帳</h2></div><span class="tag active">第六階段</span></div>
+  <p class="family-intro">目前家庭：<strong id="financeFamilyName">—</strong>。資料僅限該家庭成員讀取。</p>
+  <div class="finance-summary">
+    <article><span>本月收入</span><strong id="financeIncome">NT$ 0</strong></article>
+    <article><span>本月支出</span><strong id="financeExpense">NT$ 0</strong></article>
+    <article><span>本月結餘</span><strong id="financeBalance">NT$ 0</strong></article>
+  </div>
+  <div class="finance-toolbar"><label for="financeMonth">查看月份</label><input id="financeMonth" type="month"><button id="financeRefreshButton" class="secondary" type="button">重新整理</button></div>
+  <form id="transactionForm" class="transaction-form">
+    <h3 id="transactionFormTitle">新增一筆收支</h3>
+    <div class="transaction-fields">
+      <label>收支類型<select id="transactionType" required><option value="expense">支出</option><option value="income">收入</option></select></label>
+      <label>金額（新臺幣）<input id="transactionAmount" type="number" min="1" max="1000000000" step="1" inputmode="numeric" required placeholder="例如 250"></label>
+      <label>分類<select id="transactionCategory" required>
+        <option>餐飲</option><option>交通</option><option>居住</option><option>家庭用品</option><option>醫療</option><option>教育</option><option>娛樂</option><option>訂閱</option><option>薪資</option><option>獎金</option><option>投資收益</option><option>其他收入</option><option>其他支出</option>
+      </select></label>
+      <label>日期<input id="transactionDate" type="date" required></label>
+      <label class="transaction-note">備註（選填）<input id="transactionNote" type="text" maxlength="200" placeholder="例如：全家晚餐"></label>
+    </div>
+    <div class="transaction-actions"><button id="saveTransactionButton" class="primary" type="submit">新增記錄</button><button id="cancelEditTransactionButton" class="secondary" type="button" hidden>取消編輯</button><span id="transactionMessage" role="status" aria-live="polite"></span></div>
+  </form>
+  <div class="transaction-list-heading"><h3>收支明細</h3><span id="transactionCount" class="muted">0 筆</span></div>
+  <div id="transactionList" class="transaction-list">請先選取家庭。</div>
+</section>
+
+<section class="section-heading"><div><p class="eyebrow">YOUR WORKSPACE</p><h2>生活管理模組</h2></div><span class="muted">第六階段・家庭財務記帳</span></section>
 <div class="modules">
-<article class="module"><div class="module-icon finance">💰</div><div class="module-copy"><span class="tag">規劃中</span><h3>家庭財務</h3><p>收支記帳、固定支出、訂閱服務、資產與家庭預算。</p></div><button class="module-action" disabled>即將推出</button></article>
+<article class="module"><div class="module-icon finance">💰</div><div class="module-copy"><span class="tag active">第一版開放</span><h3>家庭財務</h3><p>家庭收支記帳、本月收支摘要與明細管理。</p></div><button id="financeModuleButton" class="module-action" type="button" disabled>請先選擇家庭</button></article>
 <article class="module"><div class="module-icon food">🍜</div><div class="module-copy"><span class="tag">規劃中</span><h3>今天吃什麼</h3><p>整理餐廳清單、條件篩選、轉盤抽選與家庭投票。</p></div><button class="module-action" disabled>即將推出</button></article>
 <article class="module"><div class="module-icon home">🏠</div><div class="module-copy"><span class="tag active">平台核心</span><h3>家庭共享空間</h3><p>已支援家庭建立、邀請碼加入與成員權限隔離。</p></div><button class="module-action" disabled>逐步開放</button></article>
 </div>
 <section class="privacy-note"><span>🔒</span><div><strong>資料與隱私</strong><p>個人資料依 users/{uid} 隔離；家庭資料依家庭成員文件驗證。邀請碼限時且僅能使用一次。</p></div></section>
-<footer><span>LifeHub · 第五階段建置中</span><span>獨立平台，不與 Tools 專案共用資料</span></footer>
+<footer><span>LifeHub · 第六階段建置中</span><span>獨立平台，不與 Tools 專案共用資料</span></footer>
 </main>
 <script type="module" src="assets/js/app.js?v=20261222-5a"></script>
 </body></html>
