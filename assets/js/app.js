@@ -11,7 +11,8 @@ const requiredKeys = ["apiKey", "authDomain", "projectId", "appId"];
 const configReady = !!firebaseConfig && requiredKeys.every(key =>
   typeof firebaseConfig[key] === "string" && firebaseConfig[key].trim() && !firebaseConfig[key].includes("YOUR_")
 );
-let auth = null, db = null, activeUser = null, activeFamilyId = null, activeRole = null, families = [], transactions = [], recurringItems = [], editingTransactionId = null, editingRecurringId = null;
+let auth = null, db = null, activeUser = null, activeFamilyId = null, activeRole = null, families = [], transactions = [], recurringItems = [], currentBudget = null, editingTransactionId = null, editingRecurringId = null;
+const budgetCategories = ["餐飲","交通","居住","家庭用品","醫療","教育","娛樂","訂閱","其他支出"];
 
 function message(id, text, error = false) {
   const el = $(id); el.textContent = text; el.classList.toggle("error", error);
@@ -232,11 +233,12 @@ async function deleteFamily() {
   if (!confirm("此操作會刪除家庭、所有成員關聯及邀請碼，無法復原。確定繼續？")) return;
   const button = $("deleteFamilyButton"); setBusy(button, true, "清理中…");
   try {
-    const [membersSnap, invitesSnap, transactionsSnap, recurringSnap] = await Promise.all([
+    const [membersSnap, invitesSnap, transactionsSnap, recurringSnap, budgetsSnap] = await Promise.all([
       getDocs(collection(db, "families", familyId, "members")),
       getDocs(query(collection(db, "familyInvites"), where("familyId", "==", familyId))),
       getDocs(collection(db, "families", familyId, "transactions")),
-      getDocs(collection(db, "families", familyId, "recurringItems"))
+      getDocs(collection(db, "families", familyId, "recurringItems")),
+      getDocs(collection(db, "families", familyId, "budgets"))
     ]);
     const ownerDoc = membersSnap.docs.find(d => d.id === activeUser.uid);
     if (!ownerDoc || ownerDoc.data().role !== "owner") throw new Error("無法確認建立者權限，已停止刪除。");
@@ -244,7 +246,8 @@ async function deleteFamily() {
     const inviteDocs = invitesSnap.docs;
     const transactionDocs = transactionsSnap.docs;
     const recurringDocs = recurringSnap.docs;
-    const cleanupWriteCount = others.length * 2 + inviteDocs.length + transactionDocs.length + recurringDocs.length;
+    const budgetDocs = budgetsSnap.docs;
+    const cleanupWriteCount = others.length * 2 + inviteDocs.length + transactionDocs.length + recurringDocs.length + budgetDocs.length;
     if (cleanupWriteCount > 8000) throw new Error("家庭資料量超過安全清理上限，已停止刪除，請先分批整理資料後再試。");
     // Delete child records in bounded batches; retain the owner until the final atomic step.
     const jobs = [];
@@ -255,6 +258,7 @@ async function deleteFamily() {
     for (const invite of inviteDocs) jobs.push({ref:invite.ref});
     for (const transaction of transactionDocs) jobs.push({ref:transaction.ref});
     for (const recurring of recurringDocs) jobs.push({ref:recurring.ref});
+    for (const budget of budgetDocs) jobs.push({ref:budget.ref});
     for (let i = 0; i < jobs.length; i += 400) {
       const batch = writeBatch(db);
       jobs.slice(i, i + 400).forEach(job => batch.delete(job.ref));
@@ -411,7 +415,85 @@ function renderTransactions() {
   const chart=$("expensePieChart"),legend=$("expenseLegend");
   if(!entries.length){chart.style.background="var(--line)";chart.style.backgroundImage="none";legend.textContent="尚無支出資料。";chart.setAttribute("aria-label","尚無支出資料");}
   else {let cursor=0;const colors=["#4776c7","#e28b45","#4d9b78","#9874c7","#d45e70","#65a9b5","#b39a45","#718096","#c17d9b","#829b58"];const slices=entries.map(([name,value],i)=>{const from=cursor;cursor+=value/total*100;return colors[i%colors.length]+" "+from+"% "+cursor+"%";});chart.style.background="conic-gradient("+slices.join(",")+")";chart.setAttribute("aria-label",entries.map(([n,v])=>n+" "+Math.round(v/total*100)+"%").join("、"));legend.replaceChildren();entries.forEach(([name,value],i)=>{const line=document.createElement("div");line.className="expense-legend-item";const swatch=document.createElement("span");swatch.className="expense-swatch";swatch.style.background=colors[i%colors.length];const label=document.createElement("span");label.textContent=name;const amount=document.createElement("strong");amount.textContent=formatTwd(value)+"（"+Math.round(value/total*100)+"%）";line.append(swatch,label,amount);legend.append(line);});}
+  renderBudget(month, expenseRows);
 }
+
+function budgetDocRef(familyId,month){return doc(db,"families",familyId,"budgets",month);}
+function renderBudgetCategoryInputs(){
+ const host=$("budgetCategoryInputs");host.replaceChildren();
+ budgetCategories.forEach(category=>{
+  const label=document.createElement("label");label.textContent=category;
+  const input=document.createElement("input");input.type="number";input.min="0";input.max="1000000000";input.step="1";input.inputMode="numeric";input.dataset.budgetCategory=category;input.placeholder="不設定";
+  label.append(input);host.append(label);
+ });
+}
+async function loadBudget(familyId){
+ if(!familyId||!activeUser)return;
+ const month=$("financeMonth").value||localMonthValue();
+ $("budgetMonthLabel").textContent=month;
+ $("budgetOverview").textContent="正在載入預算…";
+ try{
+  const snap=await getDoc(budgetDocRef(familyId,month));
+  if(activeFamilyId!==familyId||!activeUser)return;
+  currentBudget=snap.exists()?snap.data():null;
+  $("monthlyBudgetInput").value=currentBudget?.totalLimit??"";
+  $("budgetCategoryInputs").querySelectorAll("input").forEach(input=>input.value=currentBudget?.categoryLimits?.[input.dataset.budgetCategory]??"");
+  renderBudget(month,transactions.filter(item=>(item.date||"").startsWith(month)&&item.type!=="income"));
+  $("budgetMessage").textContent=snap.exists()?"已載入本月預算。":"尚未設定本月預算。";
+ }catch(error){
+  console.error("載入家庭預算失敗",error);$("budgetOverview").textContent="預算載入失敗："+(error.code||error.message||"未知錯誤");
+ }
+}
+function budgetProgress(label,spent,limit){
+ const row=document.createElement("div");row.className="budget-progress-row";
+ const head=document.createElement("div");head.className="budget-progress-head";
+ const name=document.createElement("strong");name.textContent=label;
+ const amount=document.createElement("span");amount.textContent=formatTwd(spent)+" / "+(limit>0?formatTwd(limit):"未設定上限");head.append(name,amount);
+ const track=document.createElement("div");track.className="budget-progress-track";
+ const fill=document.createElement("span");fill.className="budget-progress-fill";
+ const ratio=limit>0?spent/limit*100:0;fill.style.width=Math.min(100,ratio)+"%";
+ if(limit>0&&spent>limit)fill.classList.add("over");
+ else if(limit>0&&ratio>=80)fill.classList.add("near");
+ track.append(fill);
+ const note=document.createElement("small");note.textContent=limit>0?(spent>limit?"超出 "+formatTwd(spent-limit):"剩餘 "+formatTwd(limit-spent)+" · "+Math.round(ratio)+"%"):"尚未設定預算";
+ if(limit>0&&spent>limit)note.classList.add("budget-over-text");
+ row.append(head,track,note);return row;
+}
+function renderBudget(month,expenseRows){
+ const host=$("budgetOverview");if(!host)return;host.replaceChildren();$("budgetMonthLabel").textContent=month;
+ const totalSpent=expenseRows.reduce((sum,item)=>sum+item.amount,0);
+ const totalLimit=Number(currentBudget?.totalLimit)||0;
+ host.append(budgetProgress("整體月預算",totalSpent,totalLimit));
+ const categorySpent=new Map();
+ expenseRows.forEach(item=>categorySpent.set(item.category||"未分類",(categorySpent.get(item.category||"未分類")||0)+item.amount));
+ const limits=currentBudget?.categoryLimits||{};
+ const categories=[...new Set([...budgetCategories,...categorySpent.keys(),...Object.keys(limits)])];
+ const categoryHost=document.createElement("div");categoryHost.className="budget-category-progress";
+ categories.filter(name=>(Number(limits[name])||0)>0||(categorySpent.get(name)||0)>0).sort((a,b)=>(categorySpent.get(b)||0)-(categorySpent.get(a)||0)).forEach(name=>categoryHost.append(budgetProgress(name,categorySpent.get(name)||0,Number(limits[name])||0)));
+ if(!categoryHost.children.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="尚無分類支出或分類預算。";categoryHost.append(empty);}
+ host.append(categoryHost);
+}
+async function saveBudget(event){
+ event.preventDefault();
+ if(!activeUser||!activeFamilyId){$("budgetMessage").textContent="請先選取家庭。";return;}
+ const totalRaw=$("monthlyBudgetInput").value.trim();
+ const totalLimit=totalRaw===""?0:Number(totalRaw);
+ if(!Number.isSafeInteger(totalLimit)||totalLimit<0||totalLimit>1000000000){$("budgetMessage").textContent="總預算請輸入 0 至 1,000,000,000 的整數，留白代表不設定。";return;}
+ const categoryLimits={};
+ for(const input of $("budgetCategoryInputs").querySelectorAll("input")){
+  const raw=input.value.trim();if(raw==="")continue;const value=Number(raw);
+  if(!Number.isSafeInteger(value)||value<0||value>1000000000){$("budgetMessage").textContent=input.dataset.budgetCategory+" 預算格式不正確。";return;}
+  if(value>0)categoryLimits[input.dataset.budgetCategory]=value;
+ }
+ const month=$("financeMonth").value||localMonthValue(),button=$("saveBudgetButton");setBusy(button,true,"儲存中…");$("budgetMessage").textContent="正在儲存…";
+ try{
+  await setDoc(budgetDocRef(activeFamilyId,month),{month,totalLimit,categoryLimits,updatedBy:activeUser.uid,updatedAt:serverTimestamp()});
+  currentBudget={month,totalLimit,categoryLimits};renderBudget(month,transactions.filter(item=>(item.date||"").startsWith(month)&&item.type!=="income"));
+  $("budgetMessage").textContent="本月預算已儲存。";
+ }catch(error){console.error("儲存家庭預算失敗",error);$("budgetMessage").textContent="儲存失敗："+(error.code||error.message||"未知錯誤")+"。請確認 Phase 8 Firestore Rules 已發布。";}
+ finally{setBusy(button,false);}
+}
+
 function beginEditTransaction(item) {
   editingTransactionId = item.id;
   $("transactionType").value = item.type === "income" ? "income" : "expense"; $("recurringInlineFields").hidden = true;
@@ -515,6 +597,7 @@ async function openFinanceModule() {
   $("closeFinanceButton").focus();
   await loadTransactions(activeFamilyId);
   await loadRecurringItems(activeFamilyId);
+  await loadBudget(activeFamilyId);
 }
 
 
@@ -637,8 +720,10 @@ $("accountModal").addEventListener("click",event=>{if(event.target.matches("[dat
 $("transactionType").addEventListener("change",event=>{const fixed=event.target.value==="fixed";$("recurringInlineFields").hidden=!fixed;if(fixed){$("recurringNextDate").value=$("transactionDate").value||localDateValue();$("recurringName").value=$("transactionNote").value.trim();}});
 $("transactionForm").addEventListener("submit", saveTransaction);
 $("cancelEditTransactionButton").addEventListener("click", resetTransactionForm);
-$("financeMonth").addEventListener("change", renderTransactions);
-$("financeRefreshButton").addEventListener("click", () => { loadTransactions(activeFamilyId); loadRecurringItems(activeFamilyId); });
+$("financeMonth").addEventListener("change", () => { renderTransactions(); loadBudget(activeFamilyId); });
+$("financeRefreshButton").addEventListener("click", () => { loadTransactions(activeFamilyId); loadRecurringItems(activeFamilyId); loadBudget(activeFamilyId); });
+$("budgetForm").addEventListener("submit",saveBudget);
+renderBudgetCategoryInputs();
 $("exportXlsxButton").addEventListener("click", () => { if(!window.XLSX){setTransactionMessage("Excel 匯出元件載入失敗，請重新整理後再試。",true);return;} const month=$("financeMonth").value||localMonthValue();const rows=transactions.filter(x=>(x.date||"").startsWith(month)).map(x=>({"日期":x.date,"收支類型":x.type==="income"?"收入":"支出","分類":x.category||"未分類","金額":x.amount,"備註":x.note||"","建立者":x.createdByName||""}));const sheet=XLSX.utils.json_to_sheet(rows);const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,sheet,"收支明細");XLSX.writeFile(book,"LifeHub_家庭收支_"+month+".xlsx"); });
 $("recurringNextDate").value = localDateValue();
 $("transactionDate").value = localDateValue();
