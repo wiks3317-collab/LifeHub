@@ -528,7 +528,7 @@ function renderRecurringItems(){
   const status=document.createElement("span");status.className="recurring-status"+(item.active?"":" paused");status.textContent=item.active?"啟用中":"已暫停";title.append(status);
   const small=document.createElement("small");small.textContent=(item.kind==="subscription"?"訂閱":"固定收支")+" · "+(item.type==="income"?"收入":"支出")+" · "+({monthly:"每月",quarterly:"每季",yearly:"每年"}[item.cycle]||"週期未設定")+" · 下次到期："+(item.nextDueDate||"未設定")+(item.note?" · "+item.note:"");main.append(title,small);
   const actions=document.createElement("div");actions.className="recurring-actions";
-  const generate=document.createElement("button");generate.type="button";generate.textContent="產生到期帳目";generate.disabled=!(item.active&&item.nextDueDate<=today);generate.addEventListener("click",()=>generateRecurringTransactions(item));
+  const generate=document.createElement("button");generate.type="button";generate.textContent="產生到期帳目";generate.disabled=!(canManage&&item.active&&item.nextDueDate<=today);generate.addEventListener("click",()=>generateRecurringTransactions(item));
   const edit=document.createElement("button");edit.type="button";edit.textContent="編輯";edit.addEventListener("click",()=>beginEditRecurring(item));
   const toggle=document.createElement("button");toggle.type="button";toggle.textContent=item.active?"暫停":"恢復";toggle.addEventListener("click",()=>toggleRecurring(item));
   const remove=document.createElement("button");remove.type="button";remove.textContent="刪除";remove.addEventListener("click",()=>removeRecurring(item));
@@ -569,7 +569,7 @@ async function generateRecurringTransactions(item){
    if(!current.active||!current.nextDueDate||current.nextDueDate>today)return {advanced:false,created:false};
    const dueDate=current.nextDueDate,transactionId="rec_"+item.id+"_"+dueDate.replace(/-/g,""),transactionRef=doc(db,"families",familyId,"transactions",transactionId),existing=await tx.get(transactionRef);
    if(!existing.exists()){const displayName=($("profileName").value.trim()||activeUser.displayName||activeUser.email||"家庭成員").slice(0,40);
-    tx.set(transactionRef,{type:current.type,amount:current.amount,category:current.category,date:dueDate,note:current.note||"",createdBy:activeUser.uid,createdByName:displayName,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),recurringId:item.id,recurringDueDate:dueDate});}
+    tx.set(transactionRef,{type:current.type,amount:current.amount,category:current.category,date:dueDate,note:current.note||"",createdBy:activeUser.uid,createdByName:displayName,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});}
    tx.update(recurringRef,{nextDueDate:addRecurringCycle(dueDate,current.cycle),updatedAt:serverTimestamp()});return {advanced:true,created:!existing.exists()};});
   if(!result.advanced)break;advanced++;if(result.created)created++;}
   await Promise.all([loadRecurringItems(familyId),loadTransactions(familyId)]);recurringMessage("已處理 "+advanced+" 個到期週期，新增 "+created+" 筆帳目；重複操作不會重複入帳。");
