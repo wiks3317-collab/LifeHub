@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, setDoc, serverTimestamp, collection,
-  getDocs, writeBatch
+  getDocs, writeBatch, query, where, deleteDoc
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "../../config/firebase-config.js";
 
@@ -11,7 +11,7 @@ const requiredKeys = ["apiKey", "authDomain", "projectId", "appId"];
 const configReady = !!firebaseConfig && requiredKeys.every(key =>
   typeof firebaseConfig[key] === "string" && firebaseConfig[key].trim() && !firebaseConfig[key].includes("YOUR_")
 );
-let auth = null, db = null, activeUser = null, activeFamilyId = null, families = [];
+let auth = null, db = null, activeUser = null, activeFamilyId = null, activeRole = null, families = [];
 
 function message(id, text, error = false) {
   const el = $(id); el.textContent = text; el.classList.toggle("error", error);
@@ -96,11 +96,15 @@ async function selectFamily(familyId) {
     const ownMember = membersSnap.docs.find(d => d.id === user.uid);
     if (!ownMember) throw new Error("找不到目前帳號的家庭成員權限文件。");
     activeFamilyId = familyId;
+    activeRole = ownMember.data().role || "member";
     localStorage.setItem("lifehub-active-family", familyId);
     $("familyDetail").hidden = false;
     $("activeFamilyName").textContent = data.name || family.name || "家庭空間";
-    $("activeFamilyRole").textContent = ownMember.data().role === "owner" ? "建立者" : "一般成員";
-    $("inviteTools").hidden = ownMember.data().role !== "owner";
+    $("activeFamilyRole").textContent = ({owner:"建立者",admin:"管理員",member:"一般成員"})[activeRole] || "一般成員";
+    $("inviteTools").hidden = !["owner","admin"].includes(activeRole);
+    $("familyAdminTools").hidden = false;
+    $("leaveFamilyButton").hidden = activeRole === "owner";
+    $("deleteFamilyButton").hidden = activeRole !== "owner";
     $("inviteResult").textContent = "";
     const list = $("memberList"); list.replaceChildren();
     membersSnap.docs.forEach(memberDoc => {
@@ -110,13 +114,148 @@ async function selectFamily(familyId) {
       const strong = document.createElement("strong"); strong.textContent = m.displayName || m.email || "LifeHub 成員";
       const small = document.createElement("small"); small.textContent = m.email || memberDoc.id;
       identity.append(strong, small);
-      const role = document.createElement("span"); role.className = "tag"; role.textContent = m.role === "owner" ? "建立者" : "成員";
-      item.append(identity, role); list.append(item);
+      const actions = document.createElement("div"); actions.className = "member-actions";
+      const role = document.createElement("span"); role.className = "tag";
+      role.textContent = ({owner:"建立者",admin:"管理員",member:"成員"})[m.role] || "成員";
+      actions.append(role);
+      if (activeRole === "owner" && memberDoc.id !== user.uid) {
+        const roleBtn = document.createElement("button");
+        roleBtn.type = "button"; roleBtn.className = "text-button";
+        roleBtn.textContent = m.role === "admin" ? "改為成員" : "設為管理員";
+        roleBtn.addEventListener("click", () => changeMemberRole(memberDoc.id, m.role === "admin" ? "member" : "admin"));
+        actions.append(roleBtn);
+        const transferBtn = document.createElement("button");
+        transferBtn.type = "button"; transferBtn.className = "text-button";
+        transferBtn.textContent = "移轉建立者";
+        transferBtn.addEventListener("click", () => transferOwnership(memberDoc.id, m.displayName || m.email || "此成員"));
+        actions.append(transferBtn);
+      }
+      if (memberDoc.id !== user.uid && m.role !== "owner" &&
+          (activeRole === "owner" || (activeRole === "admin" && m.role === "member"))) {
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button"; removeBtn.className = "text-button danger-text";
+        removeBtn.textContent = "移除";
+        removeBtn.addEventListener("click", () => removeMember(memberDoc.id, m.displayName || m.email || "此成員"));
+        actions.append(removeBtn);
+      }
+      item.append(identity, actions); list.append(item);
     });
   } catch (error) {
     console.error("讀取家庭空間失敗", error);
     setFamilyMessage("無法讀取家庭空間：" + (error.code || error.message || "未知錯誤"), true);
   }
+}
+
+async function refreshCurrentFamily() {
+  if (activeUser) await loadFamilies(activeUser);
+}
+
+async function changeMemberRole(memberUid, nextRole) {
+  if (activeRole !== "owner" || !["admin","member"].includes(nextRole)) return;
+  if (!confirm(nextRole === "admin" ? "確定將此成員設為管理員？" : "確定取消此成員的管理員權限？")) return;
+  try {
+    await setDoc(doc(db, "families", activeFamilyId, "members", memberUid), { role: nextRole }, { merge: true });
+    await setDoc(doc(db, "users", memberUid, "familyRefs", activeFamilyId), { role: nextRole }, { merge: true });
+    setFamilyMessage("成員角色已更新。");
+    await refreshCurrentFamily();
+  } catch (error) {
+    console.error("變更成員角色失敗", error);
+    setFamilyMessage("角色更新失敗：" + (error.code || error.message || "未知錯誤"), true);
+  }
+}
+
+async function removeMember(memberUid, displayName) {
+  if (!activeFamilyId || !["owner","admin"].includes(activeRole)) return;
+  if (!confirm("確定將「" + displayName + "」移出此家庭？")) return;
+  try {
+    const batch = writeBatch(db);
+    batch.delete(doc(db, "families", activeFamilyId, "members", memberUid));
+    batch.delete(doc(db, "users", memberUid, "familyRefs", activeFamilyId));
+    await batch.commit();
+    setFamilyMessage("已移除此家庭成員。");
+    await refreshCurrentFamily();
+  } catch (error) {
+    console.error("移除成員失敗", error);
+    setFamilyMessage("移除失敗：" + (error.code || error.message || "未知錯誤"), true);
+  }
+}
+
+async function leaveFamily() {
+  if (!activeUser || !activeFamilyId || activeRole === "owner") return;
+  if (!confirm("退出後將無法再讀取此家庭資料，確定退出？")) return;
+  try {
+    const batch = writeBatch(db);
+    batch.delete(doc(db, "families", activeFamilyId, "members", activeUser.uid));
+    batch.delete(doc(db, "users", activeUser.uid, "familyRefs", activeFamilyId));
+    await batch.commit();
+    localStorage.removeItem("lifehub-active-family");
+    activeFamilyId = null; activeRole = null;
+    setFamilyMessage("已退出家庭。");
+    await refreshCurrentFamily();
+  } catch (error) {
+    console.error("退出家庭失敗", error);
+    setFamilyMessage("退出失敗：" + (error.code || error.message || "未知錯誤"), true);
+  }
+}
+
+async function transferOwnership(newOwnerUid, newOwnerName) {
+  if (!activeUser || activeRole !== "owner" || !activeFamilyId) return;
+  if (!confirm("確定將「" + newOwnerName + "」設為新建立者？移轉後你將成為一般成員。")) return;
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, "families", activeFamilyId), { ownerUid: newOwnerUid, updatedAt: serverTimestamp() });
+    batch.update(doc(db, "families", activeFamilyId, "members", activeUser.uid), { role: "member" });
+    batch.update(doc(db, "families", activeFamilyId, "members", newOwnerUid), { role: "owner" });
+    batch.update(doc(db, "users", activeUser.uid, "familyRefs", activeFamilyId), { role: "member" });
+    batch.update(doc(db, "users", newOwnerUid, "familyRefs", activeFamilyId), { role: "owner" });
+    await batch.commit();
+    setFamilyMessage("建立者已成功移轉。");
+    await refreshCurrentFamily();
+  } catch (error) {
+    console.error("移轉建立者失敗", error);
+    setFamilyMessage("移轉失敗：" + (error.code || error.message || "未知錯誤"), true);
+  }
+}
+
+async function deleteFamily() {
+  if (!activeUser || activeRole !== "owner" || !activeFamilyId) return;
+  const familyId = activeFamilyId;
+  if (!confirm("此操作會刪除家庭、所有成員關聯及邀請碼，無法復原。確定繼續？")) return;
+  const button = $("deleteFamilyButton"); setBusy(button, true, "清理中…");
+  try {
+    const membersSnap = await getDocs(collection(db, "families", familyId, "members"));
+    const invitesSnap = await getDocs(query(collection(db, "familyInvites"), where("familyId", "==", familyId)));
+    const ownerDoc = membersSnap.docs.find(d => d.id === activeUser.uid);
+    if (!ownerDoc || ownerDoc.data().role !== "owner") throw new Error("無法確認建立者權限，已停止刪除。");
+    const others = membersSnap.docs.filter(d => d.id !== activeUser.uid);
+    const inviteDocs = invitesSnap.docs;
+    if (others.length + inviteDocs.length > 2000) throw new Error("家庭資料量超過單次安全清理上限，已停止刪除，請先聯絡管理者處理。");
+    // Delete child records in bounded batches; retain the owner until the final atomic step.
+    const jobs = [];
+    for (const member of others) {
+      jobs.push({ref:doc(db,"families",familyId,"members",member.id)});
+      jobs.push({ref:doc(db,"users",member.id,"familyRefs",familyId)});
+    }
+    for (const invite of inviteDocs.docs) jobs.push({ref:invite.ref});
+    for (let i = 0; i < jobs.length; i += 400) {
+      const batch = writeBatch(db);
+      jobs.slice(i, i + 400).forEach(job => batch.delete(job.ref));
+      await batch.commit();
+    }
+    const finalBatch = writeBatch(db);
+    finalBatch.delete(doc(db,"families",familyId,"members",activeUser.uid));
+    finalBatch.delete(doc(db,"users",activeUser.uid,"familyRefs",familyId));
+    finalBatch.delete(doc(db,"families",familyId));
+    await finalBatch.commit();
+    activeFamilyId = null; activeRole = null;
+    localStorage.removeItem("lifehub-active-family");
+    setFamilyMessage("家庭及其成員關聯、邀請碼已完成清理。");
+    await refreshCurrentFamily();
+  } catch (error) {
+    console.error("刪除家庭失敗", error);
+    setFamilyMessage("刪除未完成：" + (error.code || error.message || "未知錯誤") + "。建立者仍保留權限，可重新整理後再確認。", true);
+    await refreshCurrentFamily();
+  } finally { setBusy(button, false); }
 }
 
 async function createFamily(event) {
@@ -207,7 +346,7 @@ if (configReady) {
     $("authStatus").textContent = "連線初始化中";
     $("accountHint").textContent = "Firebase 設定已載入，正在確認登入狀態。";
     onAuthStateChanged(auth, async user => {
-      activeUser = user; activeFamilyId = null; families = [];
+      activeUser = user; activeFamilyId = null; activeRole = null; families = [];
       $("accountTitle").textContent = user ? (user.displayName || user.email || "已登入") : "尚未登入";
       $("accountHint").textContent = user ? "Google 帳號已驗證，可管理個人資料及家庭空間。" : "Firebase 已完成初始化；請使用 Google 帳號登入。";
       $("authStatus").textContent = user ? "已登入" : "Firebase 已連線";
@@ -257,6 +396,8 @@ $("profileForm").addEventListener("submit", async event => {
 $("createFamilyForm").addEventListener("submit", createFamily);
 $("joinFamilyForm").addEventListener("submit", joinFamily);
 $("createInviteButton").addEventListener("click", createInvite);
+$("leaveFamilyButton").addEventListener("click", leaveFamily);
+$("deleteFamilyButton").addEventListener("click", deleteFamily);
 $("themeToggle").addEventListener("click", () => {
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   document.documentElement.dataset.theme = next; localStorage.setItem("lifehub-theme", next);
