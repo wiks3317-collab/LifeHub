@@ -154,8 +154,10 @@ async function changeMemberRole(memberUid, nextRole) {
   if (activeRole !== "owner" || !["admin","member"].includes(nextRole)) return;
   if (!confirm(nextRole === "admin" ? "確定將此成員設為管理員？" : "確定取消此成員的管理員權限？")) return;
   try {
-    await setDoc(doc(db, "families", activeFamilyId, "members", memberUid), { role: nextRole }, { merge: true });
-    await setDoc(doc(db, "users", memberUid, "familyRefs", activeFamilyId), { role: nextRole }, { merge: true });
+    const batch = writeBatch(db);
+    batch.update(doc(db, "families", activeFamilyId, "members", memberUid), { role: nextRole });
+    batch.update(doc(db, "users", memberUid, "familyRefs", activeFamilyId), { role: nextRole });
+    await batch.commit();
     setFamilyMessage("成員角色已更新。");
     await refreshCurrentFamily();
   } catch (error) {
