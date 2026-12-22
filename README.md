@@ -58,6 +58,9 @@ GitHub 上的規則檔不會自動同步至 Firebase。
 - `families/{familyId}`：家庭名稱、建立者及時間。
 - `families/{familyId}/members/{uid}`：家庭成員及角色。
 - `familyInvites/{code}`：限時、一次性邀請碼。
+- `families/{familyId}/transactions/{transactionId}`：家庭收入與支出明細。
+- `families/{familyId}/recurringItems/{itemId}`：固定支出週期項目。
+- `families/{familyId}/budgets/{YYYY-MM}`：家庭每月總預算與分類預算。
 
 邀請加入時，成員文件與邀請碼核銷透過同一個 batch 提交，Rules 以 `getAfter()` 驗證兩者必須同時成立。邀請碼不應公開張貼；建議只傳送給預定加入的家庭成員。
 
