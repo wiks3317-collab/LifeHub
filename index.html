@@ -27,14 +27,45 @@
   </form>
 </section>
 
-<section class="section-heading"><div><p class="eyebrow">YOUR WORKSPACE</p><h2>生活管理模組</h2></div><span class="muted">第三階段・個人資料</span></section>
+<section class="family-panel" id="familySection" hidden>
+  <div class="profile-heading"><div><p class="eyebrow">FAMILY WORKSPACE</p><h2>家庭共享空間</h2></div><span class="tag active">第四階段</span></div>
+  <p class="family-intro">建立家庭空間，或使用家庭邀請碼加入。家庭資料僅對該家庭成員開放。</p>
+  <div class="family-forms">
+    <form id="createFamilyForm" class="family-form">
+      <h3>建立新的家庭</h3>
+      <label for="familyNameInput">家庭名稱</label>
+      <input id="familyNameInput" type="text" maxlength="40" placeholder="例如：我的家庭" required>
+      <button class="primary" id="createFamilyButton" type="submit">建立家庭空間</button>
+    </form>
+    <form id="joinFamilyForm" class="family-form">
+      <h3>使用邀請碼加入</h3>
+      <label for="inviteCodeInput">家庭邀請碼</label>
+      <input id="inviteCodeInput" type="text" maxlength="16" placeholder="輸入 12 位邀請碼" autocomplete="off" required>
+      <button class="secondary" id="joinFamilyButton" type="submit">驗證並加入</button>
+    </form>
+  </div>
+  <p id="familyMessage" class="status-message" role="status" aria-live="polite">登入後可建立或加入家庭。</p>
+  <div id="familyList" class="family-list"></div>
+  <div id="familyDetail" class="family-detail" hidden>
+    <div class="family-detail-heading"><div><p class="eyebrow">CURRENT FAMILY</p><h3 id="activeFamilyName">—</h3></div><span id="activeFamilyRole" class="tag">—</span></div>
+    <div class="invite-tools" id="inviteTools" hidden>
+      <button id="createInviteButton" class="secondary" type="button">產生 7 天有效邀請碼</button>
+      <span id="inviteResult" role="status" aria-live="polite"></span>
+    </div>
+    <h4>家庭成員</h4>
+    <div id="memberList" class="member-list"></div>
+    <p class="field-hint">目前提供家庭建立、成員加入及成員清單；家庭財務等敏感模組尚未開放。</p>
+  </div>
+</section>
+
+<section class="section-heading"><div><p class="eyebrow">YOUR WORKSPACE</p><h2>生活管理模組</h2></div><span class="muted">第四階段・家庭共享</span></section>
 <div class="modules">
 <article class="module"><div class="module-icon finance">💰</div><div class="module-copy"><span class="tag">規劃中</span><h3>家庭財務</h3><p>收支記帳、固定支出、訂閱服務、資產與家庭預算。</p></div><button class="module-action" disabled>即將推出</button></article>
 <article class="module"><div class="module-icon food">🍜</div><div class="module-copy"><span class="tag">規劃中</span><h3>今天吃什麼</h3><p>整理餐廳清單、條件篩選、轉盤抽選與家庭投票。</p></div><button class="module-action" disabled>即將推出</button></article>
-<article class="module"><div class="module-icon home">🏠</div><div class="module-copy"><span class="tag active">平台核心</span><h3>家庭共享空間</h3><p>家庭成員與共享權限將於後續階段建置。</p></div><button class="module-action" disabled>建置中</button></article>
+<article class="module"><div class="module-icon home">🏠</div><div class="module-copy"><span class="tag active">平台核心</span><h3>家庭共享空間</h3><p>已支援家庭建立、邀請碼加入與成員權限隔離。</p></div><button class="module-action" disabled>逐步開放</button></article>
 </div>
-<section class="privacy-note"><span>🔒</span><div><strong>資料與隱私</strong><p>個人資料存放於 users/{uid}，目前僅允許本人存取；家庭共享路徑仍維持拒絕存取。</p></div></section>
-<footer><span>LifeHub · 第三階段建置中</span><span>獨立平台，不與 Tools 專案共用資料</span></footer>
+<section class="privacy-note"><span>🔒</span><div><strong>資料與隱私</strong><p>個人資料依 users/{uid} 隔離；家庭資料依家庭成員文件驗證。邀請碼限時且僅能使用一次。</p></div></section>
+<footer><span>LifeHub · 第四階段建置中</span><span>獨立平台，不與 Tools 專案共用資料</span></footer>
 </main>
-<script type="module" src="assets/js/app.js?v=20261222-3"></script>
+<script type="module" src="assets/js/app.js?v=20261222-4"></script>
 </body></html>
