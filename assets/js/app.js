@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, setDoc, serverTimestamp, collection,
-  getDocs, writeBatch, query, where, deleteDoc, updateDoc
+  getDocs, writeBatch, query, where, deleteDoc, updateDoc, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "../../config/firebase-config.js";
 
@@ -11,7 +11,7 @@ const requiredKeys = ["apiKey", "authDomain", "projectId", "appId"];
 const configReady = !!firebaseConfig && requiredKeys.every(key =>
   typeof firebaseConfig[key] === "string" && firebaseConfig[key].trim() && !firebaseConfig[key].includes("YOUR_")
 );
-let auth = null, db = null, activeUser = null, activeFamilyId = null, activeRole = null, families = [], transactions = [], editingTransactionId = null;
+let auth = null, db = null, activeUser = null, activeFamilyId = null, activeRole = null, families = [], transactions = [], recurringItems = [], editingTransactionId = null, editingRecurringId = null;
 
 function message(id, text, error = false) {
   const el = $(id); el.textContent = text; el.classList.toggle("error", error);
@@ -33,7 +33,7 @@ async function loadProfile(user) {
   $("profileSection").hidden = !user;
   $("familySection").hidden = !user;
   $("saveProfileButton").disabled = !user;
-  if (!user) { $("familyList").replaceChildren(); $("familyDetail").hidden = true; $("financePanel").hidden = true; $("financeModuleButton").disabled = true; transactions = []; return; }
+  if (!user) { $("familyList").replaceChildren(); $("familyDetail").hidden = true; $("financePanel").hidden = true; $("financeModuleButton").disabled = true; transactions = []; recurringItems = []; return; }
   $("profileName").value = user.displayName || "";
   $("profileEmail").textContent = user.email || "未提供電子郵件";
   $("profileUid").textContent = user.uid;
@@ -62,7 +62,7 @@ async function loadFamilies(user) {
     if (activeUser?.uid !== user.uid) return;
     families = refs.docs.map(d => ({ id: d.id, ...d.data() }));
     renderFamilies();
-    if (!families.length) { $("familyList").textContent = "目前尚未加入任何家庭。你可以建立家庭，或輸入邀請碼加入。"; $("financePanel").hidden = true; $("financeModuleButton").disabled = true; transactions = []; }
+    if (!families.length) { $("familyList").textContent = "目前尚未加入任何家庭。你可以建立家庭，或輸入邀請碼加入。"; $("financePanel").hidden = true; $("financeModuleButton").disabled = true; transactions = []; recurringItems = []; }
     const preferred = localStorage.getItem("lifehub-active-family");
     const selected = families.find(f => f.id === preferred) || families[0];
     if (selected) await selectFamily(selected.id);
@@ -143,7 +143,7 @@ async function selectFamily(familyId) {
       }
       item.append(identity, actions); list.append(item);
     });
-    if (!$("financePanel").hidden) await loadTransactions(familyId);
+    if (!$("financePanel").hidden) { await loadTransactions(familyId); await loadRecurringItems(familyId); }
   } catch (error) {
     console.error("讀取家庭空間失敗", error);
     setFamilyMessage("無法讀取家庭空間：" + (error.code || error.message || "未知錯誤"), true);
@@ -229,17 +229,19 @@ async function deleteFamily() {
   if (!confirm("此操作會刪除家庭、所有成員關聯及邀請碼，無法復原。確定繼續？")) return;
   const button = $("deleteFamilyButton"); setBusy(button, true, "清理中…");
   try {
-    const [membersSnap, invitesSnap, transactionsSnap] = await Promise.all([
+    const [membersSnap, invitesSnap, transactionsSnap, recurringSnap] = await Promise.all([
       getDocs(collection(db, "families", familyId, "members")),
       getDocs(query(collection(db, "familyInvites"), where("familyId", "==", familyId))),
-      getDocs(collection(db, "families", familyId, "transactions"))
+      getDocs(collection(db, "families", familyId, "transactions")),
+      getDocs(collection(db, "families", familyId, "recurringItems"))
     ]);
     const ownerDoc = membersSnap.docs.find(d => d.id === activeUser.uid);
     if (!ownerDoc || ownerDoc.data().role !== "owner") throw new Error("無法確認建立者權限，已停止刪除。");
     const others = membersSnap.docs.filter(d => d.id !== activeUser.uid);
     const inviteDocs = invitesSnap.docs;
     const transactionDocs = transactionsSnap.docs;
-    const cleanupWriteCount = others.length * 2 + inviteDocs.length + transactionDocs.length;
+    const recurringDocs = recurringSnap.docs;
+    const cleanupWriteCount = others.length * 2 + inviteDocs.length + transactionDocs.length + recurringDocs.length;
     if (cleanupWriteCount > 8000) throw new Error("家庭資料量超過安全清理上限，已停止刪除，請先分批整理資料後再試。");
     // Delete child records in bounded batches; retain the owner until the final atomic step.
     const jobs = [];
@@ -249,6 +251,7 @@ async function deleteFamily() {
     }
     for (const invite of inviteDocs) jobs.push({ref:invite.ref});
     for (const transaction of transactionDocs) jobs.push({ref:transaction.ref});
+    for (const recurring of recurringDocs) jobs.push({ref:recurring.ref});
     for (let i = 0; i < jobs.length; i += 400) {
       const batch = writeBatch(db);
       jobs.slice(i, i + 400).forEach(job => batch.delete(job.ref));
@@ -500,6 +503,77 @@ async function openFinanceModule() {
   $("transactionDate").value ||= localDateValue();
   $("financePanel").scrollIntoView({ behavior: "smooth", block: "start" });
   await loadTransactions(activeFamilyId);
+  await loadRecurringItems(activeFamilyId);
+}
+
+
+function addRecurringCycle(dateValue,cycle){
+ const [year,month,day]=dateValue.split("-").map(Number),increment=cycle==="quarterly"?3:cycle==="yearly"?12:1;
+ const total=year*12+month-1+increment,nextYear=Math.floor(total/12),nextMonth=total%12+1,lastDay=new Date(Date.UTC(nextYear,nextMonth,0)).getUTCDate();
+ return nextYear+"-"+String(nextMonth).padStart(2,"0")+"-"+String(Math.min(day,lastDay)).padStart(2,"0");
+}
+function recurringMessage(text,error=false){message("recurringMessage",text,error);}
+async function loadRecurringItems(familyId){
+ if(!familyId||!activeUser)return;$("recurringList").textContent="正在載入固定項目…";
+ try{const snap=await getDocs(collection(db,"families",familyId,"recurringItems"));if(activeFamilyId!==familyId||!activeUser)return;recurringItems=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.nextDueDate||"").localeCompare(b.nextDueDate||""));renderRecurringItems();}
+ catch(error){console.error("載入固定項目失敗",error);$("recurringList").textContent="固定項目載入失敗："+(error.code||error.message||"未知錯誤");}
+}
+function renderRecurringItems(){
+ const host=$("recurringList");host.replaceChildren();$("recurringCount").textContent=recurringItems.length+" 項";
+ if(!recurringItems.length){host.textContent="尚無固定支出或訂閱項目。";return;}
+ const today=localDateValue();
+ recurringItems.forEach(item=>{
+  const row=document.createElement("article");row.className="recurring-item";const main=document.createElement("div");main.className="recurring-main";
+  const title=document.createElement("strong");title.textContent=(item.name||"未命名項目")+" · "+formatTwd(item.amount);
+  const status=document.createElement("span");status.className="recurring-status"+(item.active?"":" paused");status.textContent=item.active?"啟用中":"已暫停";title.append(status);
+  const small=document.createElement("small");small.textContent=(item.kind==="subscription"?"訂閱":"固定收支")+" · "+(item.type==="income"?"收入":"支出")+" · "+({monthly:"每月",quarterly:"每季",yearly:"每年"}[item.cycle]||"週期未設定")+" · 下次到期："+(item.nextDueDate||"未設定")+(item.note?" · "+item.note:"");main.append(title,small);
+  const actions=document.createElement("div");actions.className="recurring-actions";
+  const generate=document.createElement("button");generate.type="button";generate.textContent="產生到期帳目";generate.disabled=!(item.active&&item.nextDueDate<=today);generate.addEventListener("click",()=>generateRecurringTransactions(item));
+  const edit=document.createElement("button");edit.type="button";edit.textContent="編輯";edit.addEventListener("click",()=>beginEditRecurring(item));
+  const toggle=document.createElement("button");toggle.type="button";toggle.textContent=item.active?"暫停":"恢復";toggle.addEventListener("click",()=>toggleRecurring(item));
+  const remove=document.createElement("button");remove.type="button";remove.textContent="刪除";remove.addEventListener("click",()=>removeRecurring(item));
+  const canManage=activeRole==="owner"||activeRole==="admin"||item.createdBy===activeUser?.uid;[edit,toggle,remove].forEach(b=>b.disabled=!canManage);actions.append(generate,edit,toggle,remove);row.append(main,actions);host.append(row);
+ });
+}
+function beginEditRecurring(item){
+ editingRecurringId=item.id;$("recurringKind").value=item.kind;$("recurringType").value=item.type;$("recurringName").value=item.name;$("recurringAmount").value=item.amount;
+ $("recurringCategory").value=item.category;$("recurringCycle").value=item.cycle;$("recurringNextDate").value=item.nextDueDate;$("recurringNote").value=item.note||"";
+ $("recurringFormTitle").textContent="編輯固定項目";$("saveRecurringButton").textContent="儲存修改";$("cancelRecurringEditButton").hidden=false;recurringMessage("正在編輯固定項目。");$("recurringForm").scrollIntoView({behavior:"smooth",block:"center"});
+}
+function resetRecurringForm(){editingRecurringId=null;$("recurringForm").reset();$("recurringNextDate").value=localDateValue();$("recurringFormTitle").textContent="新增固定項目";$("saveRecurringButton").textContent="新增項目";$("cancelRecurringEditButton").hidden=true;recurringMessage("");}
+async function saveRecurring(event){
+ event.preventDefault();if(!activeUser||!activeFamilyId){recurringMessage("請先登入並選取家庭。",true);return;}
+ const amount=Number($("recurringAmount").value),nextDueDate=$("recurringNextDate").value;
+ if(!Number.isSafeInteger(amount)||amount<1||amount>1000000000){recurringMessage("金額須為 1 至 1,000,000,000 的整數。",true);return;}
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(nextDueDate)){recurringMessage("請選擇有效的到期日。",true);return;}
+ const payload={kind:$("recurringKind").value,type:$("recurringType").value,name:$("recurringName").value.trim(),amount,category:$("recurringCategory").value,cycle:$("recurringCycle").value,nextDueDate,note:$("recurringNote").value.trim(),updatedAt:serverTimestamp()};
+ if(!payload.name||payload.name.length>60||payload.note.length>200){recurringMessage("請確認項目名稱及備註長度。",true);return;}
+ const button=$("saveRecurringButton");setBusy(button,true,"儲存中…");
+ try{if(editingRecurringId){await updateDoc(doc(db,"families",activeFamilyId,"recurringItems",editingRecurringId),payload);recurringMessage("固定項目已更新。");}
+ else{await setDoc(doc(collection(db,"families",activeFamilyId,"recurringItems")),{...payload,active:true,createdBy:activeUser.uid,createdByName:($("profileName").value.trim()||activeUser.displayName||activeUser.email||"家庭成員").slice(0,40),createdAt:serverTimestamp()});recurringMessage("固定項目已新增。");}
+ resetRecurringForm();await loadRecurringItems(activeFamilyId);
+ }catch(error){console.error("儲存固定項目失敗",error);recurringMessage("儲存失敗："+(error.code||error.message||"未知錯誤")+"。請確認第七階段 Firestore Rules 已發布。",true);}finally{setBusy(button,false);}
+}
+async function toggleRecurring(item){
+ if(!(activeRole==="owner"||activeRole==="admin"||item.createdBy===activeUser?.uid))return;
+ try{await updateDoc(doc(db,"families",activeFamilyId,"recurringItems",item.id),{active:!item.active,updatedAt:serverTimestamp()});await loadRecurringItems(activeFamilyId);}catch(error){recurringMessage("狀態更新失敗："+(error.code||error.message||"未知錯誤"),true);}
+}
+async function removeRecurring(item){
+ if(!(activeRole==="owner"||activeRole==="admin"||item.createdBy===activeUser?.uid))return;if(!confirm("確定刪除「"+item.name+"」？已產生的歷史收支紀錄不會一併刪除。"))return;
+ try{await deleteDoc(doc(db,"families",activeFamilyId,"recurringItems",item.id));if(editingRecurringId===item.id)resetRecurringForm();recurringMessage("固定項目已刪除；既有收支紀錄保留。");await loadRecurringItems(activeFamilyId);}catch(error){recurringMessage("刪除失敗："+(error.code||error.message||"未知錯誤"),true);}
+}
+async function generateRecurringTransactions(item){
+ if(!activeUser||!activeFamilyId||!item.active||item.nextDueDate>localDateValue())return;const familyId=activeFamilyId,today=localDateValue();let created=0,advanced=0;
+ try{for(let i=0;i<24;i++){const recurringRef=doc(db,"families",familyId,"recurringItems",item.id);
+  const result=await runTransaction(db,async tx=>{const snap=await tx.get(recurringRef);if(!snap.exists())return {advanced:false,created:false};const current=snap.data();
+   if(!current.active||!current.nextDueDate||current.nextDueDate>today)return {advanced:false,created:false};
+   const dueDate=current.nextDueDate,transactionId="rec_"+item.id+"_"+dueDate.replace(/-/g,""),transactionRef=doc(db,"families",familyId,"transactions",transactionId),existing=await tx.get(transactionRef);
+   if(!existing.exists()){const displayName=($("profileName").value.trim()||activeUser.displayName||activeUser.email||"家庭成員").slice(0,40);
+    tx.set(transactionRef,{type:current.type,amount:current.amount,category:current.category,date:dueDate,note:current.note||"",createdBy:activeUser.uid,createdByName:displayName,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),recurringId:item.id,recurringDueDate:dueDate});}
+   tx.update(recurringRef,{nextDueDate:addRecurringCycle(dueDate,current.cycle),updatedAt:serverTimestamp()});return {advanced:true,created:!existing.exists()};});
+  if(!result.advanced)break;advanced++;if(result.created)created++;}
+  await Promise.all([loadRecurringItems(familyId),loadTransactions(familyId)]);recurringMessage("已處理 "+advanced+" 個到期週期，新增 "+created+" 筆帳目；重複操作不會重複入帳。");
+ }catch(error){console.error("產生週期帳目失敗",error);recurringMessage("產生帳目失敗："+(error.code||error.message||"未知錯誤")+"。請確認第七階段 Firestore Rules 已發布。",true);}
 }
 
 if (configReady) {
@@ -564,7 +638,10 @@ $("financeModuleButton").addEventListener("click", openFinanceModule);
 $("transactionForm").addEventListener("submit", saveTransaction);
 $("cancelEditTransactionButton").addEventListener("click", resetTransactionForm);
 $("financeMonth").addEventListener("change", renderTransactions);
-$("financeRefreshButton").addEventListener("click", () => loadTransactions(activeFamilyId));
+$("financeRefreshButton").addEventListener("click", () => { loadTransactions(activeFamilyId); loadRecurringItems(activeFamilyId); });
+$("recurringForm").addEventListener("submit", saveRecurring);
+$("cancelRecurringEditButton").addEventListener("click", resetRecurringForm);
+$("recurringNextDate").value = localDateValue();
 $("transactionDate").value = localDateValue();
 $("financeMonth").value = localMonthValue();
 $("themeToggle").addEventListener("click", () => {
