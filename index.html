@@ -92,7 +92,7 @@
     </div>
     <div class="transaction-actions"><button id="saveTransactionButton" class="primary" type="submit">新增記錄</button><button id="cancelEditTransactionButton" class="secondary" type="button" hidden>取消編輯</button><span id="transactionMessage" role="status" aria-live="polite"></span></div>
   </form>
-  <div class="transaction-list-heading"><h3>收支明細</h3><div class="transaction-export-tools"><span id="transactionCount" class="muted">0 筆</span><button id="exportXlsxButton" class="secondary" type="button">匯出 XLSX</button></div></div>
+  <div class="transaction-list-heading"><h3>收支明細</h3><div class="transaction-export-tools"><span id="transactionCount" class="muted">0 筆</span><button id="exportXlsxButton" class="xlsx-export-button" type="button"><span class="xlsx-export-icon" aria-hidden="true">↓</span><span class="xlsx-export-label">匯出 Excel</span><span class="xlsx-export-format">.XLSX</span></button></div></div>
   <div class="transaction-table-wrap"><table class="transaction-table"><thead><tr><th>日期</th><th>類型</th><th>分類</th><th>備註／建立者</th><th class="numeric">金額</th><th>操作</th></tr></thead><tbody id="transactionList"><tr><td colspan="6">請先選取家庭。</td></tr></tbody></table></div>
   </div>
   <div id="recurringInlineFields" class="recurring-inline-fields" hidden>
