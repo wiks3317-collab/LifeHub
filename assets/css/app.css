@@ -159,3 +159,82 @@
 .budget-progress-row small{color:var(--muted);font-size:11px}
 .budget-progress-row .budget-over-text{color:#d9534f;font-weight:750}
 @media(max-width:720px){.budget-form{grid-template-columns:1fr}.budget-category-inputs{grid-template-columns:repeat(2,minmax(0,1fr))}.budget-category-progress{grid-template-columns:1fr}}
+
+
+/* Mobile usability: prevent iOS input zoom and keep dialogs inside the visible viewport */
+@media (max-width: 760px) {
+  input, select, textarea, button {
+    font-size: 16px;
+  }
+
+  .finance-modal,
+  .account-modal {
+    align-items: start;
+    justify-items: center;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-right: max(8px, env(safe-area-inset-right));
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+    padding-left: max(8px, env(safe-area-inset-left));
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .finance-modal .finance-panel,
+  .account-modal .account-menu {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - max(16px, env(safe-area-inset-top) + env(safe-area-inset-bottom)));
+    margin: 0 auto;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .finance-modal .finance-panel {
+    padding: 15px;
+  }
+
+  .account-modal .account-menu {
+    padding: 12px;
+  }
+
+  .finance-modal-header,
+  .account-modal-header {
+    position: sticky;
+    top: -1px;
+    z-index: 3;
+    background: var(--panel);
+    padding: 4px 0 10px;
+  }
+
+  .transaction-fields,
+  .budget-category-inputs {
+    min-width: 0;
+  }
+
+  .transaction-fields > *,
+  .budget-category-inputs > *,
+  .recurring-inline-fields > * {
+    min-width: 0;
+  }
+
+  .transaction-table-wrap {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .finance-modal .finance-panel,
+  .account-modal .account-menu {
+    padding: 11px;
+    border-radius: 12px;
+  }
+
+  .finance-modal-header h2,
+  .account-modal-header h2 {
+    font-size: 18px;
+  }
+}
