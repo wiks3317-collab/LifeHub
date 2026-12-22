@@ -135,3 +135,27 @@
 .xlsx-export-icon{display:grid;place-items:center;width:22px;height:22px;border:1px solid rgba(255,255,255,.48);border-radius:6px;background:rgba(255,255,255,.14);font-size:17px;line-height:1}
 .xlsx-export-format{padding:3px 5px;border-radius:5px;background:rgba(255,255,255,.16);font-size:10px;letter-spacing:.5px}
 @media(max-width:640px){.transaction-export-tools{width:100%;justify-content:space-between}.xlsx-export-button{min-height:38px;padding:7px 11px}}
+
+
+/* Phase 8: family monthly budget */
+.budget-section{margin:18px 0;padding:18px;border:1px solid var(--line);border-radius:15px;background:var(--panel)}
+.budget-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.budget-heading h3{margin:0 0 4px;font-size:17px}
+.budget-form{display:grid;grid-template-columns:minmax(180px,.7fr) minmax(0,2fr);gap:14px;padding:14px;border-radius:12px;background:var(--bg)}
+.budget-total-field,.budget-category-editor{display:flex;flex-direction:column;gap:8px;font-size:13px;font-weight:700}
+.budget-total-field input,.budget-category-inputs input{width:100%;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);font:inherit}
+.budget-category-inputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.budget-category-inputs label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600}
+.budget-form-actions{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.budget-overview{display:grid;gap:14px;margin-top:16px}
+.budget-category-progress{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.budget-progress-row{min-width:0;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--bg)}
+.budget-progress-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font-size:13px}
+.budget-progress-head span{font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+.budget-progress-track{height:9px;margin:9px 0 5px;overflow:hidden;border-radius:99px;background:var(--line)}
+.budget-progress-fill{display:block;height:100%;border-radius:99px;background:#3d9b70;transition:width .2s ease}
+.budget-progress-fill.near{background:#d59a36}
+.budget-progress-fill.over{background:#d9534f}
+.budget-progress-row small{color:var(--muted);font-size:11px}
+.budget-progress-row .budget-over-text{color:#d9534f;font-weight:750}
+@media(max-width:720px){.budget-form{grid-template-columns:1fr}.budget-category-inputs{grid-template-columns:repeat(2,minmax(0,1fr))}.budget-category-progress{grid-template-columns:1fr}}
