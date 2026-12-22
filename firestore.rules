@@ -185,7 +185,8 @@ service cloud.firestore {
         allow create: if isFamilyMember(familyId)
           && request.resource.data.createdBy == request.auth.uid
           && validRecurring(request.resource.data);
-        allow update: if isFamilyMember(familyId)
+        allow update: if (
+          isFamilyMember(familyId)
           && (resource.data.createdBy == request.auth.uid || isFamilyAdmin(familyId))
           && validRecurring(request.resource.data)
           && request.resource.data.createdBy == resource.data.createdBy
