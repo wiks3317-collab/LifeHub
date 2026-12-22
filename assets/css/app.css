@@ -106,3 +106,21 @@
 .expense-swatch{width:10px;height:10px;border-radius:3px}
 .expense-legend-item strong{font-variant-numeric:tabular-nums;text-align:right}
 @media(max-width:640px){.finance-modal{padding:8px}.finance-modal .finance-panel{max-height:calc(100vh - 16px);padding:15px;border-radius:15px}.expense-chart-layout{align-items:flex-start;gap:14px}.expense-pie-chart{width:125px;height:125px;flex-basis:125px}.expense-legend-item{grid-template-columns:10px 1fr;gap:6px}.expense-legend-item strong{grid-column:2;text-align:left}.transaction-export-tools{gap:7px}}
+
+/* LifeHub refinement: modal account space and integrated fixed-expense entry */
+.module-action.finance-launch{background:#5369d8;border:1px solid #5369d8;color:#fff;font-weight:750;opacity:1;box-shadow:0 5px 14px rgba(83,105,216,.22);cursor:pointer}
+.module-action.finance-launch:hover{background:#4056c7;border-color:#4056c7;transform:translateY(-1px)}
+.account-modal[hidden]{display:none!important}
+.account-modal{position:fixed;inset:0;z-index:1100;display:grid;place-items:center;padding:20px}
+.account-modal-backdrop{position:absolute;inset:0;background:rgba(15,23,42,.58);backdrop-filter:blur(3px)}
+.account-menu{position:relative;z-index:1;right:auto;top:auto;width:min(760px,100%);max-height:calc(100vh - 40px);overflow:auto;padding:18px;background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 80px rgba(0,0,0,.28)}
+.account-modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.account-modal-header h2{font-size:20px;margin:0}
+.account-menu .profile-panel,.account-menu .family-panel{margin:0 0 14px}
+.account-menu .family-panel{margin-bottom:0}
+.recurring-inline-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px;padding:14px;border:1px dashed var(--accent);border-radius:12px;background:var(--accent-soft)}
+.recurring-inline-fields .field-hint{grid-column:1/-1;margin:0}
+.recurring-inline-fields label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700}
+.recurring-inline-fields input,.recurring-inline-fields select{min-width:0;width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);font:inherit}
+.recurring-inline-list{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+@media(max-width:640px){.account-modal{padding:8px}.account-menu{max-height:calc(100vh - 16px);padding:12px}.recurring-inline-fields{grid-template-columns:1fr}}
