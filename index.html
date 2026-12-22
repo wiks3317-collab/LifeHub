@@ -13,15 +13,28 @@
 <header class="topbar"><a class="brand" href="./"><span class="brand-icon">🏡</span><span>LifeHub<small>Personal & Family Space</small></span></a><div class="top-actions"><button id="themeToggle" class="icon-btn" type="button" aria-label="切換主題">☾</button><button id="loginButton" class="primary" type="button">Google 登入</button></div></header>
 <main class="container">
 <section class="welcome"><div><p class="eyebrow">YOUR LIFE, IN ONE PLACE</p><h1>把生活大小事，整理在一起。</h1><p class="lead">個人管理、家庭共享，讓日常安排更清楚。</p></div><div class="welcome-art" aria-hidden="true">✦</div></section>
-<section class="account-strip"><div><strong id="accountTitle">尚未登入</strong><p id="accountHint">目前可瀏覽功能介紹；登入與雲端同步設定完成後即可使用個人空間。</p></div><span class="status" id="authStatus">訪客模式</span></section>
-<section class="section-heading"><div><p class="eyebrow">YOUR WORKSPACE</p><h2>生活管理模組</h2></div><span class="muted">第一階段・平台骨架</span></section>
+<section class="account-strip"><div><strong id="accountTitle">尚未登入</strong><p id="accountHint">登入後即可建立個人資料空間。</p></div><span class="status" id="authStatus">訪客模式</span></section>
+
+<section class="profile-panel" id="profileSection" hidden>
+  <div class="profile-heading"><div><p class="eyebrow">MY ACCOUNT</p><h2>個人資料</h2></div><span class="tag active">私人空間</span></div>
+  <div class="profile-identity"><div class="profile-avatar" id="profileAvatar">U</div><div><strong id="profileEmail">—</strong><p>Google 帳號已驗證</p></div></div>
+  <form id="profileForm">
+    <label for="profileName">LifeHub 顯示名稱</label>
+    <input id="profileName" name="displayName" type="text" maxlength="40" autocomplete="name" required>
+    <p class="field-hint">這是 LifeHub 內顯示的名稱，不會修改你的 Google 帳號名稱。</p>
+    <div class="uid-row"><span>帳號 UID（權限識別）</span><code id="profileUid"></code></div>
+    <div class="profile-actions"><button class="primary" id="saveProfileButton" type="submit">儲存個人資料</button><span id="profileMessage" role="status" aria-live="polite">登入後載入個人資料。</span></div>
+  </form>
+</section>
+
+<section class="section-heading"><div><p class="eyebrow">YOUR WORKSPACE</p><h2>生活管理模組</h2></div><span class="muted">第三階段・個人資料</span></section>
 <div class="modules">
 <article class="module"><div class="module-icon finance">💰</div><div class="module-copy"><span class="tag">規劃中</span><h3>家庭財務</h3><p>收支記帳、固定支出、訂閱服務、資產與家庭預算。</p></div><button class="module-action" disabled>即將推出</button></article>
 <article class="module"><div class="module-icon food">🍜</div><div class="module-copy"><span class="tag">規劃中</span><h3>今天吃什麼</h3><p>整理餐廳清單、條件篩選、轉盤抽選與家庭投票。</p></div><button class="module-action" disabled>即將推出</button></article>
-<article class="module"><div class="module-icon home">🏠</div><div class="module-copy"><span class="tag active">平台核心</span><h3>家庭共享空間</h3><p>未來可邀請家庭成員加入，共同管理指定的生活資料。</p></div><button class="module-action" disabled>建置中</button></article>
+<article class="module"><div class="module-icon home">🏠</div><div class="module-copy"><span class="tag active">平台核心</span><h3>家庭共享空間</h3><p>家庭成員與共享權限將於後續階段建置。</p></div><button class="module-action" disabled>建置中</button></article>
 </div>
-<section class="privacy-note"><span>🔒</span><div><strong>資料與隱私</strong><p>LifeHub 採用個人資料與家庭共享資料分區設計。完成 Firebase 權限設定前，不會將任何表單資料寫入雲端。</p></div></section>
-<footer><span>LifeHub · 第一階段建置中</span><span>獨立平台，不與 Tools 專案共用資料</span></footer>
+<section class="privacy-note"><span>🔒</span><div><strong>資料與隱私</strong><p>個人資料存放於 users/{uid}，目前僅允許本人存取；家庭共享路徑仍維持拒絕存取。</p></div></section>
+<footer><span>LifeHub · 第三階段建置中</span><span>獨立平台，不與 Tools 專案共用資料</span></footer>
 </main>
-<script type="module" src="assets/js/app.js?v=20261222-2"></script>
+<script type="module" src="assets/js/app.js?v=20261222-3"></script>
 </body></html>
