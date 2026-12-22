@@ -229,13 +229,18 @@ async function deleteFamily() {
   if (!confirm("此操作會刪除家庭、所有成員關聯及邀請碼，無法復原。確定繼續？")) return;
   const button = $("deleteFamilyButton"); setBusy(button, true, "清理中…");
   try {
-    const membersSnap = await getDocs(collection(db, "families", familyId, "members"));
-    const invitesSnap = await getDocs(query(collection(db, "familyInvites"), where("familyId", "==", familyId)));
+    const [membersSnap, invitesSnap, transactionsSnap] = await Promise.all([
+      getDocs(collection(db, "families", familyId, "members")),
+      getDocs(query(collection(db, "familyInvites"), where("familyId", "==", familyId))),
+      getDocs(collection(db, "families", familyId, "transactions"))
+    ]);
     const ownerDoc = membersSnap.docs.find(d => d.id === activeUser.uid);
     if (!ownerDoc || ownerDoc.data().role !== "owner") throw new Error("無法確認建立者權限，已停止刪除。");
     const others = membersSnap.docs.filter(d => d.id !== activeUser.uid);
     const inviteDocs = invitesSnap.docs;
-    if (others.length + inviteDocs.length > 2000) throw new Error("家庭資料量超過單次安全清理上限，已停止刪除，請先聯絡管理者處理。");
+    const transactionDocs = transactionsSnap.docs;
+    const cleanupWriteCount = others.length * 2 + inviteDocs.length + transactionDocs.length;
+    if (cleanupWriteCount > 8000) throw new Error("家庭資料量超過安全清理上限，已停止刪除，請先分批整理資料後再試。");
     // Delete child records in bounded batches; retain the owner until the final atomic step.
     const jobs = [];
     for (const member of others) {
@@ -243,6 +248,7 @@ async function deleteFamily() {
       jobs.push({ref:doc(db,"users",member.id,"familyRefs",familyId)});
     }
     for (const invite of inviteDocs) jobs.push({ref:invite.ref});
+    for (const transaction of transactionDocs) jobs.push({ref:transaction.ref});
     for (let i = 0; i < jobs.length; i += 400) {
       const batch = writeBatch(db);
       jobs.slice(i, i + 400).forEach(job => batch.delete(job.ref));
@@ -458,7 +464,7 @@ async function saveTransaction(event) {
       await setDoc(ref, {
         ...payload,
         createdBy: activeUser.uid,
-        createdByName: $("profileName").value.trim() || activeUser.displayName || activeUser.email || "家庭成員",
+        createdByName: ($("profileName").value.trim() || activeUser.displayName || activeUser.email || "家庭成員").slice(0, 40),
         createdAt: serverTimestamp()
       });
       setTransactionMessage("收支記錄已新增。");
@@ -468,7 +474,10 @@ async function saveTransaction(event) {
   } catch (error) {
     console.error("儲存收支記錄失敗", error);
     setTransactionMessage("儲存失敗：" + (error.code || error.message || "未知錯誤") + "。請確認第六階段 Firestore Rules 已發布。", true);
-  } finally { setBusy(button, false); }
+  } finally {
+    setBusy(button, false);
+    if (!editingTransactionId) button.textContent = "新增記錄";
+  }
 }
 async function removeTransaction(item) {
   if (!activeUser || !activeFamilyId) return;
