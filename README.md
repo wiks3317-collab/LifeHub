@@ -5,44 +5,43 @@
 ## 開發階段
 
 ### 第一階段：平台與登入
-- 響應式首頁與生活模組入口
-- Light / Dark 主題切換
+- 響應式首頁、生活模組入口與主題切換
 - Firebase Authentication + Google 登入
-- Firebase 設定檔與登入狀態確認
 
-### 第二階段：資料庫與安全基礎（本次）
-- 建立 Firestore Security Rules 初始版本
-- 個人資料採 `users/{uid}` 分區，僅本人可讀寫
-- 未完成家庭成員/邀請驗證前，所有其他資料路徑預設拒絕
-- 尚未自動寫入個人資料或家庭資料
+### 第二階段：Firestore 與安全基礎
+- Firestore Security Rules
+- 個人資料依 `users/{uid}` 隔離
+- 其他路徑預設拒絕
+
+### 第三階段：個人資料
+- 登入後讀取自己的個人資料文件
+- 使用者可設定 LifeHub 顯示名稱
+- 明確按下儲存才寫入 Firestore，不因登入自動建立資料
+- 限制個人根文件欄位、名稱長度與建立時間不可被修改
+- 登出後隱藏個人資料區塊
 
 ## GitHub Pages
 Repository Settings → Pages → Build and deployment：
 1. Source 選擇 Deploy from a branch
 2. Branch 選擇 main，資料夾選 / (root)
-3. 儲存後使用 https://wiks3317-collab.github.io/LifeHub/
+3. 網站：https://wiks3317-collab.github.io/LifeHub/
 
-## Firebase 與 Google 登入設定
-1. Firebase Console 建立 LifeHub 專案並新增 Web App。
-2. Authentication → Sign-in method → Google → Enable。
-3. Authentication → Settings → Authorized domains，確認加入 `wiks3317-collab.github.io`。
-4. 將 Firebase Web App config 填入 `config/firebase-config.js`。
-5. 不需要建立或公開 OAuth Client Secret；不可將 Client Secret、服務帳戶 JSON 或私鑰放進前端或 GitHub。
+## Firebase 設定
+1. Authentication → Sign-in method → Google → Enable。
+2. Authentication → Settings → Authorized domains，確認加入 `wiks3317-collab.github.io`。
+3. Web App config 填入 `config/firebase-config.js`。
+4. Firestore Database 建立後，將根目錄 `firestore.rules` 發布到 Rules 頁面。
+5. 不要將 OAuth Client Secret、服務帳戶 JSON 或私鑰放入前端或 GitHub。
 
-## 建立 Firestore 與套用安全規則
-1. Firebase Console 選擇 LifeHub 專案。
-2. 左側 Build → Firestore Database → Create database。
-3. 初期可選擇 Production mode，選擇資料庫位置後建立。
-4. 開啟 Firestore Database → Rules。
-5. 將本專案根目錄 `firestore.rules` 的完整內容貼入 Rules 編輯器，按 Publish。
-6. 發布後先確認規則已生效；目前規則只允許登入者存取自己的 `users/{自己的 UID}` 與其子集合，其他路徑全部拒絕。
+## 第三階段發布注意事項
+本階段更新了 `firestore.rules`，必須重新將新版規則貼到 Firebase Console → Firestore Database → Rules 並按 Publish。GitHub 上的規則檔不會自動同步到 Firebase。
 
-**重要：** 不要為了讓測試通過而改成全開規則（例如 `allow read, write: if true`）。家庭共享資料、成員角色及邀請流程尚未開放；在後續版本完成並測試專屬規則前，不要將家庭財務或其他敏感資料寫入 Firestore。
+根文件格式：
+- 路徑：`users/{登入者 UID}`
+- 欄位：`displayName`、`createdAt`、`updatedAt`
+- `createdAt` 由伺服器時間建立，更新時不可更改。
+- 個人顯示名稱僅作用於 LifeHub，不會修改 Google 帳號名稱。
 
-詳細步驟與測試方式請看 [docs/SETUP.md](docs/SETUP.md)。
+家庭共享路徑目前仍全部拒絕存取。未完成成員與邀請權限驗證前，不存放家庭財務等敏感資料。
 
-## 安全原則
-- Firebase Web config 是前端識別設定，不等於資料庫授權。
-- 權限必須由 Firestore Security Rules 強制執行，不能只依賴前端隱藏按鈕。
-- 個人資料與家庭共享資料分區；家庭成員權限需由受控的成員文件驗證。
-- 目前不會因為登入就自動建立雲端個人資料。
+詳細步驟請看 [docs/SETUP.md](docs/SETUP.md)。
