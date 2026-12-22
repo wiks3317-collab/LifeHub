@@ -20,6 +20,16 @@
 - 限制個人根文件欄位、名稱長度與建立時間不可被修改
 - 登出後隱藏個人資料區塊
 
+### 第四階段：家庭共享空間
+- 登入者可建立家庭，建立動作以 Firestore batch 同時建立家庭與建立者成員文件
+- 家庭建立者可產生 7 天有效、限使用一次的邀請碼
+- 其他登入者可使用邀請碼加入家庭
+- 家庭成員清單僅允許該家庭成員讀取
+- 個人帳號下建立私有 familyRefs 索引，僅本人可讀取
+- 家庭根文件、成員文件及邀請碼均由 Firestore Rules 驗證
+- 家庭成員角色目前為 owner / member；管理員細分權限及退出/移轉流程留待後續階段
+- 家庭財務等敏感資料尚未開放
+
 ## GitHub Pages
 Repository Settings → Pages → Build and deployment：
 1. Source 選擇 Deploy from a branch
@@ -33,15 +43,27 @@ Repository Settings → Pages → Build and deployment：
 4. Firestore Database 建立後，將根目錄 `firestore.rules` 發布到 Rules 頁面。
 5. 不要將 OAuth Client Secret、服務帳戶 JSON 或私鑰放入前端或 GitHub。
 
-## 第三階段發布注意事項
-本階段更新了 `firestore.rules`，必須重新將新版規則貼到 Firebase Console → Firestore Database → Rules 並按 Publish。GitHub 上的規則檔不會自動同步到 Firebase。
+## 第四階段規則發布（必要）
+每次修改 GitHub 上的 `firestore.rules`，都必須手動同步到 Firebase Console：
+1. Firebase Console → LifeHub 專案 → Firestore Database → Rules。
+2. 開啟 GitHub 根目錄的 `firestore.rules`，複製完整內容。
+3. 貼入 Rules 編輯器並按 Publish。
+4. 等待發布完成後再測試家庭建立及邀請。
 
-根文件格式：
-- 路徑：`users/{登入者 UID}`
-- 欄位：`displayName`、`createdAt`、`updatedAt`
-- `createdAt` 由伺服器時間建立，更新時不可更改。
-- 個人顯示名稱僅作用於 LifeHub，不會修改 Google 帳號名稱。
+GitHub 上的規則檔不會自動同步至 Firebase。
 
-家庭共享路徑目前仍全部拒絕存取。未完成成員與邀請權限驗證前，不存放家庭財務等敏感資料。
+## 資料結構
+- `users/{uid}`：本人個人資料。
+- `users/{uid}/familyRefs/{familyId}`：本人可見的家庭索引。
+- `families/{familyId}`：家庭名稱、建立者及時間。
+- `families/{familyId}/members/{uid}`：家庭成員及角色。
+- `familyInvites/{code}`：限時、一次性邀請碼。
 
-詳細步驟請看 [docs/SETUP.md](docs/SETUP.md)。
+邀請加入時，成員文件與邀請碼核銷透過同一個 batch 提交，Rules 以 `getAfter()` 驗證兩者必須同時成立。邀請碼不應公開張貼；建議只傳送給預定加入的家庭成員。
+
+## 隱私與安全原則
+- 個人資料僅本人可存取。
+- 家庭資料必須先成為該家庭成員才能讀取。
+- 一般成員不能自行建立 owner 身分或替他人加入家庭。
+- 邀請碼需登入後才能讀取，且逾期或使用過即不可再次兌換。
+- 所有未明確開放的集合預設拒絕存取。
