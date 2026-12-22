@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, setDoc, serverTimestamp, collection,
-  getDocs, writeBatch, query, orderBy
+  getDocs, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "../../config/firebase-config.js";
 
@@ -28,7 +28,6 @@ function makeCode() {
   const bytes = new Uint8Array(12); crypto.getRandomValues(bytes);
   return Array.from(bytes, b => alphabet[b % alphabet.length]).join("");
 }
-function escapeText(value) { return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
 async function loadProfile(user) {
   $("profileSection").hidden = !user;
