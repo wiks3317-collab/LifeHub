@@ -77,12 +77,12 @@
   </div>
   <section class="expense-analysis"><div><h3>本月支出分類</h3><p class="field-hint">依所選月份的支出金額統計。</p></div><div class="expense-chart-layout"><div id="expensePieChart" class="expense-pie-chart" role="img" aria-label="支出分類圓餅圖"></div><div id="expenseLegend" class="expense-legend">尚無支出資料。</div></div></section>
   <div class="finance-toolbar"><label for="financeMonth">查看月份</label><input id="financeMonth" type="month"><button id="financeRefreshButton" class="secondary" type="button">重新整理</button></div>
-  <div class="finance-entry-toolbar"><label for="financeEntryMode">管理項目</label><select id="financeEntryMode"><option value="transactions">一般收支</option><option value="recurring">固定支出／訂閱</option></select></div>
+  
   <div id="transactionModePanel">
   <form id="transactionForm" class="transaction-form">
     <h3 id="transactionFormTitle">新增一筆收支</h3>
     <div class="transaction-fields">
-      <label>收支類型<select id="transactionType" required><option value="expense">支出</option><option value="income">收入</option></select></label>
+      <label>收支類型<select id="transactionType" required><option value="expense">一般支出</option><option value="income">一般收入</option><option value="fixed">固定支出</option><option value="subscription">訂閱</option></select></label>
       <label>金額（新臺幣）<input id="transactionAmount" type="number" min="1" max="1000000000" step="1" inputmode="numeric" required placeholder="例如 250"></label>
       <label>分類<select id="transactionCategory" required>
         <option>餐飲</option><option>交通</option><option>居住</option><option>家庭用品</option><option>醫療</option><option>教育</option><option>娛樂</option><option>訂閱</option><option>薪資</option><option>獎金</option><option>投資收益</option><option>其他收入</option><option>其他支出</option>
