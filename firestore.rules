@@ -50,7 +50,12 @@ service cloud.firestore {
       allow delete: if ownsUser(userId);
       match /familyRefs/{familyId} {
         allow read: if ownsUser(userId);
-        allow create, update: if ownsUser(userId);
+        allow create: if ownsUser(userId);
+        allow update: if ownsUser(userId) || (
+          isFamilyOwner(familyId)
+          && request.resource.data.role == getAfter(memberPath(familyId, userId)).data.role
+          && request.resource.data.role in ['owner','admin','member']
+        );
         allow delete: if ownsUser(userId) || isFamilyAdmin(familyId);
       }
       match /{document=**} {
@@ -145,6 +150,11 @@ service cloud.firestore {
           && memberUid != request.auth.uid && resource.data.role == 'member'
         ) || (
           signedIn() && memberUid == request.auth.uid && resource.data.role in ['member','admin']
+        ) || (
+          isFamilyOwner(familyId)
+          && memberUid == request.auth.uid
+          && resource.data.role == 'owner'
+          && !existsAfter(familyPath(familyId))
         );
       }
     }
