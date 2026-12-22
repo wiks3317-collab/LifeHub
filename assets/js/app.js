@@ -531,7 +531,7 @@ async function saveTransaction(event) {
   if(isFixed){
     const name=$("recurringName").value.trim(),cycle=$("recurringCycle").value,nextDueDate=$("recurringNextDate").value;
     if(!name){setTransactionMessage("請輸入固定支出項目名稱。",true);return;}
-    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(nextDueDate)){setTransactionMessage("請選擇下次到期日。",true);return;}
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(nextDueDate)){setTransactionMessage("請選擇下次到期日。",true);return;}
     const button=$("saveTransactionButton");setBusy(button,true,"儲存中…");
     try{
       await setDoc(doc(collection(db,"families",activeFamilyId,"recurringItems")),{kind:"fixed",type:"expense",name,amount,category:$("transactionCategory").value,cycle,nextDueDate,note,active:true,createdBy:activeUser.uid,createdByName:($("profileName").value.trim()||activeUser.displayName||activeUser.email||"家庭成員").slice(0,40),createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
@@ -614,7 +614,7 @@ async function loadRecurringItems(familyId){
 }
 function renderRecurringItems(){
  const host=$("recurringList");host.replaceChildren();$("recurringCount").textContent=recurringItems.length+" 項";
- if(!recurringItems.length){host.textContent="尚無固定支出或訂閱項目。";return;}
+ if(!recurringItems.length){host.textContent="尚無固定支出項目。";return;}
  const today=localDateValue();
  recurringItems.forEach(item=>{
   const row=document.createElement("article");row.className="recurring-item";const main=document.createElement("div");main.className="recurring-main";
