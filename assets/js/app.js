@@ -494,7 +494,7 @@ async function openFinanceModule() {
   if (!activeUser || !activeFamilyId) { $("accountMenu").hidden = false; $("accountMenuToggle").setAttribute("aria-expanded","true"); $("familySection").scrollIntoView({behavior:"smooth",block:"start"}); setFamilyMessage("請先建立或選擇家庭，再開啟家庭記帳。",true); return; }
   $("financeModal").hidden = false;
   $("accountMenu").hidden = true; $("accountMenuToggle").setAttribute("aria-expanded","false");
-  $("financeEntryMode").value = "transactions"; $("transactionModePanel").hidden = false; $("recurringModePanel").hidden = true;
+  $("transactionType").value = "expense"; $("transactionModePanel").hidden = false; $("recurringModePanel").hidden = true;
   $("financeFamilyName").textContent = $("activeFamilyName").textContent;
   $("financeMonth").value ||= localMonthValue();
   $("transactionDate").value ||= localDateValue();
@@ -637,7 +637,7 @@ $("closeFinanceButton").addEventListener("click", () => $("financeModal").hidden
 $("financeModal").addEventListener("click", event => { if(event.target.matches("[data-close-finance]")) $("financeModal").hidden=true; });
 document.addEventListener("keydown", event => { if(event.key==="Escape" && !$("financeModal").hidden) $("financeModal").hidden=true; });
 $("accountMenuToggle").addEventListener("click", () => { const open=$("accountMenu").hidden; $("accountMenu").hidden=!open; $("accountMenuToggle").setAttribute("aria-expanded",String(open)); });
-$("financeEntryMode").addEventListener("change", event => { const recurring=event.target.value==="recurring"; $("transactionModePanel").hidden=recurring; $("recurringModePanel").hidden=!recurring; if(recurring) loadRecurringItems(activeFamilyId); });
+$("transactionType").addEventListener("change", event => { const recurring=["fixed","subscription"].includes(event.target.value); $("transactionModePanel").hidden=recurring; $("recurringModePanel").hidden=!recurring; if(recurring){$("recurringKind").value=event.target.value==="subscription"?"subscription":"fixed";$("recurringType").value="expense";loadRecurringItems(activeFamilyId);} });
 $("transactionForm").addEventListener("submit", saveTransaction);
 $("cancelEditTransactionButton").addEventListener("click", resetTransactionForm);
 $("financeMonth").addEventListener("change", renderTransactions);
