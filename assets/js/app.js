@@ -29,12 +29,20 @@ function renderTransactionCategoryOptions(preferred){
  if(!select.value&&available.length)select.value=available[0];
 }
 async function loadCategorySettings(familyId){
- categorySettings={incomeCategories:[...defaultCategories.income],expenseCategories:[...defaultCategories.expense],disabledIncomeCategories:[],disabledExpenseCategories:[]};
- const ref=doc(db,"families",familyId,"settings","finance");
- try{const snap=await getDoc(ref);if(snap.exists()){const data=snap.data();for(const key of ["incomeCategories","expenseCategories","disabledIncomeCategories","disabledExpenseCategories"])if(Array.isArray(data[key]))categorySettings[key]=data[key].filter(x=>typeof x==="string").slice(0,30);}
- else if(["owner","admin"].includes(activeRole))await setDoc(ref,{...categorySettings,updatedBy:activeUser.uid,updatedAt:serverTimestamp()});
- }catch(error){console.error("讀取家庭分類設定失敗",error);$("categoryManagerMessage").textContent="分類設定讀取失敗，暫時使用預設分類："+(error.code||error.message||"未知錯誤");}
- budgetCategories=[...categorySettings.expenseCategories];renderTransactionCategoryOptions();renderBudgetCategoryInputs();renderCategoryManager();
+  const defaults={incomeCategories:[...defaultCategories.income],expenseCategories:[...defaultCategories.expense],disabledIncomeCategories:[],disabledExpenseCategories:[]};
+  const ref=doc(db,"families",familyId,"settings","finance");
+  try{
+    const snap=await getDoc(ref);
+    if(activeFamilyId!==familyId)return;
+    if(snap.exists()){const data=snap.data();for(const key of Object.keys(defaults))if(Array.isArray(data[key]))defaults[key]=data[key].filter(x=>typeof x==="string").slice(0,30);}
+    else if(["owner","admin"].includes(activeRole))await setDoc(ref,{...defaults,updatedBy:activeUser.uid,updatedAt:serverTimestamp()});
+  }catch(error){
+    if(activeFamilyId!==familyId)return;
+    console.error("讀取家庭分類設定失敗",error);$("categoryManagerMessage").textContent="分類設定讀取失敗，暫時使用預設分類："+(error.code||error.message||"未知錯誤");
+  }
+  if(activeFamilyId!==familyId)return;
+  categorySettings=defaults;budgetCategories=[...categorySettings.expenseCategories];
+  renderTransactionCategoryOptions();renderBudgetCategoryInputs();renderCategoryManager();
 }
 async function saveCategorySettings(next){
  if(!activeFamilyId||!activeUser||!["owner","admin"].includes(activeRole))throw new Error("只有家庭建立者或管理員可以修改共用分類。");
@@ -137,20 +145,25 @@ function renderFamilies() {
   });
 }
 
+let familySelectionRequest=0;
 async function selectFamily(familyId) {
   const user = activeUser; if (!user) return;
   const family = families.find(f => f.id === familyId); if (!family) return;
+  const requestId=++familySelectionRequest;
   try {
     const [familySnap, membersSnap] = await Promise.all([
       getDoc(doc(db, "families", familyId)),
       getDocs(collection(db, "families", familyId, "members"))
     ]);
-    if (!familySnap.exists() || activeUser?.uid !== user.uid) return;
+    if (!familySnap.exists() || activeUser?.uid !== user.uid || requestId!==familySelectionRequest) return;
     const data = familySnap.data();
     const ownMember = membersSnap.docs.find(d => d.id === user.uid);
     if (!ownMember) throw new Error("找不到目前帳號的家庭成員權限文件。");
     activeFamilyId = familyId;
     activeRole = ownMember.data().role || "member";
+    transactions=[];recurringItems=[];currentBudget=null;
+    $("homeFinanceIncome").textContent="NT$ 0";$("homeFinanceExpense").textContent="NT$ 0";$("homeFinanceBalance").textContent="NT$ 0";
+    $("transactionList").textContent="正在載入此家庭的收支明細…";$("recurringList").textContent="正在載入固定項目…";
     localStorage.setItem("lifehub-active-family", familyId);
     $("familyDetail").hidden = false;
     $("activeFamilyName").textContent = data.name || family.name || "家庭空間";
@@ -197,7 +210,7 @@ async function selectFamily(familyId) {
       }
       item.append(identity, actions); list.append(item);
     });
-    if (!$("financePanel").hidden) { await loadTransactions(familyId); await loadRecurringItems(familyId); await loadBudget(familyId); }
+    await Promise.all([loadTransactions(familyId),loadRecurringItems(familyId),loadBudget(familyId)]);
   } catch (error) {
     console.error("讀取家庭空間失敗", error);
     setFamilyMessage("無法讀取家庭空間：" + (error.code || error.message || "未知錯誤"), true);
@@ -451,28 +464,28 @@ function renderTransactions() {
   const filterType=$("transactionFilterType")?.value||"all";
   const dateFrom=$("transactionDateFrom")?.value||"";
   const dateTo=$("transactionDateTo")?.value||"";
+  const monthRows=transactions.filter(item=>(item.date||"").startsWith(month));
+  const invalidDateRange=!!(dateFrom&&dateTo&&dateFrom>dateTo);
   const rows = transactions.filter(item => {
     const date=(item.date||"").slice(0,10);
-    if(!date.startsWith(month))return false;
-    if(filterType!=="all"&&item.type!==filterType)return false;
+    if(!dateFrom&&!dateTo&&!date.startsWith(month))return false;
     if(dateFrom&&date<dateFrom)return false;
     if(dateTo&&date>dateTo)return false;
+    if(filterType!=="all"&&item.type!==filterType)return false;
     if(searchText&&!((item.category||"").toLocaleLowerCase().includes(searchText)||(item.note||"").toLocaleLowerCase().includes(searchText)||(item.createdByName||"").toLocaleLowerCase().includes(searchText)))return false;
     return true;
   });
-  $("filterResultCount").textContent="符合條件 "+rows.length+" 筆／本月 "+transactions.filter(item=>(item.date||"").startsWith(month)).length+" 筆";
-  const income = rows.filter(item => item.type === "income").reduce((sum, item) => sum + item.amount, 0);
-  const expenseRows = rows.filter(item => item.type !== "income");
-  const expense = expenseRows.reduce((sum, item) => sum + item.amount, 0);
-  $("homeFinanceIncome").textContent = formatTwd(income);
-  $("homeFinanceExpense").textContent = formatTwd(expense);
-  $("homeFinanceBalance").textContent = formatTwd(income - expense);
-  $("transactionCount").textContent = rows.length + " 筆";
-  const host = $("transactionList"); host.replaceChildren();
-  if (!rows.length) { const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent="這個月份尚無收支記錄。";tr.append(td);host.append(tr); }
-  rows.forEach(item => {
-    const tr=document.createElement("tr");
-    const values=[(item.date||"").slice(0,16).replace("T"," "),item.type==="income"?"收入":"支出",item.category||"未分類",(item.note||"")+(item.createdByName?" · "+item.createdByName:"")];
+  if(invalidDateRange)rows.length=0;
+  $("filterResultCount").textContent=invalidDateRange?"起始日期不可晚於結束日期":"符合條件 "+rows.length+" 筆"+(dateFrom||dateTo?"／日期區間":"／本月 "+monthRows.length+" 筆");
+  const income=monthRows.filter(item=>item.type==="income").reduce((sum,item)=>sum+item.amount,0);
+  const expenseRows=monthRows.filter(item=>item.type!=="income");
+  const expense=expenseRows.reduce((sum,item)=>sum+item.amount,0);
+  $("homeFinanceIncome").textContent=formatTwd(income);$("homeFinanceExpense").textContent=formatTwd(expense);$("homeFinanceBalance").textContent=formatTwd(income-expense);
+  $("transactionCount").textContent=rows.length+" 筆";
+  const host=$("transactionList");host.replaceChildren();
+  if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent=invalidDateRange?"起始日期不可晚於結束日期。":"沒有符合條件的收支記錄。";tr.append(td);host.append(tr);}
+  rows.forEach(item=>{
+    const tr=document.createElement("tr"),values=[(item.date||"").slice(0,16).replace("T"," "),item.type==="income"?"收入":"支出",item.category||"未分類",(item.note||"")+(item.createdByName?" · "+item.createdByName:"")];
     values.forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td);});
     const amount=document.createElement("td");amount.className="numeric "+(item.type==="income"?"income-value":"expense-value");amount.textContent=(item.type==="income"?"+":"−")+formatTwd(item.amount);tr.append(amount);
     const actions=document.createElement("td");actions.className="table-actions";
@@ -480,19 +493,15 @@ function renderTransactions() {
     if(canManage){const edit=document.createElement("button");edit.type="button";edit.className="text-button";edit.textContent="編輯";edit.addEventListener("click",()=>beginEditTransaction(item));const remove=document.createElement("button");remove.type="button";remove.className="text-button danger-text";remove.textContent="刪除";remove.addEventListener("click",()=>removeTransaction(item));actions.append(edit,remove);}
     tr.append(actions);host.append(tr);
   });
-  const incomeTotals=new Map();rows.filter(item=>item.type==="income").forEach(item=>incomeTotals.set(item.category||"未分類",(incomeTotals.get(item.category||"未分類")||0)+item.amount));
+  const incomeTotals=new Map();monthRows.filter(item=>item.type==="income").forEach(item=>incomeTotals.set(item.category||"未分類",(incomeTotals.get(item.category||"未分類")||0)+item.amount));
   const incomeHost=$("incomeCategoryList");incomeHost.replaceChildren();
   if(!incomeTotals.size)incomeHost.textContent="尚無收入資料。";else [...incomeTotals.entries()].sort((a,b)=>b[1]-a[1]).forEach(([name,value])=>{const line=document.createElement("div");line.className="category-summary-item";const label=document.createElement("strong");label.textContent=name;const amount=document.createElement("span");amount.textContent=formatTwd(value);line.append(label,amount);incomeHost.append(line);});
   const totals=new Map();expenseRows.forEach(item=>totals.set(item.category||"未分類",(totals.get(item.category||"未分類")||0)+item.amount));
-  const entries=[...totals.entries()].sort((a,b)=>b[1]-a[1]);const total=entries.reduce((n,x)=>n+x[1],0);
-  const chart=$("expensePieChart"),legend=$("expenseLegend");
+  const entries=[...totals.entries()].sort((a,b)=>b[1]-a[1]),total=entries.reduce((n,x)=>n+x[1],0),chart=$("expensePieChart"),legend=$("expenseLegend");
   if(!entries.length){chart.style.background="var(--line)";chart.style.backgroundImage="none";legend.textContent="尚無支出資料。";chart.setAttribute("aria-label","尚無支出資料");}
-  else {let cursor=0;const colors=["#4776c7","#e28b45","#4d9b78","#9874c7","#d45e70","#65a9b5","#b39a45","#718096","#c17d9b","#829b58"];const slices=entries.map(([name,value],i)=>{const from=cursor;cursor+=value/total*100;return colors[i%colors.length]+" "+from+"% "+cursor+"%";});chart.style.background="conic-gradient("+slices.join(",")+")";chart.setAttribute("aria-label",entries.map(([n,v])=>n+" "+Math.round(v/total*100)+"%").join("、"));legend.replaceChildren();entries.forEach(([name,value],i)=>{const line=document.createElement("div");line.className="expense-legend-item";const swatch=document.createElement("span");swatch.className="expense-swatch";swatch.style.background=colors[i%colors.length];const label=document.createElement("span");label.textContent=name;const amount=document.createElement("strong");amount.textContent=formatTwd(value)+"（"+Math.round(value/total*100)+"%）";line.append(swatch,label,amount);legend.append(line);});}
-  renderBudget(month, expenseRows);
-  renderAnnualReport();
+  else{let cursor=0;const colors=["#4776c7","#e28b45","#4d9b78","#9874c7","#d45e70","#65a9b5","#b39a45","#718096","#c17d9b","#829b58"];const slices=entries.map(([name,value],i)=>{const from=cursor;cursor+=value/total*100;return colors[i%colors.length]+" "+from+"% "+cursor+"%";});chart.style.background="conic-gradient("+slices.join(",")+")";chart.setAttribute("aria-label",entries.map(([n,v])=>n+" "+Math.round(v/total*100)+"%").join("、"));legend.replaceChildren();entries.forEach(([name,value],i)=>{const line=document.createElement("div");line.className="expense-legend-item";const swatch=document.createElement("span");swatch.className="expense-swatch";swatch.style.background=colors[i%colors.length];const label=document.createElement("span");label.textContent=name;const amount=document.createElement("strong");amount.textContent=formatTwd(value)+"（"+Math.round(value/total*100)+"%）";line.append(swatch,label,amount);legend.append(line);});}
+  renderBudget(month,expenseRows);renderAnnualReport();
 }
-
-
 function renderAnnualReport(){
  const year=Number($("reportYear").value)||new Date().getFullYear();
  const rows=transactions.filter(item=>(item.date||"").startsWith(String(year)+"-"));
