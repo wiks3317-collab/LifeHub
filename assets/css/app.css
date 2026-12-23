@@ -456,3 +456,25 @@
   .finance-module .module-finance-summary span{font-size:clamp(7px,2.1vw,9px)}
   .finance-module .module-finance-summary strong{font-size:clamp(9px,2.5vw,11px)}
 }
+
+/* Phase 9: three-line home totals, reports, filters and safe backup tools */
+.finance-module .module-finance-summary{grid-template-columns:minmax(0,1fr);gap:5px}
+.finance-module .module-finance-summary>div{padding:5px 10px;min-height:28px}
+.finance-module .module-finance-summary span{font-size:12px}
+.finance-module .module-finance-summary strong{font-size:14px}
+.finance-tools-panel,.annual-report-section,.finance-backup-section{margin:14px 0;padding:15px;border:1px solid var(--line);border-radius:13px;background:var(--panel)}
+.finance-filter-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.finance-filter-grid label,.year-picker-label{display:grid;gap:5px;font-size:12px;color:var(--muted);font-weight:650}
+.finance-filter-grid input,.finance-filter-grid select,.year-picker-label select{width:100%;min-width:0;box-sizing:border-box}
+.finance-tools-actions,.finance-backup-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.annual-report-section h3,.finance-backup-section h3{margin:0 0 4px;font-size:16px}
+.annual-report-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.annual-report-card{display:grid;gap:5px;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-width:0}
+.annual-report-card span{font-size:11px;color:var(--muted)}
+.annual-report-card strong{font-size:clamp(13px,2vw,17px);overflow-wrap:anywhere}
+.annual-report-months{display:grid;gap:5px}
+.annual-month-row{display:flex;justify-content:space-between;gap:10px;padding:9px 10px;border-bottom:1px solid var(--line);font-size:12px}
+.annual-month-row span{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.file-import-label{display:inline-flex;align-items:center;justify-content:center;padding:9px 14px;border:1px solid var(--line);border-radius:9px;cursor:pointer;color:var(--text);font-size:13px;font-weight:700}
+@media(max-width:760px){.finance-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.annual-month-row{align-items:flex-start;flex-direction:column;gap:3px}.annual-month-row span{text-align:left}}
+@media(max-width:420px){.finance-filter-grid{grid-template-columns:1fr}.annual-report-summary{grid-template-columns:1fr}.finance-module .module-finance-summary>div{padding:4px 8px}}
