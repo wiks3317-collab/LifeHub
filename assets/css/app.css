@@ -817,3 +817,13 @@ input[type=file]{color:var(--text)}
  .food-modal .food-panel{width:100%;max-height:calc(100vh - 16px);padding:15px;border-radius:15px}
  .food-header h2{font-size:20px}
 }
+
+/* Food picker mobile: full-screen modal like the ledger */
+@media(max-width:640px){
+ .food-modal{padding:0;place-items:stretch}
+ .food-modal .food-panel{
+   width:100%;height:100%;max-height:100%;min-height:100%;
+   box-sizing:border-box;margin:0;padding:calc(15px + env(safe-area-inset-top)) 15px calc(15px + env(safe-area-inset-bottom));
+   border:0;border-radius:0;box-shadow:none;overflow-y:auto;overscroll-behavior:contain;
+ }
+}
