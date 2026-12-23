@@ -612,3 +612,18 @@ input[type=file]{color:var(--text)}
 .category-manager-actions button:hover:not(:disabled){background:var(--accent-soft);color:var(--accent)}
 @media(hover:none){button:hover:not(:disabled){transform:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+
+/* Keep feature-specific controls inside the active theme as well */
+.xlsx-export-button{
+  background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important;
+  box-shadow:0 5px 14px color-mix(in srgb,var(--accent) 22%,transparent)
+}
+.xlsx-export-button:hover{background:color-mix(in srgb,var(--accent) 86%,#000)!important;border-color:var(--accent)!important}
+.xlsx-export-icon,.xlsx-export-format{background:rgba(255,255,255,.14)}
+.budget-form-actions #saveBudgetButton{
+  background:var(--accent);border-color:var(--accent);color:#fff
+}
+.budget-form-actions #saveBudgetButton:hover:not(:disabled){
+  background:color-mix(in srgb,var(--accent) 86%,#000);border-color:var(--accent);color:#fff
+}
