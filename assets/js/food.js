@@ -9,7 +9,7 @@ const escText = value => String(value ?? "");
 
 export function initFoodModule({ db, getUser, getFamilyId, getRole, getDisplayName }) {
   let places = [], history = [], sessions = [], votes = [], activeSession = null;
-  let editingId = null, drawnPlace = null, rotation = 0, busy = false, loadedFamilyId = null;
+  let editingId = null, drawnPlace = null, rotation = 0, busy = false, loadedFamilyId = null, excludedIds = new Set();
   const recentDays = 30;
 
   function familyPath() { return ["families", getFamilyId()]; }
@@ -39,14 +39,14 @@ export function initFoodModule({ db, getUser, getFamilyId, getRole, getDisplayNa
     if(tab==="vote")renderVote();
   }
   function reset() {
-    places=[];history=[];sessions=[];votes=[];activeSession=null;editingId=null;drawnPlace=null;loadedFamilyId=null;rotation=0;busy=false;
+    places=[];history=[];sessions=[];votes=[];activeSession=null;editingId=null;drawnPlace=null;loadedFamilyId=null;rotation=0;busy=false;excludedIds.clear();
     if($("foodModal"))$("foodModal").hidden=true;
     $("foodPlacesList").replaceChildren();$("foodCandidateList").replaceChildren();$("foodRecordButton").hidden=true;$("foodVoteCreateButton").disabled=true;$("foodHistoryCount").textContent="最近 30 天已記錄 0 次";
     $("foodVoteContent").textContent="請先選擇家庭。";$("foodResult").textContent="抽選結果會顯示在這裡。";
   }
   async function load(familyId=getFamilyId()) {
     if(!familyId || !getUser()) { reset(); return; }
-    if(loadedFamilyId!==familyId){drawnPlace=null;rotation=0;$("foodRecordButton").hidden=true;$("foodWheel").style.transform="rotate(0deg)";loadedFamilyId=familyId;}
+    if(loadedFamilyId!==familyId){drawnPlace=null;rotation=0;excludedIds.clear();$("foodRecordButton").hidden=true;$("foodWheel").style.transform="rotate(0deg)";loadedFamilyId=familyId;}
     setMessage("正在載入家庭餐廳清單…");
     try {
       const [p,h,s] = await Promise.all([
@@ -142,10 +142,12 @@ export function initFoodModule({ db, getUser, getFamilyId, getRole, getDisplayNa
     catch(error){setMessage("刪除失敗："+(error.code||error.message),true);}
   }
   function filteredPlaces() {
-    const cuisine=$("foodFilterCuisine").value,budget=$("foodFilterBudget").value,avoid=$("foodAvoidRecent").checked,recent=recentIds();
+    const cuisine=$("foodFilterCuisine").value,budget=$("foodFilterBudget").value,area=$("foodFilterArea").value.trim().toLocaleLowerCase(),avoid=$("foodAvoidRecent").checked,recent=recentIds();
     return places.filter(item=>item.active!==false)
       .filter(item=>cuisine==="不限"||item.cuisine===cuisine)
       .filter(item=>!budget||!item.pricePerPerson||item.pricePerPerson<=Number(budget))
+      .filter(item=>!area||(item.area||"").toLocaleLowerCase().includes(area))
+      .filter(item=>!excludedIds.has(item.id))
       .filter(item=>!avoid||!recent.has(item.id));
   }
   function renderDecision() {
@@ -160,7 +162,7 @@ export function initFoodModule({ db, getUser, getFamilyId, getRole, getDisplayNa
     $("foodRecordButton").hidden=!drawnPlace;
     $("foodVoteCreateButton").disabled=options.length<2||busy;
     const candidateHost=$("foodCandidateList");candidateHost.replaceChildren();
-    options.forEach(item=>{const chip=document.createElement("span");chip.className="food-candidate-chip";chip.textContent=item.name;candidateHost.append(chip);});
+    options.forEach(item=>{const chip=document.createElement("button");chip.type="button";chip.className="food-candidate-chip";chip.setAttribute("aria-pressed","false");chip.textContent=item.name+"　×";chip.title="點擊暫時排除這間餐廳";chip.addEventListener("click",()=>{excludedIds.add(item.id);renderDecision();});candidateHost.append(chip);});
     if(!drawnPlace)$("foodResult").textContent=options.length?"按下「幫我決定」抽出一間餐廳。":"目前沒有符合條件的餐廳，請調整篩選或新增餐廳。";
   }
   function spin() {
@@ -246,7 +248,7 @@ export function initFoodModule({ db, getUser, getFamilyId, getRole, getDisplayNa
   $("foodTabPlaces").addEventListener("click",()=>showTab("places"));
   $("foodTabDecision").addEventListener("click",()=>showTab("decision"));
   $("foodTabVote").addEventListener("click",()=>showTab("vote"));
-  ["foodFilterCuisine","foodFilterBudget","foodAvoidRecent"].forEach(id=>$(id).addEventListener("input",renderDecision));
+  ["foodFilterCuisine","foodFilterBudget","foodFilterArea","foodAvoidRecent"].forEach(id=>$(id).addEventListener("input",renderDecision));
   $("foodSpinButton").addEventListener("click",spin);
   $("foodRecordButton").addEventListener("click",recordEaten);
   $("foodVoteCreateButton").addEventListener("click",createPoll);
