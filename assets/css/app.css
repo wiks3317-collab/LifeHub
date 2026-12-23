@@ -1070,3 +1070,28 @@ input[type=file]{color:var(--text)}
  .weather-details span{font-size:9px!important}
  .weather-details strong{font-size:13px!important}
 }
+
+/* Weather mobile balance: compact the left condition column to match the 2×2 tiles */
+@media(max-width:760px){
+ .weather-now>.weather-main-icon{
+  font-size:clamp(46px,12vw,56px)!important;
+  align-self:end;
+ }
+ .weather-now>.weather-condition{
+  align-self:start;
+ }
+ .weather-condition .weather-temperature{
+  font-size:clamp(36px,9vw,42px)!important;
+  letter-spacing:-1.5px;
+ }
+ .weather-condition .weather-description{
+  margin:3px 0 0;
+  font-size:clamp(12px,3.2vw,14px)!important;
+  line-height:1.35;
+ }
+}
+@media(max-width:380px){
+ .weather-now>.weather-main-icon{font-size:44px!important}
+ .weather-condition .weather-temperature{font-size:34px!important}
+ .weather-condition .weather-description{font-size:12px!important}
+}
