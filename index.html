@@ -85,16 +85,25 @@
     <div class="transaction-list-heading"><h3>收支明細</h3><div class="transaction-export-tools"><span id="transactionCount" class="muted">0 筆</span><button id="exportXlsxButton" class="xlsx-export-button" type="button"><span class="xlsx-export-icon" aria-hidden="true">↓</span><span class="xlsx-export-label">匯出 Excel</span><span class="xlsx-export-format">.XLSX</span></button></div></div>
     <div class="finance-tools-panel">
       <div class="finance-filter-grid">
-        <label>關鍵字<input id="transactionSearch" type="search" placeholder="搜尋分類或備註"></label>
+        <label>關鍵字<input id="transactionSearch" type="search" placeholder="搜尋分類、備註或建立者"></label>
         <label>收支類型<select id="transactionFilterType"><option value="all">全部</option><option value="income">收入</option><option value="expense">支出</option></select></label>
+        <label>收支分類<select id="transactionFilterCategory"><option value="all">全部分類</option></select></label>
         <label>起始日期<input id="transactionDateFrom" type="date"></label>
         <label>結束日期<input id="transactionDateTo" type="date"></label>
+        <label>最低金額<input id="transactionAmountMin" type="number" min="0" step="1" inputmode="numeric" placeholder="不限"></label>
+        <label>最高金額<input id="transactionAmountMax" type="number" min="0" step="1" inputmode="numeric" placeholder="不限"></label>
       </div>
       <div class="finance-tools-actions"><button id="clearTransactionFilters" class="secondary" type="button">清除條件</button><span id="filterResultCount" class="muted">顯示全部記錄</span></div>
     </div>
     <section class="annual-report-section">
       <div class="budget-heading"><div><h3>年度收支報表</h3><p class="field-hint">依目前家庭已載入的收支資料彙整，可切換年度。</p></div><label class="year-picker-label">年度<select id="reportYear"></select></label></div>
       <div id="annualReportSummary" class="annual-report-summary"></div>
+      <div class="annual-report-visual">
+        <div class="annual-report-chart-heading"><strong>每月收入／支出趨勢</strong><span class="muted">長條長度依年度最高月份自動縮放</span></div>
+        <div id="annualReportChart" class="annual-report-chart" role="img" aria-label="年度每月收入與支出比較圖"></div>
+        <div class="annual-report-chart-legend"><span><i class="income-key"></i>收入</span><span><i class="expense-key"></i>支出</span></div>
+      </div>
+      <div class="annual-report-ratio-wrap"><strong>年度收支比例</strong><div id="annualReportRatio" class="annual-report-ratio"></div><p id="annualReportRatioText" class="field-hint"></p></div>
       <div id="annualReportMonths" class="annual-report-months"></div>
     </section>
     <section class="finance-backup-section">
