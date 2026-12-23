@@ -6,6 +6,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check.js";
 import { firebaseConfig, appCheckSiteKey } from "../../config/firebase-config.js";
+import { initFoodModule } from "./food.js";
 
 const $ = id => document.getElementById(id);
 
@@ -13,7 +14,7 @@ const requiredKeys = ["apiKey", "authDomain", "projectId", "appId"];
 const configReady = !!firebaseConfig && requiredKeys.every(key =>
   typeof firebaseConfig[key] === "string" && firebaseConfig[key].trim() && !firebaseConfig[key].includes("YOUR_")
 );
-let auth = null, db = null, activeUser = null, activeFamilyId = null, activeRole = null, families = [], transactions = [], recurringItems = [], currentBudget = null, editingTransactionId = null, editingRecurringId = null;
+let auth = null, db = null, activeUser = null, activeFamilyId = null, activeRole = null, families = [], transactions = [], recurringItems = [], currentBudget = null, editingTransactionId = null, editingRecurringId = null, foodModule = null;
 const defaultCategories={income:["薪資","獎金","投資收益","其他收入"],expense:["餐飲","交通","居住","家庭用品","醫療","教育","娛樂","其他支出"]};
 let categorySettings={incomeCategories:[...defaultCategories.income],expenseCategories:[...defaultCategories.expense],disabledIncomeCategories:[],disabledExpenseCategories:[]};
 let budgetCategories=[...defaultCategories.expense];
@@ -210,7 +211,7 @@ async function selectFamily(familyId) {
       }
       item.append(identity, actions); list.append(item);
     });
-    await Promise.all([loadTransactions(familyId),loadRecurringItems(familyId),loadBudget(familyId)]);
+    await Promise.all([loadTransactions(familyId),loadRecurringItems(familyId),loadBudget(familyId),foodModule?.load(familyId)]);
   } catch (error) {
     console.error("讀取家庭空間失敗", error);
     setFamilyMessage("無法讀取家庭空間：" + (error.code || error.message || "未知錯誤"), true);
@@ -296,14 +297,20 @@ async function deleteFamily() {
   if (!confirm("此操作會刪除家庭、所有成員關聯及邀請碼，無法復原。確定繼續？")) return;
   const button = $("deleteFamilyButton"); setBusy(button, true, "清理中…");
   try {
-    const [membersSnap, invitesSnap, transactionsSnap, recurringSnap, budgetsSnap, settingsSnap] = await Promise.all([
+    const [membersSnap, invitesSnap, transactionsSnap, recurringSnap, budgetsSnap, settingsSnap, foodPlacesSnap, foodHistorySnap, foodSessionsSnap] = await Promise.all([
       getDocs(collection(db, "families", familyId, "members")),
       getDocs(query(collection(db, "familyInvites"), where("familyId", "==", familyId))),
       getDocs(collection(db, "families", familyId, "transactions")),
       getDocs(collection(db, "families", familyId, "recurringItems")),
       getDocs(collection(db, "families", familyId, "budgets")),
-      getDocs(collection(db, "families", familyId, "settings"))
+      getDocs(collection(db, "families", familyId, "settings")),
+      getDocs(collection(db, "families", familyId, "foodPlaces")),
+      getDocs(collection(db, "families", familyId, "foodHistory")),
+      getDocs(collection(db, "families", familyId, "foodSessions"))
     ]);
+    const foodVoteSnaps = await Promise.all(foodSessionsSnap.docs.map(session =>
+      getDocs(collection(db, "families", familyId, "foodSessions", session.id, "votes"))
+    ));
     const ownerDoc = membersSnap.docs.find(d => d.id === activeUser.uid);
     if (!ownerDoc || ownerDoc.data().role !== "owner") throw new Error("無法確認建立者權限，已停止刪除。");
     const others = membersSnap.docs.filter(d => d.id !== activeUser.uid);
@@ -311,7 +318,8 @@ async function deleteFamily() {
     const transactionDocs = transactionsSnap.docs;
     const recurringDocs = recurringSnap.docs;
     const budgetDocs = budgetsSnap.docs;
-    const cleanupWriteCount = others.length * 2 + inviteDocs.length + transactionDocs.length + recurringDocs.length + budgetDocs.length;
+    const foodVoteCount=foodVoteSnaps.reduce((sum,snap)=>sum+snap.size,0);
+    const cleanupWriteCount = others.length * 2 + inviteDocs.length + transactionDocs.length + recurringDocs.length + budgetDocs.length + foodPlacesSnap.size + foodHistorySnap.size + foodSessionsSnap.size + foodVoteCount;
     if (cleanupWriteCount > 8000) throw new Error("家庭資料量超過安全清理上限，已停止刪除，請先分批整理資料後再試。");
     // Delete child records in bounded batches; retain the owner until the final atomic step.
     const jobs = [];
@@ -323,6 +331,10 @@ async function deleteFamily() {
     for (const transaction of transactionDocs) jobs.push({ref:transaction.ref});
     for (const recurring of recurringDocs) jobs.push({ref:recurring.ref});
     for (const budget of budgetDocs) jobs.push({ref:budget.ref});
+    for (const item of foodPlacesSnap.docs) jobs.push({ref:item.ref});
+    for (const item of foodHistorySnap.docs) jobs.push({ref:item.ref});
+    for (const item of foodSessionsSnap.docs) jobs.push({ref:item.ref});
+    for (const snap of foodVoteSnaps) for (const vote of snap.docs) jobs.push({ref:vote.ref});
     for (const setting of settingsSnap.docs) jobs.push({ref:setting.ref});
     for (let i = 0; i < jobs.length; i += 400) {
       const batch = writeBatch(db);
@@ -334,7 +346,7 @@ async function deleteFamily() {
     finalBatch.delete(doc(db,"users",activeUser.uid,"familyRefs",familyId));
     finalBatch.delete(doc(db,"families",familyId));
     await finalBatch.commit();
-    activeFamilyId = null; activeRole = null;
+    activeFamilyId = null; activeRole = null; foodModule?.reset();
     localStorage.removeItem("lifehub-active-family");
     setFamilyMessage("家庭及其成員關聯、邀請碼已完成清理。");
     await refreshCurrentFamily();
@@ -911,10 +923,11 @@ if (configReady) {
     const app = initializeApp(firebaseConfig);
     if (appCheckSiteKey) initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(appCheckSiteKey), isTokenAutoRefreshEnabled: true });
     auth = getAuth(app); db = getFirestore(app);
+    foodModule = initFoodModule({db,getUser:()=>activeUser,getFamilyId:()=>activeFamilyId,getRole:()=>activeRole,getDisplayName:()=> $("profileName").value.trim() || activeUser?.displayName || activeUser?.email || "家庭成員"});
     $("authStatus").textContent = "連線初始化中";
     $("accountHint").textContent = "Firebase 設定已載入，正在確認登入狀態。";
     onAuthStateChanged(auth, async user => {
-      activeUser = user; activeFamilyId = null; activeRole = null; families = []; currentBudget = null;
+      activeUser = user; activeFamilyId = null; activeRole = null; families = []; currentBudget = null; if(!user)foodModule?.reset();
       $("accountTitle").textContent = user ? (user.displayName || user.email || "已登入") : "尚未登入";
       $("accountHint").textContent = user ? "Google 帳號已驗證，可管理個人資料及家庭空間。" : "Firebase 已完成初始化；請使用 Google 帳號登入。";
       $("authStatus").textContent = user ? "已登入" : "Firebase 已連線";
@@ -967,6 +980,11 @@ $("createInviteButton").addEventListener("click", createInvite);
 $("leaveFamilyButton").addEventListener("click", leaveFamily);
 $("deleteFamilyButton").addEventListener("click", deleteFamily);
 document.querySelectorAll("[data-open-finance]").forEach(button=>button.addEventListener("click",()=>openFinanceModule(button.dataset.openFinance)));
+$("openFoodButton").addEventListener("click",()=>{
+  if(!activeUser||!activeFamilyId){$("accountModal").hidden=false;$("accountMenuToggle").setAttribute("aria-expanded","true");setFamilyMessage("請先登入並建立或選擇家庭，再使用今天吃什麼。",true);return;}
+  $("foodFamilyLabel").textContent=$("activeFamilyName").textContent;
+  foodModule?.open();
+});
 
 $("closeFinanceButton").addEventListener("click", () => { if(!$("transactionEditModal").hidden)resetTransactionForm(); $("financeModal").hidden = true; });
 $("closeTransactionEditButton").addEventListener("click",resetTransactionForm);
