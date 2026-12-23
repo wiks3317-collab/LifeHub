@@ -124,16 +124,23 @@ export function initFoodModule() {
         places=allPlaces.filter(p=>p.primaryType==="restaurant"||(Array.isArray(p.types)&&p.types.includes("restaurant")));
         diagnostics.push("附近地點："+allPlaces.length+" 家；其中餐廳："+places.length+" 家");
       }
-      restaurants=places.map(p=>({...p,id:p.id||p.googleMapsURI||p.displayName})).filter(p=>p.displayName);
+      const rawPlaceCount=places.length;
+      // 不因 displayName 欄位缺漏而丟棄 Google 已回傳的餐廳；同時兼容不同回傳格式。
+      restaurants=places.map((p,index)=>{
+        const displayName=typeof p.displayName==="string"?p.displayName:
+          (p.displayName?.text||p.name?.split("/").pop()||"附近餐廳 "+(index+1));
+        return {...p,displayName,id:p.id||p.googleMapsURI||p.name||("nearby-"+index)};
+      });
+      const validNameCount=restaurants.filter(p=>p.displayName).length;
       drawn=null;
       const coordinateLabel=center.lat.toFixed(5)+", "+center.lng.toFixed(5);
       const diagnosticText=diagnostics.join("；");
       $("foodResult").textContent=restaurants.length
-        ?"搜尋到 "+restaurants.length+" 家餐廳（"+locationLabel+"），請選擇料理類型後抽選。"
-        :"在「"+locationLabel+"」附近 "+(radius/1000)+" 公里內沒有找到餐廳。搜尋座標："+coordinateLabel+"。查詢紀錄："+diagnosticText+"。請確認位置是否正確，或將範圍調大。";
+        ?"Google Places 回傳 "+rawPlaceCount+" 筆，已載入 "+restaurants.length+" 家餐廳（"+locationLabel+"），請選擇料理類型後抽選。"
+        :"在「"+locationLabel+"」附近 "+(radius/1000)+" 公里內沒有找到餐廳。搜尋座標："+coordinateLabel+"。查詢紀錄："+diagnosticText+"。";
       message(restaurants.length
-        ?"附近餐廳搜尋完成（"+diagnosticText+"）。"
-        :"Google Places 查詢完成，但沒有符合條件的餐廳；座標 "+coordinateLabel+"。",!restaurants.length);
+        ?"附近餐廳搜尋完成：原始回傳 "+rawPlaceCount+" 筆、有效名稱 "+validNameCount+" 筆（"+diagnosticText+"）。"
+        :"Google Places 查詢完成，但沒有回傳餐廳；座標 "+coordinateLabel+"。",!restaurants.length);
       render();
     }catch(error){console.error("LifeHub 附近餐廳搜尋失敗",error);message(error.message||"搜尋失敗，請稍後再試。",true);}
     finally{button.disabled=false;}
