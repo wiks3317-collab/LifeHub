@@ -1129,3 +1129,39 @@ input[type=file]{color:var(--text)}
   min-height:58px!important;
  }
 }
+
+
+/* Compact weather header rows and remove unused vertical padding */
+.weather-title-group{min-width:0}
+.weather-title-row{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px}
+.weather-title-row h1{margin:0!important}
+.weather-title-row .weather-location{white-space:nowrap}
+.weather-forecast-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px!important}
+.weather-chart-meta{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:11px}
+.weather-chart-temp-label{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.weather-chart-temp-label i{display:inline-block;width:14px;height:3px;border-radius:3px;background:var(--accent)}
+.weather-chart-updated{font-size:11px;font-weight:650;white-space:nowrap}
+.weather-chart-legend{display:none!important}
+.weather-feels-tile{display:flex!important;align-items:center;justify-content:center;min-height:58px;padding:8px!important}
+.weather-feels-tile strong{font-size:17px!important;white-space:nowrap}
+@media(max-width:760px){
+ .weather-dashboard{padding:10px 12px!important;gap:9px!important}
+ .weather-current{min-height:0!important}
+ .weather-topline{margin:0!important;gap:8px}
+ .weather-topline .eyebrow{margin:0 0 1px!important;font-size:9px}
+ .weather-title-row{gap:3px 9px}
+ .weather-title-row h1{font-size:22px!important;line-height:1.15}
+ .weather-title-row .weather-location{font-size:11px;line-height:1.2}
+ .weather-now{margin:6px 0!important}
+ .weather-message{margin:0!important}
+ .weather-forecast-heading h2{font-size:14px}
+ .weather-chart-meta{gap:8px;font-size:10px}
+ .weather-chart-updated{font-size:10px}
+}
+@media(max-width:420px){
+ .weather-dashboard{padding:9px 10px!important}
+ .weather-title-row h1{font-size:21px!important}
+ .weather-title-row .weather-location{font-size:10px}
+ .weather-chart-meta{gap:6px;font-size:9px}
+ .weather-chart-updated{font-size:9px}
+}
