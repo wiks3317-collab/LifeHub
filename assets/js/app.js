@@ -801,10 +801,15 @@ async function removeTransaction(item) {
   }
 }
 function showFinanceView(view="add") {
-  const views={add:"financeViewAdd",details:"financeViewDetails",budget:"financeViewBudget"};
+  const views={add:"financeViewAdd",details:"financeViewDetails",report:"financeViewReport",backup:"financeViewBackup",analysis:"financeViewAnalysis",recurring:"financeViewRecurring",budget:"financeViewBudget"};
+  if(!views[view])view="add";
   Object.entries(views).forEach(([key,id])=>{ $(id).hidden=key!==view; });
-  $("financeToolbar").hidden=view==="add";
-  document.querySelectorAll("[data-finance-view]").forEach(button=>{const active=button.dataset.financeView===view;button.classList.toggle("active",active);if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");});
+  $("financeViewSelect").value=view;
+  $("financeToolbar").hidden=!["details","analysis","budget"].includes(view);
+  if(view==="report")renderAnnualReport();
+  if(view==="analysis")renderTransactions();
+  if(view==="recurring")renderRecurringItems();
+  if(view==="budget")renderBudget($("financeMonth").value||localMonthValue(),transactions.filter(item=>(item.date||"").startsWith($("financeMonth").value||localMonthValue())&&item.type!=="income"));
 }
 async function openFinanceModule(view="add") {
   if (!activeUser || !activeFamilyId) { $("accountModal").hidden = false; $("accountMenuToggle").setAttribute("aria-expanded","true"); setFamilyMessage("請先建立或選擇家庭，再使用家庭記帳。",true); return; }
@@ -962,7 +967,7 @@ $("accountModal").addEventListener("click",event=>{if(event.target.matches("[dat
 $("transactionType").addEventListener("change",event=>{const fixed=event.target.value==="fixed";if(!fixed)editingRecurringId=null;$("recurringInlineFields").hidden=!fixed;renderTransactionCategoryOptions();if(fixed&&!editingRecurringId){$("recurringNextDate").value=($("transactionDate").value||localDateTimeValue()).slice(0,10);$("recurringName").value=$("transactionNote").value.trim();$("transactionFormTitle").textContent="新增一筆收支";$("saveTransactionButton").textContent="新增記錄";}});
 $("transactionForm").addEventListener("submit", saveTransaction);
 $("cancelEditTransactionButton").addEventListener("click", resetTransactionForm);
-$("financeMonth").addEventListener("change", () => { renderTransactions(); loadBudget(activeFamilyId); });
+$("financeMonth").addEventListener("change", () => { renderTransactions(); loadBudget(activeFamilyId); renderAnnualReport(); });
 $("financeRefreshButton").addEventListener("click", () => { loadTransactions(activeFamilyId); loadRecurringItems(activeFamilyId); loadBudget(activeFamilyId); });
 $("budgetForm").addEventListener("submit",saveBudget);
 renderBudgetCategoryInputs();
@@ -970,6 +975,7 @@ $("categoryManagerType").addEventListener("change",renderCategoryManager);
 $("addCategoryButton").addEventListener("click",addCategory);
 $("newCategoryName").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();addCategory();}});
 renderTransactionCategoryOptions();
+$("financeViewSelect").addEventListener("change",event=>showFinanceView(event.target.value));
 $("transactionSearch").addEventListener("input",renderTransactions);
 ["transactionFilterType","transactionFilterCategory","transactionDateFrom","transactionDateTo","transactionAmountMin","transactionAmountMax"].forEach(id=>$(id).addEventListener("input",renderTransactions));
 $("clearTransactionFilters").addEventListener("click",()=>{$("transactionSearch").value="";$("transactionFilterType").value="all";$("transactionFilterCategory").value="all";$("transactionDateFrom").value="";$("transactionDateTo").value="";$("transactionAmountMin").value="";$("transactionAmountMax").value="";renderTransactions();});
