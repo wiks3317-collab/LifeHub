@@ -437,7 +437,8 @@ function renderTransactions() {
   const chart=$("expensePieChart"),legend=$("expenseLegend");
   if(!entries.length){chart.style.background="var(--line)";chart.style.backgroundImage="none";legend.textContent="尚無支出資料。";chart.setAttribute("aria-label","尚無支出資料");}
   else {let cursor=0;const colors=["#4776c7","#e28b45","#4d9b78","#9874c7","#d45e70","#65a9b5","#b39a45","#718096","#c17d9b","#829b58"];const slices=entries.map(([name,value],i)=>{const from=cursor;cursor+=value/total*100;return colors[i%colors.length]+" "+from+"% "+cursor+"%";});chart.style.background="conic-gradient("+slices.join(",")+")";chart.setAttribute("aria-label",entries.map(([n,v])=>n+" "+Math.round(v/total*100)+"%").join("、"));legend.replaceChildren();entries.forEach(([name,value],i)=>{const line=document.createElement("div");line.className="expense-legend-item";const swatch=document.createElement("span");swatch.className="expense-swatch";swatch.style.background=colors[i%colors.length];const label=document.createElement("span");label.textContent=name;const amount=document.createElement("strong");amount.textContent=formatTwd(value)+"（"+Math.round(value/total*100)+"%）";line.append(swatch,label,amount);legend.append(line);});}
-  renderBudget(month, expenseRows);\n  renderAnnualReport();
+  renderBudget(month, expenseRows);
+  renderAnnualReport();
 }
 
 
