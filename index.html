@@ -6,15 +6,13 @@
 <meta name="theme-color" content="#f5f7fb">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏡%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/css/app.css?v=20261223-nearby-picker-r10">
+<link rel="stylesheet" href="assets/css/app.css?v=20261223-home-cleanup-r11">
 <title>LifeHub｜生活管理中心</title>
 </head>
 <body>
 <header class="topbar"><a class="brand" href="./"><span class="brand-icon">🏡</span><span>LifeHub<small>Personal & Family Space</small></span></a><div class="top-actions"><button id="accountMenuToggle" class="secondary account-menu-toggle" type="button" aria-expanded="false" aria-controls="accountMenu" hidden>個人／家庭空間 ▾</button><button id="themeToggle" class="icon-btn" type="button" aria-label="切換主題">☾</button><button id="loginButton" class="primary" type="button">Google 登入</button></div></header>
 <main class="container">
 <section class="welcome"><div><p class="eyebrow">YOUR LIFE, IN ONE PLACE</p><h1>把生活大小事，整理在一起。</h1><p class="lead">個人管理、家庭共享，讓日常安排更清楚。</p></div><div class="welcome-art" aria-hidden="true">✦</div></section>
-<section class="account-strip"><div><strong id="accountTitle">尚未登入</strong><p id="accountHint">登入後即可建立個人資料空間。</p></div><span class="status" id="authStatus">訪客模式</span></section>
-
 <div class="account-modal" id="accountModal" hidden><div class="account-modal-backdrop" data-close-account></div><div class="account-menu" id="accountMenu" role="dialog" aria-modal="true" aria-label="個人資料與家庭共享空間"><div class="account-modal-header"><h2>個人資料／家庭共享空間</h2><button id="closeAccountButton" class="icon-btn" type="button" aria-label="關閉">✕</button></div>
 <section class="profile-panel" id="profileSection" hidden>
   <div class="profile-heading"><div><p class="eyebrow">MY ACCOUNT</p><h2>個人資料</h2></div><span class="tag active">私人空間</span></div>
@@ -150,7 +148,7 @@
 <div class="modules">
 <article class="module finance-module"><div class="finance-module-heading"><div class="module-icon finance">💰</div><div class="module-copy"><span class="tag active">家庭共享帳本</span><h3>記帳</h3></div></div><div class="module-finance-summary"><div><span>本月收入</span><strong id="homeFinanceIncome">NT$ 0</strong></div><div><span>本月支出</span><strong id="homeFinanceExpense">NT$ 0</strong></div><div><span>本月結餘</span><strong id="homeFinanceBalance">NT$ 0</strong></div></div><button type="button" class="module-action finance-launch finance-entry-button" data-open-finance="add">記帳</button></article>
 <article class="module food-module"><div class="module-icon food">🍜</div><div class="module-copy"><span class="tag active">附近餐廳隨機抽選</span><h3>今天吃什麼</h3><p>搜尋附近餐廳，依料理類型篩選，隨機決定今天吃什麼。</p></div><button class="module-action primary" id="openFoodButton" type="button">開始抽選</button></article>
-<article class="module"><div class="module-icon home">🏠</div><div class="module-copy"><span class="tag active">平台核心</span><h3>家庭共享空間</h3><p>已支援家庭建立、邀請碼加入與成員權限隔離。</p></div><button class="module-action" disabled>逐步開放</button></article>
+
 </div>
 <div class="food-modal" id="foodModal" hidden>
   <div class="food-modal-backdrop" data-close-food></div>
@@ -174,9 +172,8 @@
     <div class="food-history-section"><div class="food-list-heading"><h3>最近抽選紀錄</h3><button id="foodClearHistoryButton" class="text-button" type="button">清除紀錄</button></div><div id="foodHistoryList" class="food-places-list">尚無抽選紀錄。</div></div>
   </section>
 </div>
-<section class="privacy-note"><span>🔒</span><div><strong>資料與隱私</strong><p>個人資料依 users/{uid} 隔離；家庭資料依家庭成員文件驗證。邀請碼限時且僅能使用一次。</p></div></section>
-<footer><span>LifeHub · 家庭財務進階版</span><span>獨立平台，不與 Tools 專案共用資料</span></footer>
+
 </main>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script type="module" src="assets/js/app.js?v=20261223-nearby-picker-r10"></script>
+<script type="module" src="assets/js/app.js?v=20261223-home-cleanup-r11"></script>
 </body></html>
