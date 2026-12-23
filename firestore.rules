@@ -119,6 +119,21 @@ service cloud.firestore {
 
       allow delete: if isFamilyOwner(familyId);
 
+      match /settings/{settingId} {
+        allow read: if isFamilyMember(familyId);
+        allow create, update: if isFamilyAdmin(familyId)
+          && settingId == 'finance'
+          && request.resource.data.keys().hasOnly(['incomeCategories','expenseCategories','disabledIncomeCategories','disabledExpenseCategories','updatedBy','updatedAt'])
+          && request.resource.data.keys().hasAll(['incomeCategories','expenseCategories','disabledIncomeCategories','disabledExpenseCategories','updatedBy','updatedAt'])
+          && request.resource.data.incomeCategories is list && request.resource.data.incomeCategories.size() <= 30
+          && request.resource.data.expenseCategories is list && request.resource.data.expenseCategories.size() <= 30
+          && request.resource.data.disabledIncomeCategories is list && request.resource.data.disabledIncomeCategories.size() <= 30
+          && request.resource.data.disabledExpenseCategories is list && request.resource.data.disabledExpenseCategories.size() <= 30
+          && request.resource.data.updatedBy == request.auth.uid
+          && request.resource.data.updatedAt is timestamp;
+        allow delete: if isFamilyAdmin(familyId) && settingId == 'finance';
+      }
+
       match /transactions/{transactionId} {
         function validTransaction(data) {
           return data.keys().hasOnly([
@@ -175,8 +190,8 @@ service cloud.firestore {
             && data.totalLimit >= 0
             && data.totalLimit <= 1000000000
             && data.categoryLimits is map
-            && data.categoryLimits.size() <= 9
-            && data.categoryLimits.keys().hasOnly(['餐飲', '交通', '居住', '家庭用品', '醫療', '教育', '娛樂', '訂閱', '其他支出'])
+            && data.categoryLimits.size() <= 30
+            && data.categoryLimits.keys().hasOnly(get(/databases/$(database)/documents/families/$(familyId)/settings/finance).data.expenseCategories)
             && data.updatedBy is string
             && data.updatedBy == request.auth.uid
             && data.updatedAt is timestamp;
