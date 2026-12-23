@@ -651,3 +651,34 @@ input[type=file]{color:var(--text)}
 }
 .finance-tools-actions button:disabled,
 .finance-backup-actions button:disabled{opacity:.5;cursor:not-allowed}
+
+
+/* Phase 12: advanced finance filters and visual annual reports */
+.finance-filter-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));align-items:end}
+.finance-filter-grid label{min-width:0}
+.annual-report-visual,.annual-report-ratio-wrap{margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface-alt);color:var(--text)}
+.annual-report-chart-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.annual-report-chart{display:grid;gap:9px}
+.annual-chart-row{display:grid;grid-template-columns:42px minmax(80px,1fr) minmax(88px,auto);align-items:center;gap:10px}
+.annual-chart-month{font-size:12px;color:var(--muted);font-weight:700}
+.annual-chart-bars{display:grid;gap:4px;min-width:0}
+.annual-chart-track{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.annual-chart-bar{height:100%;min-width:0;border-radius:99px}
+.annual-chart-bar.income{background:var(--success)}
+.annual-chart-bar.expense{background:var(--danger)}
+.annual-chart-net{font-size:11px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.annual-report-chart-legend{display:flex;gap:16px;justify-content:flex-end;margin-top:12px;color:var(--muted);font-size:12px}
+.annual-report-chart-legend span{display:inline-flex;align-items:center;gap:6px}
+.annual-report-chart-legend i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.annual-report-chart-legend .income-key{background:var(--success)}
+.annual-report-chart-legend .expense-key{background:var(--danger)}
+.annual-report-ratio{display:flex;height:14px;overflow:hidden;border-radius:99px;background:var(--line);margin-top:10px}
+.annual-report-ratio .income-part{background:var(--success)}
+.annual-report-ratio .expense-part{background:var(--danger)}
+.annual-report-ratio-wrap p{margin:8px 0 0}
+@media(max-width:560px){
+ .annual-report-visual,.annual-report-ratio-wrap{padding:12px}
+ .annual-chart-row{grid-template-columns:34px minmax(60px,1fr) minmax(74px,auto);gap:6px}
+ .annual-chart-net{font-size:10px}
+ .annual-report-chart-heading .muted{font-size:11px}
+}
