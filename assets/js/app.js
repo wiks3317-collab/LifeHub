@@ -534,6 +534,7 @@ async function exportJsonBackup(){
    getDocs(collection(db,"families",activeFamilyId,"budgets"))
   ]);
   const payload={format:"LifeHub-Family-Backup",version:1,exportedAt:new Date().toISOString(),familyName:$("activeFamilyName").textContent,
+   categorySettings:{incomeCategories:[...categorySettings.incomeCategories],expenseCategories:[...categorySettings.expenseCategories],disabledIncomeCategories:[...categorySettings.disabledIncomeCategories],disabledExpenseCategories:[...categorySettings.disabledExpenseCategories]},
    transactions:transactions.map(({id,...data})=>({id,...data})),
    recurringItems:recSnap.docs.map(d=>({id:d.id,...d.data()})),
    budgets:budgetSnap.docs.map(d=>({id:d.id,...d.data()}))};
@@ -553,6 +554,16 @@ async function importJsonBackup(file){
   for(const key of ["transactions","recurringItems","budgets"])if(!Array.isArray(data[key]))throw new Error("備份檔缺少必要資料："+key);
   if(data.transactions.length+data.recurringItems.length+data.budgets.length>5000)throw new Error("單次最多匯入 5,000 筆資料，請分批處理。");
   const familyId=activeFamilyId,displayName=($("profileName").value.trim()||activeUser.displayName||activeUser.email||"家庭成員").slice(0,40);
+  let categorySettingsSkipped=false;
+  if(data.categorySettings){
+   const imported=data.categorySettings,keys=["incomeCategories","expenseCategories","disabledIncomeCategories","disabledExpenseCategories"];
+   if(keys.some(key=>!Array.isArray(imported[key])||imported[key].length>30||imported[key].some(name=>typeof name!=="string"||!name.trim()||name.length>20)))throw new Error("備份內的自訂分類格式不正確。");
+   if(["owner","admin"].includes(activeRole)){
+    const normalized=Object.fromEntries(keys.map(key=>[key,[...new Set(imported[key].map(name=>name.trim()))]]));
+    await setDoc(doc(db,"families",familyId,"settings","finance"),{...normalized,updatedBy:activeUser.uid,updatedAt:serverTimestamp()});
+    categorySettings=normalized;budgetCategories=[...normalized.expenseCategories];renderTransactionCategoryOptions();renderBudgetCategoryInputs();renderCategoryManager();
+   }else categorySettingsSkipped=true;
+  }
   let added=0,skipped=0,batch=writeBatch(db),pending=0;
   const commitIfNeeded=async()=>{if(pending){await batch.commit();batch=writeBatch(db);pending=0;}};
   const addDocIfMissing=async(path,id,body)=>{
@@ -577,7 +588,7 @@ async function importJsonBackup(file){
   }
   await commitIfNeeded();
   await Promise.all([loadTransactions(familyId),loadRecurringItems(familyId),loadBudget(familyId)]);
-  messageEl.textContent="匯入完成：新增 "+added+" 筆，略過 "+skipped+" 筆（文件 ID 已存在）。";
+  messageEl.textContent="匯入完成：新增 "+added+" 筆，略過 "+skipped+" 筆（文件 ID 已存在）。"+(categorySettingsSkipped?" 自訂分類設定因目前權限不足而未覆寫。":"");
  }catch(error){console.error("匯入備份失敗",error);messageEl.textContent="匯入未完成："+(error.message||error.code||"未知錯誤")+"。已提交的前段批次不會自動回復，請先重新備份再確認。";}
  finally{$("importJsonInput").value="";}
 }
