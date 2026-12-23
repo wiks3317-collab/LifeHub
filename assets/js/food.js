@@ -160,6 +160,7 @@ export function initFoodModule({ db, getUser, getFamilyId, getRole, getDisplayNa
     $("foodWheel").setAttribute("aria-label",options.length+" 個候選餐廳的抽選轉盤");
     if(drawnPlace && !options.some(x=>x.id===drawnPlace.id))drawnPlace=null;
     $("foodRecordButton").hidden=!drawnPlace;
+    $("foodRestoreExcludedButton").hidden=excludedIds.size===0;
     $("foodVoteCreateButton").disabled=options.length<2||busy;
     const candidateHost=$("foodCandidateList");candidateHost.replaceChildren();
     options.forEach(item=>{const chip=document.createElement("button");chip.type="button";chip.className="food-candidate-chip";chip.setAttribute("aria-pressed","false");chip.textContent=item.name+"　×";chip.title="點擊暫時排除這間餐廳";chip.addEventListener("click",()=>{excludedIds.add(item.id);renderDecision();});candidateHost.append(chip);});
@@ -252,6 +253,7 @@ export function initFoodModule({ db, getUser, getFamilyId, getRole, getDisplayNa
   $("foodSpinButton").addEventListener("click",spin);
   $("foodRecordButton").addEventListener("click",recordEaten);
   $("foodVoteCreateButton").addEventListener("click",createPoll);
+  $("foodRestoreExcludedButton").addEventListener("click",()=>{excludedIds.clear();renderDecision();setMessage("已恢復所有暫時排除的餐廳。");});
   $("foodVoteRefreshButton").addEventListener("click",()=>load());
   $("foodCloseButton").addEventListener("click",close);
   $("foodModal").addEventListener("click",event=>{if(event.target.matches("[data-close-food]"))close();});
