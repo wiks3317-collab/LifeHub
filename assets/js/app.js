@@ -6,7 +6,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check.js";
 import { firebaseConfig, appCheckSiteKey } from "../../config/firebase-config.js";
-import { initFoodModule } from "./food.js?v=20261223-nearby-picker-r9";
+import { initFoodModule } from "./food.js?v=20261223-nearby-picker-r10";
 
 
 const $ = id => document.getElementById(id);
