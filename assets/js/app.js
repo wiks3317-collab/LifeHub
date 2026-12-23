@@ -510,6 +510,7 @@ function beginEditTransaction(item) {
 }
 function resetTransactionForm() {
   editingTransactionId = null;
+  editingRecurringId = null;
   $("transactionForm").reset();
   $("transactionDate").value = localDateValue();
   $("transactionType").value = "expense"; $("recurringInlineFields").hidden = true;
@@ -533,10 +534,17 @@ async function saveTransaction(event) {
     const name=$("recurringName").value.trim(),cycle=$("recurringCycle").value,nextDueDate=$("recurringNextDate").value;
     if(!name){setTransactionMessage("請輸入固定支出項目名稱。",true);return;}
     if(!/^\d{4}-\d{2}-\d{2}$/.test(nextDueDate)){setTransactionMessage("請選擇下次到期日。",true);return;}
-    const button=$("saveTransactionButton");setBusy(button,true,"儲存中…");
+    const button=$("saveTransactionButton");setBusy(button,true,editingRecurringId?"更新中…":"儲存中…");
     try{
-      await setDoc(doc(collection(db,"families",activeFamilyId,"recurringItems")),{kind:"fixed",type:"expense",name,amount,category:$("transactionCategory").value,cycle,nextDueDate,note,active:true,createdBy:activeUser.uid,createdByName:($("profileName").value.trim()||activeUser.displayName||activeUser.email||"家庭成員").slice(0,40),createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
-      setTransactionMessage("固定支出項目已新增。");resetTransactionForm();await loadRecurringItems(activeFamilyId);
+      const payload={kind:"fixed",type:"expense",name,amount,category:$("transactionCategory").value,cycle,nextDueDate,note,updatedAt:serverTimestamp()};
+      if(editingRecurringId){
+        await updateDoc(doc(db,"families",activeFamilyId,"recurringItems",editingRecurringId),payload);
+        setTransactionMessage("固定支出項目已更新。");
+      }else{
+        await setDoc(doc(collection(db,"families",activeFamilyId,"recurringItems")),{...payload,active:true,createdBy:activeUser.uid,createdByName:($("profileName").value.trim()||activeUser.displayName||activeUser.email||"家庭成員").slice(0,40),createdAt:serverTimestamp()});
+        setTransactionMessage("固定支出項目已新增。");
+      }
+      resetTransactionForm();await loadRecurringItems(activeFamilyId);
     }catch(error){console.error(error);setTransactionMessage("固定支出儲存失敗："+(error.code||error.message||"未知錯誤"),true);}
     finally{setBusy(button,false);}
     return;
@@ -627,8 +635,26 @@ function renderRecurringItems(){
   const generate=document.createElement("button");generate.type="button";generate.textContent="產生到期帳目";generate.disabled=!(canManage&&item.active&&item.nextDueDate<=today);generate.addEventListener("click",()=>generateRecurringTransactions(item));
   const toggle=document.createElement("button");toggle.type="button";toggle.textContent=item.active?"暫停":"恢復";toggle.addEventListener("click",()=>toggleRecurring(item));
   const remove=document.createElement("button");remove.type="button";remove.textContent="刪除";remove.addEventListener("click",()=>removeRecurring(item));
-  [toggle,remove].forEach(b=>b.disabled=!canManage);actions.append(generate,toggle,remove);row.append(main,actions);host.append(row);
+  const edit=document.createElement("button");edit.type="button";edit.textContent="編輯";edit.disabled=!canManage;edit.addEventListener("click",()=>beginEditRecurring(item));
+  [toggle,remove].forEach(b=>b.disabled=!canManage);actions.append(generate,edit,toggle,remove);row.append(main,actions);host.append(row);
  });
+}
+function beginEditRecurring(item){
+ if(!(activeRole==="owner"||activeRole==="admin"||item.createdBy===activeUser?.uid))return;
+ editingRecurringId=item.id;editingTransactionId=null;
+ $("transactionType").value="fixed";$("recurringInlineFields").hidden=false;
+ $("transactionAmount").value=item.amount??"";
+ $("transactionCategory").value=item.category||"其他支出";
+ $("transactionDate").value=item.nextDueDate||localDateValue();
+ $("transactionNote").value=item.note||"";
+ $("recurringName").value=item.name||"";
+ $("recurringCycle").value=item.cycle||"monthly";
+ $("recurringNextDate").value=item.nextDueDate||localDateValue();
+ $("transactionFormTitle").textContent="編輯固定支出項目";
+ $("saveTransactionButton").textContent="儲存固定支出修改";
+ $("cancelEditTransactionButton").hidden=false;
+ setTransactionMessage("正在編輯固定支出項目。");
+ $("transactionForm").scrollIntoView({behavior:"smooth",block:"start"});
 }
 async function toggleRecurring(item){
  if(!(activeRole==="owner"||activeRole==="admin"||item.createdBy===activeUser?.uid))return;
@@ -636,7 +662,7 @@ async function toggleRecurring(item){
 }
 async function removeRecurring(item){
  if(!(activeRole==="owner"||activeRole==="admin"||item.createdBy===activeUser?.uid))return;if(!confirm("確定刪除「"+item.name+"」？已產生的歷史收支紀錄不會一併刪除。"))return;
- try{await deleteDoc(doc(db,"families",activeFamilyId,"recurringItems",item.id));if(editingRecurringId===item.id)resetRecurringForm();recurringMessage("固定項目已刪除；既有收支紀錄保留。");await loadRecurringItems(activeFamilyId);}catch(error){recurringMessage("刪除失敗："+(error.code||error.message||"未知錯誤"),true);}
+ try{await deleteDoc(doc(db,"families",activeFamilyId,"recurringItems",item.id));if(editingRecurringId===item.id)resetTransactionForm();recurringMessage("固定項目已刪除；既有收支紀錄保留。");await loadRecurringItems(activeFamilyId);}catch(error){recurringMessage("刪除失敗："+(error.code||error.message||"未知錯誤"),true);}
 }
 async function generateRecurringTransactions(item){
  if(!activeUser||!activeFamilyId||!item.active||item.nextDueDate>localDateValue())return;const familyId=activeFamilyId,today=localDateValue();let created=0,advanced=0;
@@ -720,7 +746,7 @@ $("accountMenuToggle").addEventListener("click", () => { $("accountModal").hidde
 $("closeAccountButton").addEventListener("click",()=>{ $("accountModal").hidden=true; $("accountMenuToggle").setAttribute("aria-expanded","false"); });
 $("accountModal").addEventListener("click",event=>{if(event.target.matches("[data-close-account]")){$("accountModal").hidden=true;$("accountMenuToggle").setAttribute("aria-expanded","false");}});
 
-$("transactionType").addEventListener("change",event=>{const fixed=event.target.value==="fixed";$("recurringInlineFields").hidden=!fixed;if(fixed){$("recurringNextDate").value=$("transactionDate").value||localDateValue();$("recurringName").value=$("transactionNote").value.trim();}});
+$("transactionType").addEventListener("change",event=>{const fixed=event.target.value==="fixed";if(!fixed)editingRecurringId=null;$("recurringInlineFields").hidden=!fixed;if(fixed&&!editingRecurringId){$("recurringNextDate").value=$("transactionDate").value||localDateValue();$("recurringName").value=$("transactionNote").value.trim();$("transactionFormTitle").textContent="新增一筆收支";$("saveTransactionButton").textContent="新增記錄";}});
 $("transactionForm").addEventListener("submit", saveTransaction);
 $("cancelEditTransactionButton").addEventListener("click", resetTransactionForm);
 $("financeMonth").addEventListener("change", () => { renderTransactions(); loadBudget(activeFamilyId); });
@@ -729,6 +755,7 @@ $("budgetForm").addEventListener("submit",saveBudget);
 renderBudgetCategoryInputs();
 $("exportXlsxButton").addEventListener("click", () => { if(!window.XLSX){setTransactionMessage("Excel 匯出元件載入失敗，請重新整理後再試。",true);return;} const month=$("financeMonth").value||localMonthValue();const rows=transactions.filter(x=>(x.date||"").startsWith(month)).map(x=>({"日期":x.date,"收支類型":x.type==="income"?"收入":"支出","分類":x.category||"未分類","金額":x.amount,"備註":x.note||"","建立者":x.createdByName||""}));const sheet=XLSX.utils.json_to_sheet(rows);const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,sheet,"收支明細");XLSX.writeFile(book,"LifeHub_家庭收支_"+month+".xlsx"); });
 $("recurringNextDate").value = localDateValue();
+$("recurringInlineFields").hidden = true;
 $("transactionDate").value = localDateValue();
 $("financeMonth").value = localMonthValue();
 $("themeToggle").addEventListener("click", () => {
