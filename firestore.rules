@@ -248,6 +248,97 @@ service cloud.firestore {
           && (resource.data.createdBy == request.auth.uid || isFamilyAdmin(familyId));
       }
 
+      match /foodPlaces/{placeId} {
+        function validFoodPlace(data) {
+          return data.keys().hasOnly(['name','cuisine','area','pricePerPerson','note','active','createdBy','createdByName','createdAt','updatedAt'])
+            && data.keys().hasAll(['name','cuisine','area','pricePerPerson','note','active','createdBy','createdByName','createdAt','updatedAt'])
+            && data.name is string && data.name.size() > 0 && data.name.size() <= 60
+            && data.cuisine is string && data.cuisine.size() <= 20
+            && data.area is string && data.area.size() <= 40
+            && data.pricePerPerson is int && data.pricePerPerson >= 0 && data.pricePerPerson <= 100000
+            && data.note is string && data.note.size() <= 200
+            && data.active is bool
+            && data.createdBy is string
+            && data.createdByName is string && data.createdByName.size() <= 40
+            && data.createdAt is timestamp && data.updatedAt is timestamp;
+        }
+        allow read: if isFamilyMember(familyId);
+        allow create: if isFamilyMember(familyId)
+          && request.resource.data.createdBy == request.auth.uid
+          && validFoodPlace(request.resource.data);
+        allow update: if isFamilyMember(familyId)
+          && (resource.data.createdBy == request.auth.uid || isFamilyAdmin(familyId))
+          && validFoodPlace(request.resource.data)
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isFamilyMember(familyId)
+          && (resource.data.createdBy == request.auth.uid || isFamilyAdmin(familyId));
+      }
+
+      match /foodHistory/{historyId} {
+        allow read: if isFamilyMember(familyId);
+        allow create: if isFamilyMember(familyId)
+          && request.resource.data.keys().hasOnly(['placeId','placeName','eatenAt','createdBy','createdByName','createdAt'])
+          && request.resource.data.keys().hasAll(['placeId','placeName','eatenAt','createdBy','createdByName','createdAt'])
+          && request.resource.data.placeId is string
+          && request.resource.data.placeName is string && request.resource.data.placeName.size() <= 60
+          && request.resource.data.eatenAt is timestamp
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdByName is string && request.resource.data.createdByName.size() <= 40
+          && request.resource.data.createdAt is timestamp;
+        allow update: if false;
+        allow delete: if isFamilyMember(familyId)
+          && (resource.data.createdBy == request.auth.uid || isFamilyAdmin(familyId));
+      }
+
+      match /foodSessions/{sessionId} {
+        allow read: if isFamilyMember(familyId);
+        allow create: if isFamilyMember(familyId)
+          && request.resource.data.keys().hasOnly(['title','candidateIds','status','createdBy','createdByName','winnerPlaceId','createdAt','updatedAt','completedAt'])
+          && request.resource.data.keys().hasAll(['title','candidateIds','status','createdBy','createdByName','winnerPlaceId','createdAt','updatedAt','completedAt'])
+          && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 50
+          && request.resource.data.candidateIds is list && request.resource.data.candidateIds.size() >= 2 && request.resource.data.candidateIds.size() <= 50
+          && request.resource.data.status == 'voting'
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdByName is string && request.resource.data.createdByName.size() <= 40
+          && request.resource.data.winnerPlaceId == null
+          && request.resource.data.createdAt is timestamp && request.resource.data.updatedAt is timestamp
+          && request.resource.data.completedAt == null;
+        allow update: if isFamilyMember(familyId)
+          && (resource.data.createdBy == request.auth.uid || isFamilyAdmin(familyId))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','winnerPlaceId','completedAt','updatedAt'])
+          && request.resource.data.status in ['completed','cancelled']
+          && (request.resource.data.winnerPlaceId == null || request.resource.data.winnerPlaceId in resource.data.candidateIds)
+          && request.resource.data.completedAt is timestamp
+          && request.resource.data.updatedAt is timestamp;
+        allow delete: if isFamilyMember(familyId)
+          && (resource.data.createdBy == request.auth.uid || isFamilyAdmin(familyId));
+
+        match /votes/{voterUid} {
+          allow read: if isFamilyMember(familyId);
+          allow create: if isFamilyMember(familyId)
+            && voterUid == request.auth.uid
+            && get(/databases/$(database)/documents/families/$(familyId)/foodSessions/$(sessionId)).data.status == 'voting'
+            && request.resource.data.keys().hasOnly(['placeId','voterUid','voterName','createdAt','updatedAt'])
+            && request.resource.data.keys().hasAll(['placeId','voterUid','voterName','createdAt','updatedAt'])
+            && request.resource.data.placeId is string
+            && request.resource.data.placeId in get(/databases/$(database)/documents/families/$(familyId)/foodSessions/$(sessionId)).data.candidateIds
+            && request.resource.data.voterUid == request.auth.uid
+            && request.resource.data.voterName is string && request.resource.data.voterName.size() <= 40
+            && request.resource.data.createdAt is timestamp && request.resource.data.updatedAt is timestamp;
+          allow update: if isFamilyMember(familyId)
+            && voterUid == request.auth.uid
+            && get(/databases/$(database)/documents/families/$(familyId)/foodSessions/$(sessionId)).data.status == 'voting'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['placeId','voterName','updatedAt'])
+            && request.resource.data.placeId is string
+            && request.resource.data.placeId in get(/databases/$(database)/documents/families/$(familyId)/foodSessions/$(sessionId)).data.candidateIds
+            && request.resource.data.voterName is string && request.resource.data.voterName.size() <= 40
+            && request.resource.data.updatedAt is timestamp;
+          allow delete: if isFamilyMember(familyId)
+            && (voterUid == request.auth.uid || isFamilyAdmin(familyId));
+        }
+      }
+
       match /members/{memberUid} {
         allow read: if isFamilyMember(familyId);
 
