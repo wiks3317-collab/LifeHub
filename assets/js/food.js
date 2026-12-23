@@ -9,7 +9,7 @@ const escText = value => String(value ?? "");
 
 export function initFoodModule({ db, getUser, getFamilyId, getRole, getDisplayName }) {
   let places = [], history = [], sessions = [], votes = [], activeSession = null;
-  let editingId = null, drawnPlace = null, rotation = 0, busy = false;
+  let editingId = null, drawnPlace = null, rotation = 0, busy = false, loadedFamilyId = null;
   const recentDays = 30;
 
   function familyPath() { return ["families", getFamilyId()]; }
@@ -46,6 +46,7 @@ export function initFoodModule({ db, getUser, getFamilyId, getRole, getDisplayNa
   }
   async function load(familyId=getFamilyId()) {
     if(!familyId || !getUser()) { reset(); return; }
+    if(loadedFamilyId!==familyId){drawnPlace=null;rotation=0;$("foodRecordButton").hidden=true;$("foodWheel").style.transform="rotate(0deg)";loadedFamilyId=familyId;}
     setMessage("正在載入家庭餐廳清單…");
     try {
       const [p,h,s] = await Promise.all([
@@ -115,6 +116,7 @@ export function initFoodModule({ db, getUser, getFamilyId, getRole, getDisplayNa
     const price=priceRaw===""?0:Number(priceRaw);
     if(!name||name.length>60){setMessage("餐廳名稱請輸入 1 至 60 個字。",true);return;}
     if(!Number.isSafeInteger(price)||price<0||price>100000){setMessage("每人預算請輸入 0 至 100,000 的整數。",true);return;}
+    const wasEditing=!!editingId;
     const payload={name,cuisine:$("foodCuisine").value,area:$("foodArea").value.trim().slice(0,40),pricePerPerson:price,note:$("foodNote").value.trim().slice(0,200),updatedAt:serverTimestamp()};
     busy=true;$("foodSaveButton").disabled=true;
     try {
@@ -125,7 +127,7 @@ export function initFoodModule({ db, getUser, getFamilyId, getRole, getDisplayNa
         const ref=doc(collection(db,"families",familyId,"foodPlaces"));
         await setDoc(ref,{...payload,active:true,createdBy:user.uid,createdByName:(getDisplayName()||user.displayName||user.email||"家庭成員").slice(0,40),createdAt:serverTimestamp()});
       }
-      clearForm();await load(familyId);setMessage(editingId?"餐廳資料已更新。":"已新增餐廳。");
+      clearForm();await load(familyId);setMessage(wasEditing?"餐廳資料已更新。":"已新增餐廳。");
     } catch(error){console.error(error);setMessage("儲存失敗："+(error.code||error.message||"未知錯誤"),true);}
     finally{busy=false;$("foodSaveButton").disabled=false;}
   }
@@ -155,6 +157,10 @@ export function initFoodModule({ db, getUser, getFamilyId, getRole, getDisplayNa
     $("foodWheel").style.background=options.length?"conic-gradient("+sectors.join(",")+")":"var(--line)";
     $("foodWheel").setAttribute("aria-label",options.length+" 個候選餐廳的抽選轉盤");
     if(drawnPlace && !options.some(x=>x.id===drawnPlace.id))drawnPlace=null;
+    $("foodRecordButton").hidden=!drawnPlace;
+    $("foodVoteCreateButton").disabled=options.length<2||busy;
+    const candidateHost=$("foodCandidateList");candidateHost.replaceChildren();
+    options.forEach(item=>{const chip=document.createElement("span");chip.className="food-candidate-chip";chip.textContent=item.name;candidateHost.append(chip);});
     if(!drawnPlace)$("foodResult").textContent=options.length?"按下「幫我決定」抽出一間餐廳。":"目前沒有符合條件的餐廳，請調整篩選或新增餐廳。";
   }
   function spin() {
@@ -165,7 +171,7 @@ export function initFoodModule({ db, getUser, getFamilyId, getRole, getDisplayNa
     rotation+=1440+(360-index*sector-sector/2);
     const wheel=$("foodWheel");wheel.style.transition="transform 3.2s cubic-bezier(.12,.72,.12,1)";wheel.style.transform="rotate("+rotation+"deg)";
     busy=true;$("foodSpinButton").disabled=true;drawnPlace=null;
-    window.setTimeout(()=>{drawnPlace=chosen;$("foodResult").textContent="🎉 今天就吃這間！ "+chosen.name+ (chosen.area?"（"+chosen.area+"）":"");$("foodRecordButton").hidden=false;$("foodVoteCreateButton").disabled=false;busy=false;$("foodSpinButton").disabled=false;},3200);
+    window.setTimeout(()=>{drawnPlace=chosen;$("foodResult").textContent="🎉 今天就吃這間！ "+chosen.name+ (chosen.area?"（"+chosen.area+"）":"");$("foodRecordButton").hidden=false;$("foodVoteCreateButton").disabled=filteredPlaces().length<2;busy=false;$("foodSpinButton").disabled=false;},3200);
   }
   async function recordEaten() {
     if(!drawnPlace||!getUser()||!getFamilyId())return;
@@ -244,6 +250,7 @@ export function initFoodModule({ db, getUser, getFamilyId, getRole, getDisplayNa
   $("foodSpinButton").addEventListener("click",spin);
   $("foodRecordButton").addEventListener("click",recordEaten);
   $("foodVoteCreateButton").addEventListener("click",createPoll);
+  $("foodVoteRefreshButton").addEventListener("click",()=>load());
   $("foodCloseButton").addEventListener("click",close);
   $("foodModal").addEventListener("click",event=>{if(event.target.matches("[data-close-food]"))close();});
   document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("foodModal").hidden)close();});
