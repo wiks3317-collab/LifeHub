@@ -238,3 +238,51 @@
     font-size: 18px;
   }
 }
+
+
+/* Mobile correction pass: enforce 16px on form controls (iOS Safari focus zoom) */
+@media (max-width: 760px) {
+  html { -webkit-text-size-adjust: 100%; }
+  input, select, textarea,
+  .transaction-fields input, .transaction-fields select,
+  .finance-toolbar input, .budget-total-field input,
+  .budget-category-inputs input, .recurring-inline-fields input,
+  .recurring-inline-fields select, #profileName, .family-form input {
+    font-size: 16px !important;
+    line-height: 1.35;
+  }
+  .finance-modal { display:block; padding:0; overflow:hidden; height:100vh; height:100dvh; }
+  .finance-modal .finance-panel {
+    width:100%; height:var(--lifehub-visual-height,100dvh); max-height:none;
+    margin:0; padding:0 14px max(14px,env(safe-area-inset-bottom));
+    border:0; border-radius:0; overflow-y:auto; overflow-x:hidden;
+    overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
+  }
+  .finance-modal-header {
+    position:sticky; top:0; margin:0 -14px 12px;
+    padding:max(10px,env(safe-area-inset-top)) 14px 12px;
+    background:var(--panel); border-bottom:1px solid var(--line);
+    box-shadow:0 3px 10px rgba(0,0,0,.04);
+  }
+  .account-modal { display:block; padding:0; overflow:hidden; height:100vh; height:100dvh; }
+  .account-modal .account-menu {
+    width:100%; height:var(--lifehub-visual-height,100dvh); max-height:none;
+    margin:0; padding:max(10px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom));
+    border:0; border-radius:0; overflow-y:auto; overflow-x:hidden;
+    -webkit-overflow-scrolling:touch;
+  }
+  .account-modal-header { position:sticky; top:0; z-index:4; padding:4px 0 12px; background:var(--panel); border-bottom:1px solid var(--line); }
+  .recurring-inline-fields { grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:12px; }
+  .recurring-inline-fields .field-hint { grid-column:1/-1; }
+}
+.budget-form-actions #saveBudgetButton {
+  display:inline-flex; align-items:center; justify-content:center; min-height:42px;
+  padding:10px 18px; border:1px solid #465bd0; border-radius:11px;
+  background:linear-gradient(135deg,#6378eb,#4055c7); color:#fff;
+  font:inherit; font-weight:750; letter-spacing:.2px;
+  box-shadow:0 5px 13px rgba(70,91,208,.22); cursor:pointer;
+  transition:transform .16s ease,box-shadow .16s ease,opacity .16s ease;
+}
+.budget-form-actions #saveBudgetButton:hover { transform:translateY(-1px); box-shadow:0 7px 17px rgba(70,91,208,.28); }
+.budget-form-actions #saveBudgetButton:disabled { opacity:.6; cursor:wait; transform:none; }
+@media(max-width:760px){ .budget-form-actions #saveBudgetButton{width:100%;} .recurring-inline-fields{grid-template-columns:1fr;} }
