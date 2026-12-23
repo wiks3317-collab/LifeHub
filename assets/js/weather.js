@@ -26,7 +26,9 @@ function renderHourly(hourly, currentTime) {
   if (!host) return;
   const start = hourly.time.findIndex(time => time > currentTime);
   const first = start >= 0 ? start : 0;
-  const times = hourly.time.slice(first, first + 12);
+  const mobile = window.matchMedia("(max-width: 760px)").matches;
+  const visibleHours = mobile ? 6 : 12;
+  const times = hourly.time.slice(first, first + visibleHours);
   const values = times.map((time, offset) => {
     const i = first + offset;
     return {
@@ -40,7 +42,10 @@ function renderHourly(hourly, currentTime) {
     host.innerHTML = '<p class="weather-empty">天氣預報暫時無法載入。</p>';
     return;
   }
-  const width = 720, height = 190, left = 30, right = 690, top = 24, bottom = 124;
+  const width = mobile ? 600 : 720;
+  const height = mobile ? 218 : 190;
+  const left = mobile ? 46 : 30, right = mobile ? 570 : 690;
+  const top = 24, bottom = 124;
   const temps = values.map(item => item.temperature);
   const min = Math.floor(Math.min(...temps) - 2);
   const max = Math.ceil(Math.max(...temps) + 2) || min + 1;
@@ -59,9 +64,9 @@ function renderHourly(hourly, currentTime) {
     const rain = Number.isFinite(item.rain) ? Math.round(item.rain) + "%" : "—";
     const hour = formatHour(item.time).slice(0, 2);
     const [condition, icon] = weatherDescription(item.code);
-    return `<g class="weather-chart-point"><title>${formatHour(item.time)} · ${Math.round(item.temperature)}° · ${condition} · 降雨 ${rain}</title><circle class="weather-chart-dot" cx="${px}" cy="${py}" r="4"/><text class="weather-chart-temp" x="${px}" y="${py - 10}" text-anchor="middle">${Math.round(item.temperature)}°</text><text class="weather-chart-icon" x="${px}" y="147" text-anchor="middle">${icon}</text><text class="weather-chart-time" x="${px}" y="163" text-anchor="middle">${hour}時</text><text class="weather-chart-rain" x="${px}" y="179" text-anchor="middle">${rain}</text></g>`;
+    return `<g class="weather-chart-point"><title>${formatHour(item.time)} · ${Math.round(item.temperature)}° · ${condition} · 降雨 ${rain}</title><circle class="weather-chart-dot" cx="${px}" cy="${py}" r="${mobile ? 5 : 4}"/><text class="weather-chart-temp" x="${px}" y="${py - (mobile ? 13 : 10)}" text-anchor="middle">${Math.round(item.temperature)}°</text><text class="weather-chart-icon" x="${px}" y="155" text-anchor="middle">${icon}</text><text class="weather-chart-time" x="${px}" y="178" text-anchor="middle">${hour}時</text><text class="weather-chart-rain" x="${px}" y="202" text-anchor="middle">${rain}</text></g>`;
   }).join("");
-  host.innerHTML = `<div class="weather-chart-wrap"><svg class="weather-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="未來 12 小時氣溫折線圖，點位另顯示天氣狀況與降雨機率">${grid}<path class="weather-chart-line" d="${path}"/>${marks}</svg></div><div class="weather-chart-legend"><span><i></i> 氣溫</span><span>下方數字為降雨機率</span></div>`;
+  host.innerHTML = `<div class="weather-chart-wrap"><svg class="weather-chart${mobile ? " weather-chart--mobile" : ""}" viewBox="0 0 ${width} ${height}" role="img" aria-label="未來 ${visibleHours} 小時氣溫折線圖，點位另顯示天氣狀況與降雨機率">${grid}<path class="weather-chart-line" d="${path}"/>${marks}</svg></div><div class="weather-chart-legend"><span><i></i> 氣溫</span><span>下方數字為降雨機率</span></div>`;
 }
 
 async function loadWeather(position, label) {
@@ -91,7 +96,10 @@ async function loadWeather(position, label) {
     $("weatherWind").textContent = Math.round(current.wind_speed_10m) + " km/h";
     $("weatherRain").textContent = Math.round(current.precipitation) + " mm";
     renderHourly(data.hourly, current.time);
-    if (message) message.textContent = "資料更新時間：" + formatHour(current.time) + " · 未來 12 小時預報";
+    if (message) {
+      const hours = window.matchMedia("(max-width: 760px)").matches ? 6 : 12;
+      message.textContent = "資料更新時間：" + formatHour(current.time) + ` · 未來 ${hours} 小時預報`;
+    }
   } catch (error) {
     if (message) message.textContent = "目前無法取得天氣資料，請稍後重新整理。";
     $("weatherHourly").innerHTML = '<p class="weather-empty">天氣預報暫時無法載入。</p>';
