@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f5f7fb">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏡%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/css/app.css?v=20261223-mobile4">
+<link rel="stylesheet" href="assets/css/app.css?v=20261223-ledger1">
 <title>LifeHub｜生活管理中心</title>
 </head>
 <body>
@@ -67,55 +67,37 @@
 </div></div>
 
 <div class="finance-modal" id="financeModal" hidden><div class="finance-modal-backdrop" data-close-finance></div><section class="finance-panel" id="financePanel" role="dialog" aria-modal="true" aria-labelledby="financeHeading">
-  <div class="finance-modal-header"><div><p class="eyebrow">LIFEHUB · FAMILY FINANCE</p><h2 id="financeHeading">家庭收支記帳</h2></div><button id="closeFinanceButton" class="icon-btn" type="button" aria-label="關閉家庭記帳">✕</button></div>
-  <div class="profile-heading"><div><span class="tag active">家庭帳本</span></div></div>
-  <p class="family-intro">目前家庭：<strong id="financeFamilyName">—</strong>。資料僅限該家庭成員讀取。</p>
-  <div class="finance-summary">
-    <article><span>本月收入</span><strong id="financeIncome">NT$ 0</strong></article>
-    <article><span>本月支出</span><strong id="financeExpense">NT$ 0</strong></article>
-    <article><span>本月結餘</span><strong id="financeBalance">NT$ 0</strong></article>
-  </div>
-  <section class="budget-section">
-    <div class="budget-heading"><div><h3>家庭月預算</h3><p class="field-hint">設定整體月預算與分類上限；僅統計已入帳的實際支出。</p></div><span id="budgetMonthLabel" class="tag">—</span></div>
-    <form id="budgetForm" class="budget-form">
-      <label class="budget-total-field">每月總預算（新臺幣）<input id="monthlyBudgetInput" type="number" inputmode="numeric" min="0" max="1000000000" step="1" placeholder="例如 50000"></label>
-      <div class="budget-category-editor"><strong>分類預算上限</strong><div id="budgetCategoryInputs" class="budget-category-inputs"></div></div>
-      <div class="budget-form-actions"><button id="saveBudgetButton" class="primary" type="submit">儲存本月預算</button><span id="budgetMessage" role="status" aria-live="polite"></span></div>
-    </form>
-    <div id="budgetOverview" class="budget-overview"><p class="muted">選取家庭後載入預算。</p></div>
-  </section>
-  <section class="expense-analysis"><div><h3>本月支出分類</h3><p class="field-hint">依所選月份的支出金額統計。</p></div><div class="expense-chart-layout"><div id="expensePieChart" class="expense-pie-chart" role="img" aria-label="支出分類圓餅圖"></div><div id="expenseLegend" class="expense-legend">尚無支出資料。</div></div></section>
+  <div class="finance-modal-header"><div><p class="eyebrow">LIFEHUB · FAMILY FINANCE</p><h2 id="financeHeading">記帳</h2><p class="field-hint">目前家庭：<strong id="financeFamilyName">—</strong></p></div><button id="closeFinanceButton" class="icon-btn" type="button" aria-label="關閉記帳">✕</button></div>
+  <nav class="finance-view-nav" aria-label="記帳功能"><button type="button" data-finance-view="add" class="active" aria-current="page">新增收支</button><button type="button" data-finance-view="details">收支明細</button><button type="button" data-finance-view="budget">預算設定</button></nav>
   <div class="finance-toolbar"><label for="financeMonth">查看月份</label><input id="financeMonth" type="month"><button id="financeRefreshButton" class="secondary" type="button">重新整理</button></div>
-  
-  <div id="transactionModePanel">
-  <form id="transactionForm" class="transaction-form">
-    <h3 id="transactionFormTitle">新增一筆收支</h3>
-    <div class="transaction-fields">
+  <section id="financeViewAdd" class="finance-view"><form id="transactionForm" class="transaction-form">
+    <h3 id="transactionFormTitle">新增一筆收支</h3><div class="transaction-fields">
       <label>收支類型<select id="transactionType" required><option value="expense">一般支出</option><option value="income">一般收入</option><option value="fixed">固定支出</option></select></label>
       <label>金額（新臺幣）<input id="transactionAmount" type="number" min="1" max="1000000000" step="1" inputmode="numeric" required placeholder="例如 250"></label>
-      <label>分類<select id="transactionCategory" required>
-        <option>餐飲</option><option>交通</option><option>居住</option><option>家庭用品</option><option>醫療</option><option>教育</option><option>娛樂</option><option>訂閱</option><option>薪資</option><option>獎金</option><option>投資收益</option><option>其他收入</option><option>其他支出</option>
-      </select></label>
-      <label>日期<input id="transactionDate" type="datetime-local" step="1" required></label>
+      <label>分類<select id="transactionCategory" required><option>餐飲</option><option>交通</option><option>居住</option><option>家庭用品</option><option>醫療</option><option>教育</option><option>娛樂</option><option>訂閱</option><option>薪資</option><option>獎金</option><option>投資收益</option><option>其他收入</option><option>其他支出</option></select></label>
+      <label>日期與時間<input id="transactionDate" type="datetime-local" step="60" required></label>
       <label class="transaction-note">備註（選填）<input id="transactionNote" type="text" maxlength="200" placeholder="例如：全家晚餐"></label>
     </div>
-  <div id="recurringInlineFields" class="recurring-inline-fields" hidden>
-    <p class="field-hint">固定支出會建立週期項目；到期後可在下方固定項目清單產生收支明細。</p>
-    <label>項目名稱<input id="recurringName" type="text" maxlength="60" placeholder="例如：房租、水電費" /></label>
-    <label>週期<select id="recurringCycle"><option value="monthly">每月</option><option value="quarterly">每季</option><option value="yearly">每年</option></select></label>
-    <label>下次到期日<input id="recurringNextDate" type="date" /></label>
-  </div>
+    <div id="recurringInlineFields" class="recurring-inline-fields" hidden><p class="field-hint">固定支出會建立週期項目；到期後可在收支明細頁產生帳目。</p><label>項目名稱<input id="recurringName" type="text" maxlength="60" placeholder="例如：房租、水電費" /></label><label>週期<select id="recurringCycle"><option value="monthly">每月</option><option value="quarterly">每季</option><option value="yearly">每年</option></select></label><label>下次到期日<input id="recurringNextDate" type="date" /></label></div>
     <div class="transaction-actions"><button id="saveTransactionButton" class="primary" type="submit">新增記錄</button><button id="cancelEditTransactionButton" class="secondary" type="button" hidden>取消編輯</button><span id="transactionMessage" role="status" aria-live="polite"></span></div>
-  </form>
-  <div class="transaction-list-heading"><h3>收支明細</h3><div class="transaction-export-tools"><span id="transactionCount" class="muted">0 筆</span><button id="exportXlsxButton" class="xlsx-export-button" type="button"><span class="xlsx-export-icon" aria-hidden="true">↓</span><span class="xlsx-export-label">匯出 Excel</span><span class="xlsx-export-format">.XLSX</span></button></div></div>
-  <div class="transaction-table-wrap"><table class="transaction-table"><thead><tr><th>日期</th><th>類型</th><th>分類</th><th>備註／建立者</th><th class="numeric">金額</th><th>操作</th></tr></thead><tbody id="transactionList"><tr><td colspan="6">請先選取家庭。</td></tr></tbody></table></div>
-  </div>
-  <section class="recurring-inline-list"><div class="transaction-list-heading"><h3>固定支出項目</h3><span id="recurringCount" class="muted">0 項</span></div><div id="recurringList" class="recurring-list">尚無固定支出項目。</div></section>
+  </form></section>
+  <section id="financeViewDetails" class="finance-view" hidden>
+    <div class="transaction-list-heading"><h3>收支明細</h3><div class="transaction-export-tools"><span id="transactionCount" class="muted">0 筆</span><button id="exportXlsxButton" class="xlsx-export-button" type="button"><span class="xlsx-export-icon" aria-hidden="true">↓</span><span class="xlsx-export-label">匯出 Excel</span><span class="xlsx-export-format">.XLSX</span></button></div></div>
+    <div class="transaction-table-wrap"><table class="transaction-table"><thead><tr><th>日期</th><th>類型</th><th>分類</th><th>備註／建立者</th><th class="numeric">金額</th><th>操作</th></tr></thead><tbody id="transactionList"><tr><td colspan="6">請先選取家庭。</td></tr></tbody></table></div>
+    <section class="recurring-inline-list"><div class="transaction-list-heading"><h3>固定支出項目</h3><span id="recurringCount" class="muted">0 項</span></div><div id="recurringList" class="recurring-list">尚無固定支出項目。</div></section>
+    <section class="category-analysis"><div><h3>收入分類</h3><p class="field-hint">依所選月份的收入金額統計。</p></div><div id="incomeCategoryList" class="category-summary-list">尚無收入資料。</div></section>
+    <section class="expense-analysis"><div><h3>支出分類與比例</h3><p class="field-hint">依所選月份的支出金額統計。</p></div><div class="expense-chart-layout"><div id="expensePieChart" class="expense-pie-chart" role="img" aria-label="支出分類圓餅圖"></div><div id="expenseLegend" class="expense-legend">尚無支出資料。</div></div></section>
+    <section class="budget-overview-section"><div class="budget-heading"><div><h3>預算表支出比率</h3><p class="field-hint">比較本月實際支出與預算上限。</p></div><span id="budgetMonthLabel" class="tag">—</span></div><div id="budgetOverview" class="budget-overview"><p class="muted">選取家庭後載入預算。</p></div></section>
+  </section>
+  <section id="financeViewBudget" class="finance-view" hidden><section class="budget-section">
+    <div class="budget-heading"><div><h3>家庭月預算設定</h3><p class="field-hint">設定整體月預算與分類上限；僅統計已入帳的實際支出。</p></div><span id="budgetMonthSettingsLabel" class="tag">—</span></div>
+    <form id="budgetForm" class="budget-form"><label class="budget-total-field">每月總預算（新臺幣）<input id="monthlyBudgetInput" type="number" min="0" max="1000000000" step="1" placeholder="例如 50000"></label><div class="budget-category-editor"><strong>分類預算上限</strong><div id="budgetCategoryInputs" class="budget-category-inputs"></div></div><div class="budget-form-actions"><button id="saveBudgetButton" class="primary" type="submit">儲存本月預算</button><span id="budgetMessage" role="status" aria-live="polite"></span></div></form>
+  </section></section>
 </section></div>
 
 <section class="section-heading"><div><p class="eyebrow">YOUR WORKSPACE</p><h2>生活管理模組</h2></div><span class="muted">第八階段・家庭預算與財務分析</span></section>
 <div class="modules">
-<article class="module"><div class="module-icon finance">💰</div><div class="module-copy"><span class="tag active">第一版開放</span><h3>家庭財務</h3><p>家庭收支、固定支出與家庭月預算管理。</p></div><button id="financeModuleButton" class="module-action finance-launch" type="button">開啟家庭記帳</button></article>
+<article class="module finance-module"><div class="module-icon finance">💰</div><div class="module-copy"><span class="tag active">家庭共享帳本</span><h3>記帳</h3><p>本月家庭收支概況</p><div class="module-finance-summary"><div><span>本月收入</span><strong id="homeFinanceIncome">NT$ 0</strong></div><div><span>本月支出</span><strong id="homeFinanceExpense">NT$ 0</strong></div><div><span>本月結餘</span><strong id="homeFinanceBalance">NT$ 0</strong></div></div></div><div class="finance-module-actions"><button type="button" class="module-action finance-launch finance-entry-button" data-open-finance="add">新增收支</button><button type="button" class="module-action finance-launch finance-entry-button" data-open-finance="details">收支明細</button><button type="button" class="module-action finance-launch finance-entry-button" data-open-finance="budget">預算設定</button></div></article>
 <article class="module"><div class="module-icon food">🍜</div><div class="module-copy"><span class="tag">規劃中</span><h3>今天吃什麼</h3><p>整理餐廳清單、條件篩選、轉盤抽選與家庭投票。</p></div><button class="module-action" disabled>即將推出</button></article>
 <article class="module"><div class="module-icon home">🏠</div><div class="module-copy"><span class="tag active">平台核心</span><h3>家庭共享空間</h3><p>已支援家庭建立、邀請碼加入與成員權限隔離。</p></div><button class="module-action" disabled>逐步開放</button></article>
 </div>
@@ -123,5 +105,5 @@
 <footer><span>LifeHub · 第八階段建置中</span><span>獨立平台，不與 Tools 專案共用資料</span></footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script type="module" src="assets/js/app.js?v=20261223-mobile4"></script>
+<script type="module" src="assets/js/app.js?v=20261223-ledger1"></script>
 </body></html>
