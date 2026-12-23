@@ -99,16 +99,16 @@
       <label>日期<input id="transactionDate" type="date" required></label>
       <label class="transaction-note">備註（選填）<input id="transactionNote" type="text" maxlength="200" placeholder="例如：全家晚餐"></label>
     </div>
-    <div class="transaction-actions"><button id="saveTransactionButton" class="primary" type="submit">新增記錄</button><button id="cancelEditTransactionButton" class="secondary" type="button" hidden>取消編輯</button><span id="transactionMessage" role="status" aria-live="polite"></span></div>
-  </form>
-  <div class="transaction-list-heading"><h3>收支明細</h3><div class="transaction-export-tools"><span id="transactionCount" class="muted">0 筆</span><button id="exportXlsxButton" class="xlsx-export-button" type="button"><span class="xlsx-export-icon" aria-hidden="true">↓</span><span class="xlsx-export-label">匯出 Excel</span><span class="xlsx-export-format">.XLSX</span></button></div></div>
-  <div class="transaction-table-wrap"><table class="transaction-table"><thead><tr><th>日期</th><th>類型</th><th>分類</th><th>備註／建立者</th><th class="numeric">金額</th><th>操作</th></tr></thead><tbody id="transactionList"><tr><td colspan="6">請先選取家庭。</td></tr></tbody></table></div>
-  </div>
   <div id="recurringInlineFields" class="recurring-inline-fields" hidden>
     <p class="field-hint">固定支出會建立週期項目；到期後可在下方固定項目清單產生收支明細。</p>
     <label>項目名稱<input id="recurringName" type="text" maxlength="60" placeholder="例如：房租、水電費" /></label>
     <label>週期<select id="recurringCycle"><option value="monthly">每月</option><option value="quarterly">每季</option><option value="yearly">每年</option></select></label>
     <label>下次到期日<input id="recurringNextDate" type="date" /></label>
+  </div>
+    <div class="transaction-actions"><button id="saveTransactionButton" class="primary" type="submit">新增記錄</button><button id="cancelEditTransactionButton" class="secondary" type="button" hidden>取消編輯</button><span id="transactionMessage" role="status" aria-live="polite"></span></div>
+  </form>
+  <div class="transaction-list-heading"><h3>收支明細</h3><div class="transaction-export-tools"><span id="transactionCount" class="muted">0 筆</span><button id="exportXlsxButton" class="xlsx-export-button" type="button"><span class="xlsx-export-icon" aria-hidden="true">↓</span><span class="xlsx-export-label">匯出 Excel</span><span class="xlsx-export-format">.XLSX</span></button></div></div>
+  <div class="transaction-table-wrap"><table class="transaction-table"><thead><tr><th>日期</th><th>類型</th><th>分類</th><th>備註／建立者</th><th class="numeric">金額</th><th>操作</th></tr></thead><tbody id="transactionList"><tr><td colspan="6">請先選取家庭。</td></tr></tbody></table></div>
   </div>
   <section class="recurring-inline-list"><div class="transaction-list-heading"><h3>固定支出項目</h3><span id="recurringCount" class="muted">0 項</span></div><div id="recurringList" class="recurring-list">尚無固定支出項目。</div></section>
 </section></div>
