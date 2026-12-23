@@ -93,11 +93,12 @@ async function saveTask(event){
   const title=$("taskTitle").value.trim();if(!title)return;
   const assigneeUid=$("taskScope").value==="family"?$("taskAssignee").value:"";
   const assignee=familyMembers.find(m=>m.uid===assigneeUid);
-  const payload={title,note:$("taskNote").value.trim(),dueDate:$("taskDueDate").value,priority:$("taskPriority").value,status:"open",createdBy:user.uid,createdByName:profileName||user.displayName||user.email||"LifeHub 成員",assigneeUid,assigneeName:assignee?(assignee.displayName||assignee.email||"家庭成員"):"",updatedAt:serverTimestamp()};
+  const payload={title,note:$("taskNote").value.trim(),dueDate:$("taskDueDate").value,priority:$("taskPriority").value,status:editingId?(tasks.find(t=>t.id===editingId)?.status||"open"):"open",createdBy:user.uid,createdByName:profileName||user.displayName||user.email||"LifeHub 成員",assigneeUid,assigneeName:assignee?(assignee.displayName||assignee.email||"家庭成員"):"",updatedAt:serverTimestamp()};
   try{
-    if(editingId){const ref=taskPath(editingId);const existing=tasks.find(t=>t.id===editingId);await updateDoc(ref,{...payload,createdBy:existing.createdBy,createdByName:existing.createdByName,createdAt:existing.createdAt});notify("待辦事項已更新。");}
+    const wasEditing=!!editingId;
+    if(wasEditing){const ref=taskPath(editingId);const existing=tasks.find(t=>t.id===editingId);await updateDoc(ref,{...payload,createdBy:existing.createdBy,createdByName:existing.createdByName,createdAt:existing.createdAt});}
     else await addDoc(currentCollection(),{...payload,createdAt:serverTimestamp()});
-    resetForm();await loadTasks();if(!editingId)notify("待辦事項已新增。");
+    resetForm();await loadTasks();notify(wasEditing?"待辦事項已更新。":"待辦事項已新增。");
   }catch(error){console.error("儲存待辦失敗",error);notify("儲存失敗："+(error.code||error.message||"未知錯誤")+"。請確認最新版 Firestore Rules 已發布。",true);}
 }
 function editTask(task){
