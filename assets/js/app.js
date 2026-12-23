@@ -7,7 +7,7 @@ import {
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check.js";
 import { firebaseConfig, appCheckSiteKey } from "../../config/firebase-config.js";
 import { initFoodModule } from "./food.js?v=20261223-weather-r13";
-import { initWeatherModule } from "./weather.js?v=20261223-weather-label-mobile-r18";
+import { initWeatherModule } from "./weather.js?v=20261223-weather-layout-r20";
 
 
 const $ = id => document.getElementById(id);
