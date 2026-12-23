@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f5f7fb">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏡%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/css/app.css?v=20261223-weather-feels-label-r19">
+<link rel="stylesheet" href="assets/css/app.css?v=20261223-phase13-r1">
 <title>LifeHub｜生活管理中心</title>
 </head>
 <body>
@@ -155,7 +155,25 @@
 <div class="modules">
 <article class="module finance-module"><div class="finance-module-heading"><div class="module-icon finance" aria-hidden="true">💰</div></div><div class="module-finance-summary"><div><span>本月收入</span><strong id="homeFinanceIncome">NT$ 0</strong></div><div><span>本月支出</span><strong id="homeFinanceExpense">NT$ 0</strong></div><div><span>本月結餘</span><strong id="homeFinanceBalance">NT$ 0</strong></div></div><button type="button" class="module-action finance-launch finance-entry-button" data-open-finance="add">記帳</button></article>
 <article class="module food-module"><div class="food-module-heading"><div class="module-icon food" aria-hidden="true">🍜</div><div class="module-copy"><h3>今天吃什麼</h3><p>搜尋附近餐廳，依料理類型篩選，隨機決定今天吃什麼。</p></div></div><button class="module-action primary" id="openFoodButton" type="button">開始抽選</button></article>
+<article class="module tasks-module"><div class="module-icon tasks" aria-hidden="true">✓</div><div class="module-copy"><h3>待辦事項</h3><p>管理個人與家庭任務，設定期限、優先順序及負責人。</p><div class="task-home-stats"><strong id="taskOpenCount">0 項未完成</strong><span id="taskOverdueCount">登入後載入待辦</span></div></div><button class="module-action primary" id="openTasksButton" type="button" disabled>管理待辦</button></article>
 
+</div>
+<div class="task-modal" id="taskModal" hidden>
+  <div class="task-modal-backdrop" data-close-tasks></div>
+  <section class="task-panel" role="dialog" aria-modal="true" aria-labelledby="taskHeading">
+    <header class="task-header"><div><p class="eyebrow">PERSONAL & FAMILY TASKS</p><h2 id="taskHeading">待辦事項</h2></div><button id="taskCloseButton" class="icon-btn" type="button" aria-label="關閉">✕</button></header>
+    <p id="taskSignInHint" class="field-hint" hidden>請先登入 LifeHub，才能使用待辦事項。</p>
+    <div class="task-scope-row"><label>管理範圍<select id="taskScope"><option value="personal">個人待辦（只有自己可見）</option><option value="family" disabled>家庭共享待辦</option></select></label><label id="taskFamilyPicker" hidden>家庭<select id="taskFamily"></select></label></div>
+    <form id="taskForm" class="task-form">
+      <h3 id="taskFormTitle">新增待辦事項</h3>
+      <label>事項名稱<input id="taskTitle" type="text" maxlength="100" required placeholder="例如：繳交信用卡費"></label>
+      <label>備註（選填）<textarea id="taskNote" rows="2" maxlength="300" placeholder="補充說明"></textarea></label>
+      <div class="task-form-grid"><label>截止日期<input id="taskDueDate" type="date"></label><label>優先順序<select id="taskPriority"><option value="normal">一般</option><option value="high">高</option><option value="low">低</option></select></label><label id="taskAssigneeField" hidden>負責人<select id="taskAssignee"><option value="">不指定負責人</option></select></label></div>
+      <div class="task-form-actions"><button id="taskSubmitButton" class="primary" type="submit">新增待辦</button><button id="taskCancelEdit" class="secondary" type="button" hidden>取消編輯</button></div>
+    </form>
+    <div class="task-list-heading"><div><h3>待辦清單</h3><p id="taskMessage" class="field-hint" role="status" aria-live="polite">新增事項後會自動儲存。</p></div><div class="task-list-tools"><select id="taskFilter" aria-label="篩選待辦"><option value="open">未完成</option><option value="all">全部</option><option value="done">已完成</option></select><button id="taskRefreshButton" class="secondary" type="button">重新整理</button></div></div>
+    <div id="taskList" class="task-list"><p class="task-empty">登入後載入待辦事項。</p></div>
+  </section>
 </div>
 <div class="food-modal" id="foodModal" hidden>
   <div class="food-modal-backdrop" data-close-food></div>
@@ -183,4 +201,5 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script type="module" src="assets/js/app.js?v=20261223-weather-compact-r18"></script>
+<script type="module" src="assets/js/tasks.js?v=20261223-phase13-r1"></script>
 </body></html>
