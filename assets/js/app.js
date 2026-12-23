@@ -40,7 +40,7 @@ async function loadProfile(user) {
   $("profileSection").hidden = !user;
   $("familySection").hidden = !user;
   $("saveProfileButton").disabled = !user;
-  if (!user) { $("familyList").replaceChildren(); $("familyDetail").hidden = true; $("financeModal").hidden = true;  transactions = []; recurringItems = []; return; }
+  if (!user) { $("familyList").replaceChildren(); $("familyDetail").hidden = true; $("financeModal").hidden = true;  transactions = []; recurringItems = []; $("homeFinanceIncome").textContent="NT$ 0"; $("homeFinanceExpense").textContent="NT$ 0"; $("homeFinanceBalance").textContent="NT$ 0"; return; }
   $("profileName").value = user.displayName || "";
   $("profileEmail").textContent = user.email || "未提供電子郵件";
   $("profileUid").textContent = user.uid;
@@ -69,7 +69,7 @@ async function loadFamilies(user) {
     if (activeUser?.uid !== user.uid) return;
     families = refs.docs.map(d => ({ id: d.id, ...d.data() }));
     renderFamilies();
-    if (!families.length) { $("familyList").textContent = "目前尚未加入任何家庭。你可以建立家庭，或輸入邀請碼加入。"; $("financeModal").hidden = true;  transactions = []; recurringItems = []; }
+    if (!families.length) { $("familyList").textContent = "目前尚未加入任何家庭。你可以建立家庭，或輸入邀請碼加入。"; $("financeModal").hidden = true; transactions = []; recurringItems = []; $("homeFinanceIncome").textContent="NT$ 0"; $("homeFinanceExpense").textContent="NT$ 0"; $("homeFinanceBalance").textContent="NT$ 0"; }
     const preferred = localStorage.getItem("lifehub-active-family");
     const selected = families.find(f => f.id === preferred) || families[0];
     if (selected) await selectFamily(selected.id);
@@ -607,6 +607,7 @@ async function removeTransaction(item) {
 function showFinanceView(view="add") {
   const views={add:"financeViewAdd",details:"financeViewDetails",budget:"financeViewBudget"};
   Object.entries(views).forEach(([key,id])=>{ $(id).hidden=key!==view; });
+  $("financeToolbar").hidden=view==="add";
   document.querySelectorAll("[data-finance-view]").forEach(button=>{const active=button.dataset.financeView===view;button.classList.toggle("active",active);if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");});
 }
 async function openFinanceModule(view="add") {
