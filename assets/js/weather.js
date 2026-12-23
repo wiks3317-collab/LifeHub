@@ -27,12 +27,41 @@ function renderHourly(hourly, currentTime) {
   const start = hourly.time.findIndex(time => time > currentTime);
   const first = start >= 0 ? start : 0;
   const times = hourly.time.slice(first, first + 12);
-  host.innerHTML = times.map((time, offset) => {
+  const values = times.map((time, offset) => {
     const i = first + offset;
-    const [label, icon] = weatherDescription(hourly.weather_code[i]);
-    const rain = hourly.precipitation_probability?.[i];
-    return `<div class="weather-hour"><span class="weather-hour-time">${formatHour(time)}</span><span class="weather-hour-icon" aria-hidden="true">${icon}</span><strong>${Math.round(hourly.temperature_2m[i])}°</strong><small>${label}</small><small>降雨 ${Number.isFinite(rain) ? rain + "%" : "—"}</small></div>`;
+    return {
+      time,
+      temperature: Number(hourly.temperature_2m[i]),
+      rain: hourly.precipitation_probability?.[i],
+      code: hourly.weather_code[i]
+    };
+  }).filter(item => Number.isFinite(item.temperature));
+  if (!values.length) {
+    host.innerHTML = '<p class="weather-empty">天氣預報暫時無法載入。</p>';
+    return;
+  }
+  const width = 720, height = 190, left = 30, right = 690, top = 24, bottom = 124;
+  const temps = values.map(item => item.temperature);
+  const min = Math.floor(Math.min(...temps) - 2);
+  const max = Math.ceil(Math.max(...temps) + 2) || min + 1;
+  const span = Math.max(4, max - min);
+  const x = index => left + (values.length === 1 ? 0 : index * (right - left) / (values.length - 1));
+  const y = value => bottom - (value - min) / span * (bottom - top);
+  const points = values.map((item, index) => [x(index), y(item.temperature)]);
+  const path = points.map((point, index) => `${index ? "L" : "M"} ${point[0].toFixed(1)} ${point[1].toFixed(1)}`).join(" ");
+  const grid = [0, 1, 2].map(step => {
+    const gy = top + step * (bottom - top) / 2;
+    const label = Math.round(max - step * span / 2);
+    return `<line class="weather-chart-grid" x1="${left}" y1="${gy}" x2="${right}" y2="${gy}"/><text class="weather-chart-axis" x="2" y="${gy + 3}">${label}°</text>`;
   }).join("");
+  const marks = values.map((item, index) => {
+    const px = x(index), py = y(item.temperature);
+    const rain = Number.isFinite(item.rain) ? Math.round(item.rain) + "%" : "—";
+    const hour = formatHour(item.time).slice(0, 2);
+    const [condition, icon] = weatherDescription(item.code);
+    return `<g class="weather-chart-point"><title>${formatHour(item.time)} · ${Math.round(item.temperature)}° · ${condition} · 降雨 ${rain}</title><circle class="weather-chart-dot" cx="${px}" cy="${py}" r="4"/><text class="weather-chart-temp" x="${px}" y="${py - 10}" text-anchor="middle">${Math.round(item.temperature)}°</text><text class="weather-chart-icon" x="${px}" y="147" text-anchor="middle">${icon}</text><text class="weather-chart-time" x="${px}" y="163" text-anchor="middle">${hour}時</text><text class="weather-chart-rain" x="${px}" y="179" text-anchor="middle">${rain}</text></g>`;
+  }).join("");
+  host.innerHTML = `<div class="weather-chart-wrap"><svg class="weather-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="未來 12 小時氣溫折線圖，點位另顯示天氣狀況與降雨機率">${grid}<path class="weather-chart-line" d="${path}"/>${marks}</svg></div><div class="weather-chart-legend"><span><i></i> 氣溫</span><span>下方數字為降雨機率</span></div>`;
 }
 
 async function loadWeather(position, label) {
