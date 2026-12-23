@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f5f7fb">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏡%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/css/app.css?v=20261223-phase9">
+<link rel="stylesheet" href="assets/css/app.css?v=20261223-phase9-categories">
 <title>LifeHub｜生活管理中心</title>
 </head>
 <body>
@@ -74,7 +74,7 @@
     <h3 id="transactionFormTitle">新增一筆收支</h3><div class="transaction-fields">
       <label>收支類型<select id="transactionType" required><option value="expense">一般支出</option><option value="income">一般收入</option><option value="fixed">固定支出</option></select></label>
       <label>金額（新臺幣）<input id="transactionAmount" type="number" min="1" max="1000000000" step="1" inputmode="numeric" required placeholder="例如 250"></label>
-      <label>分類<select id="transactionCategory" required><option>餐飲</option><option>交通</option><option>居住</option><option>家庭用品</option><option>醫療</option><option>教育</option><option>娛樂</option><option>訂閱</option><option>薪資</option><option>獎金</option><option>投資收益</option><option>其他收入</option><option>其他支出</option></select></label>
+      <label>分類<select id="transactionCategory" required></select></label>
       <label>日期與時間<input id="transactionDate" type="datetime-local" step="60" required></label>
       <label class="transaction-note">備註（選填）<input id="transactionNote" type="text" maxlength="200" placeholder="例如：全家晚餐"></label>
     </div>
@@ -108,7 +108,10 @@
     <section class="expense-analysis"><div><h3>支出分類與比例</h3><p class="field-hint">依所選月份的支出金額統計。</p></div><div class="expense-chart-layout"><div id="expensePieChart" class="expense-pie-chart" role="img" aria-label="支出分類圓餅圖"></div><div id="expenseLegend" class="expense-legend">尚無支出資料。</div></div></section>
     <section class="budget-overview-section"><div class="budget-heading"><div><h3>預算表支出比率</h3><p class="field-hint">比較本月實際支出與預算上限。</p></div><span id="budgetMonthLabel" class="tag">—</span></div><div id="budgetOverview" class="budget-overview"><p class="muted">選取家庭後載入預算。</p></div></section>
   </section>
-  <section id="financeViewBudget" class="finance-view" hidden><section class="budget-section">
+  <section id="financeViewBudget" class="finance-view" hidden><section class="category-manager-section">
+<div class="budget-heading"><div><h3>收支分類管理</h3><p class="field-hint">分類由家庭共用；停用分類不會改動既有收支紀錄。</p></div><span id="categoryManagerRole" class="tag">家庭管理</span></div>
+<div class="category-manager-form"><label>分類類型<select id="categoryManagerType"><option value="expense">支出分類</option><option value="income">收入分類</option></select></label><label>新增分類<input id="newCategoryName" type="text" maxlength="20" placeholder="輸入分類名稱"></label><button id="addCategoryButton" class="primary" type="button">新增分類</button></div>
+<div id="categoryManagerList" class="category-manager-list"></div><p id="categoryManagerMessage" class="field-hint" role="status" aria-live="polite"></p></section><section class="budget-section">
     <div class="budget-heading"><div><h3>家庭月預算設定</h3><p class="field-hint">設定整體月預算與分類上限；僅統計已入帳的實際支出。</p></div><span id="budgetMonthSettingsLabel" class="tag">—</span></div>
     <form id="budgetForm" class="budget-form"><label class="budget-total-field">每月總預算（新臺幣）<input id="monthlyBudgetInput" type="number" min="0" max="1000000000" step="1" placeholder="例如 50000"></label><div class="budget-category-editor"><strong>分類預算上限</strong><div id="budgetCategoryInputs" class="budget-category-inputs"></div></div><div class="budget-form-actions"><button id="saveBudgetButton" class="primary" type="submit">儲存本月預算</button><span id="budgetMessage" role="status" aria-live="polite"></span></div></form>
   </section></section>
@@ -124,5 +127,5 @@
 <footer><span>LifeHub · 第九階段建置中</span><span>獨立平台，不與 Tools 專案共用資料</span></footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script type="module" src="assets/js/app.js?v=20261223-phase9"></script>
+<script type="module" src="assets/js/app.js?v=20261223-phase9-categories"></script>
 </body></html>
