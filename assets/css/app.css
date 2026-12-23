@@ -783,3 +783,13 @@ input[type=file]{color:var(--text)}
 .food-candidate-chip{padding:4px 9px;border-radius:20px;background:var(--bg);border:1px solid var(--line);color:var(--muted);font:inherit;font-size:11px;cursor:pointer}.food-candidate-chip:hover{border-color:var(--accent);color:var(--accent)}
 .food-vote-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 .food-vote-toolbar button{font-size:11px;padding:7px 10px}
+
+/* Nearby restaurant picker */
+.food-nearby-filters{grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0}
+.food-search-actions{margin:10px 0}
+.food-history-section{margin-top:20px;border-top:1px solid var(--line);padding-top:12px}
+.food-history-section .food-list-heading button{font:inherit;font-size:12px}
+.food-result p{margin:5px 0;font-size:13px;font-weight:500}
+.food-result a{display:inline-block;margin-top:8px;color:var(--accent);font-size:13px;font-weight:700}
+.food-candidate-chip{cursor:default}
+@media(max-width:760px){.food-nearby-filters{grid-template-columns:1fr}}
