@@ -8,13 +8,15 @@ import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gst
 import { firebaseConfig, appCheckSiteKey } from "../../config/firebase-config.js";
 import { initFoodModule } from "./food.js";
 
+
 const $ = id => document.getElementById(id);
 
 const requiredKeys = ["apiKey", "authDomain", "projectId", "appId"];
 const configReady = !!firebaseConfig && requiredKeys.every(key =>
   typeof firebaseConfig[key] === "string" && firebaseConfig[key].trim() && !firebaseConfig[key].includes("YOUR_")
 );
-let auth = null, db = null, activeUser = null, activeFamilyId = null, activeRole = null, families = [], transactions = [], recurringItems = [], currentBudget = null, editingTransactionId = null, editingRecurringId = null, foodModule = null;
+let auth = null, db = null, activeUser = null, activeFamilyId = null, activeRole = null, families = [], transactions = [], recurringItems = [], currentBudget = null, editingTransactionId = null, editingRecurringId = null;
+const foodModule = initFoodModule();
 const defaultCategories={income:["薪資","獎金","投資收益","其他收入"],expense:["餐飲","交通","居住","家庭用品","醫療","教育","娛樂","其他支出"]};
 let categorySettings={incomeCategories:[...defaultCategories.income],expenseCategories:[...defaultCategories.expense],disabledIncomeCategories:[],disabledExpenseCategories:[]};
 let budgetCategories=[...defaultCategories.expense];
@@ -125,7 +127,7 @@ async function loadFamilies(user) {
     if (activeUser?.uid !== user.uid) return;
     families = refs.docs.map(d => ({ id: d.id, ...d.data() }));
     renderFamilies();
-    if (!families.length) { activeFamilyId=null; activeRole=null; foodModule?.reset(); $("familyList").textContent = "目前尚未加入任何家庭。你可以建立家庭，或輸入邀請碼加入。"; $("financeModal").hidden = true; transactions = []; recurringItems = []; $("homeFinanceIncome").textContent="NT$ 0"; $("homeFinanceExpense").textContent="NT$ 0"; $("homeFinanceBalance").textContent="NT$ 0"; }
+    if (!families.length) { activeFamilyId=null; activeRole=null; foodModule.reset(); $("familyList").textContent = "目前尚未加入任何家庭。你可以建立家庭，或輸入邀請碼加入。"; $("financeModal").hidden = true; transactions = []; recurringItems = []; $("homeFinanceIncome").textContent="NT$ 0"; $("homeFinanceExpense").textContent="NT$ 0"; $("homeFinanceBalance").textContent="NT$ 0"; }
     const preferred = localStorage.getItem("lifehub-active-family");
     const selected = families.find(f => f.id === preferred) || families[0];
     if (selected) await selectFamily(selected.id);
@@ -211,7 +213,7 @@ async function selectFamily(familyId) {
       }
       item.append(identity, actions); list.append(item);
     });
-    await Promise.all([loadTransactions(familyId),loadRecurringItems(familyId),loadBudget(familyId),foodModule?.load(familyId)]);
+    await Promise.all([loadTransactions(familyId),loadRecurringItems(familyId),loadBudget(familyId),Promise.resolve()]);
   } catch (error) {
     console.error("讀取家庭空間失敗", error);
     setFamilyMessage("無法讀取家庭空間：" + (error.code || error.message || "未知錯誤"), true);
@@ -923,7 +925,6 @@ if (configReady) {
     const app = initializeApp(firebaseConfig);
     if (appCheckSiteKey) initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(appCheckSiteKey), isTokenAutoRefreshEnabled: true });
     auth = getAuth(app); db = getFirestore(app);
-    foodModule = initFoodModule({db,getUser:()=>activeUser,getFamilyId:()=>activeFamilyId,getRole:()=>activeRole,getDisplayName:()=> $("profileName").value.trim() || activeUser?.displayName || activeUser?.email || "家庭成員"});
     $("authStatus").textContent = "連線初始化中";
     $("accountHint").textContent = "Firebase 設定已載入，正在確認登入狀態。";
     onAuthStateChanged(auth, async user => {
@@ -981,9 +982,7 @@ $("leaveFamilyButton").addEventListener("click", leaveFamily);
 $("deleteFamilyButton").addEventListener("click", deleteFamily);
 document.querySelectorAll("[data-open-finance]").forEach(button=>button.addEventListener("click",()=>openFinanceModule(button.dataset.openFinance)));
 $("openFoodButton").addEventListener("click",()=>{
-  if(!activeUser||!activeFamilyId){$("accountModal").hidden=false;$("accountMenuToggle").setAttribute("aria-expanded","true");setFamilyMessage("請先登入並建立或選擇家庭，再使用今天吃什麼。",true);return;}
-  $("foodFamilyLabel").textContent=$("activeFamilyName").textContent;
-  foodModule?.open();
+  foodModule.open();
 });
 
 $("closeFinanceButton").addEventListener("click", () => { if(!$("transactionEditModal").hidden)resetTransactionForm(); $("financeModal").hidden = true; });
