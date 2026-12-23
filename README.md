@@ -179,7 +179,7 @@ GitHub 上的規則檔不會自動同步至 Firebase。
 ### 第十四階段：附近餐廳隨機抽選
 - 「今天吃什麼」改為單人使用的附近餐廳搜尋與隨機抽選，不提供家庭餐廳清單、家庭投票或多人共享決策。
 - 使用 Google Maps JavaScript API 與 Places API (New)，透過瀏覽器定位及 Place.searchNearby 搜尋附近餐廳。
-- 可調整搜尋半徑（1／3／5／10 公里）及料理類型；結果顯示餐廳名稱、地址、評分與 Google Maps 導航連結。
+- 可調整搜尋半徑（1／3／5／10 公里）及料理類型；可使用裝置定位或輸入自訂地址／地標作為搜尋中心。若嚴格餐廳主類型查無結果，會自動放寬搜尋條件重試；結果顯示餐廳名稱、地址、評分與 Google Maps 導航連結。
 - 抽選結果自動寫入目前瀏覽器 localStorage，保留最近 100 筆；抽選時可優先避開最近 30 天已抽過的店。
 - 不新增 Firestore 資料、不需登入或家庭空間，也不傳送抽選歷史至伺服器。
 - Google Maps API Key 放在 config/maps-config.js；金鑰需限制 GitHub Pages HTTP referrer，並僅允許 Places API (New) 與 Maps JavaScript API。不得使用未受限制的金鑰。
