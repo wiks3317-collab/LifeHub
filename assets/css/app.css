@@ -1044,3 +1044,29 @@ input[type=file]{color:var(--text)}
  .weather-details span{font-size:10px}
  .weather-details strong{font-size:14px}
 }
+
+/* Mobile-first weather layout: four real tiles in a 2×2 grid */
+.weather-now{display:grid!important;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr)!important;align-items:center;gap:12px!important}
+.weather-now>.weather-main-icon{grid-column:1;grid-row:1;font-size:clamp(64px,17vw,82px)!important;justify-self:center}
+.weather-now>.weather-condition{grid-column:1;grid-row:2;text-align:center;align-self:start}
+.weather-condition .weather-temperature{font-size:clamp(44px,12vw,56px)!important}
+.weather-condition .weather-description{font-size:clamp(15px,4vw,18px)!important;white-space:nowrap}
+.weather-now>.weather-details{grid-column:2;grid-row:1 / span 2;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;width:100%;margin:0!important}
+.weather-details>div{display:flex!important;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-width:0;min-height:66px;padding:9px!important;border-radius:12px;background:var(--surface-alt)}
+.weather-details span{font-size:clamp(10px,2.8vw,12px)!important;white-space:normal!important}
+.weather-details strong{font-size:clamp(14px,3.8vw,17px)!important;white-space:nowrap}
+@media(min-width:761px){
+ .weather-now{grid-template-columns:auto minmax(150px,1fr) minmax(190px,1.05fr)!important}
+ .weather-now>.weather-main-icon{grid-column:auto;grid-row:auto}
+ .weather-now>.weather-condition{grid-column:auto;grid-row:auto;text-align:left}
+ .weather-now>.weather-details{grid-column:auto;grid-row:auto}
+}
+@media(max-width:380px){
+ .weather-now{grid-template-columns:minmax(0,.76fr) minmax(0,1.24fr)!important;gap:8px!important}
+ .weather-now>.weather-main-icon{font-size:58px!important}
+ .weather-condition .weather-temperature{font-size:42px!important}
+ .weather-details{gap:6px!important}
+ .weather-details>div{min-height:58px;padding:7px!important}
+ .weather-details span{font-size:9px!important}
+ .weather-details strong{font-size:13px!important}
+}
