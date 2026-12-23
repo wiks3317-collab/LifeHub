@@ -40,7 +40,7 @@ async function loadProfile(user) {
   $("profileSection").hidden = !user;
   $("familySection").hidden = !user;
   $("saveProfileButton").disabled = !user;
-  if (!user) { $("familyList").replaceChildren(); $("familyDetail").hidden = true; $("financeModal").hidden = true; $("financeModuleButton").disabled = false; $("financeModuleButton").textContent = "請先登入並選擇家庭"; transactions = []; recurringItems = []; return; }
+  if (!user) { $("familyList").replaceChildren(); $("familyDetail").hidden = true; $("financeModal").hidden = true;  transactions = []; recurringItems = []; return; }
   $("profileName").value = user.displayName || "";
   $("profileEmail").textContent = user.email || "未提供電子郵件";
   $("profileUid").textContent = user.uid;
@@ -69,7 +69,7 @@ async function loadFamilies(user) {
     if (activeUser?.uid !== user.uid) return;
     families = refs.docs.map(d => ({ id: d.id, ...d.data() }));
     renderFamilies();
-    if (!families.length) { $("familyList").textContent = "目前尚未加入任何家庭。你可以建立家庭，或輸入邀請碼加入。"; $("financeModal").hidden = true; $("financeModuleButton").disabled = false; transactions = []; recurringItems = []; }
+    if (!families.length) { $("familyList").textContent = "目前尚未加入任何家庭。你可以建立家庭，或輸入邀請碼加入。"; $("financeModal").hidden = true;  transactions = []; recurringItems = []; }
     const preferred = localStorage.getItem("lifehub-active-family");
     const selected = families.find(f => f.id === preferred) || families[0];
     if (selected) await selectFamily(selected.id);
@@ -114,7 +114,7 @@ async function selectFamily(familyId) {
     $("deleteFamilyButton").hidden = activeRole !== "owner";
     $("inviteResult").textContent = "";
     $("financeFamilyName").textContent = data.name || family.name || "家庭空間";
-    $("financeModuleButton").disabled = false; $("financeModuleButton").textContent = "開啟家庭記帳";
+     
     const list = $("memberList"); list.replaceChildren();
     membersSnap.docs.forEach(memberDoc => {
       const m = memberDoc.data();
@@ -371,7 +371,7 @@ function localDateValue(date = new Date()) {
 }
 function localDateTimeValue(date = new Date()) {
   const pad = value => String(value).padStart(2, "0");
-  return `${localDateValue(date)}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+  return `${localDateValue(date)}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 function localMonthValue(date = new Date()) { return localDateValue(date).slice(0, 7); }
 function formatTwd(value) {
@@ -400,15 +400,15 @@ function renderTransactions() {
   const income = rows.filter(item => item.type === "income").reduce((sum, item) => sum + item.amount, 0);
   const expenseRows = rows.filter(item => item.type !== "income");
   const expense = expenseRows.reduce((sum, item) => sum + item.amount, 0);
-  $("financeIncome").textContent = formatTwd(income);
-  $("financeExpense").textContent = formatTwd(expense);
-  $("financeBalance").textContent = formatTwd(income - expense);
+  $("homeFinanceIncome").textContent = formatTwd(income);
+  $("homeFinanceExpense").textContent = formatTwd(expense);
+  $("homeFinanceBalance").textContent = formatTwd(income - expense);
   $("transactionCount").textContent = rows.length + " 筆";
   const host = $("transactionList"); host.replaceChildren();
   if (!rows.length) { const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent="這個月份尚無收支記錄。";tr.append(td);host.append(tr); }
   rows.forEach(item => {
     const tr=document.createElement("tr");
-    const values=[(item.date||"").replace("T"," "),item.type==="income"?"收入":"支出",item.category||"未分類",(item.note||"")+(item.createdByName?" · "+item.createdByName:"")];
+    const values=[(item.date||"").slice(0,16).replace("T"," "),item.type==="income"?"收入":"支出",item.category||"未分類",(item.note||"")+(item.createdByName?" · "+item.createdByName:"")];
     values.forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td);});
     const amount=document.createElement("td");amount.className="numeric "+(item.type==="income"?"income-value":"expense-value");amount.textContent=(item.type==="income"?"+":"−")+formatTwd(item.amount);tr.append(amount);
     const actions=document.createElement("td");actions.className="table-actions";
@@ -416,6 +416,9 @@ function renderTransactions() {
     if(canManage){const edit=document.createElement("button");edit.type="button";edit.className="text-button";edit.textContent="編輯";edit.addEventListener("click",()=>beginEditTransaction(item));const remove=document.createElement("button");remove.type="button";remove.className="text-button danger-text";remove.textContent="刪除";remove.addEventListener("click",()=>removeTransaction(item));actions.append(edit,remove);}
     tr.append(actions);host.append(tr);
   });
+  const incomeTotals=new Map();rows.filter(item=>item.type==="income").forEach(item=>incomeTotals.set(item.category||"未分類",(incomeTotals.get(item.category||"未分類")||0)+item.amount));
+  const incomeHost=$("incomeCategoryList");incomeHost.replaceChildren();
+  if(!incomeTotals.size)incomeHost.textContent="尚無收入資料。";else [...incomeTotals.entries()].sort((a,b)=>b[1]-a[1]).forEach(([name,value])=>{const line=document.createElement("div");line.className="category-summary-item";const label=document.createElement("strong");label.textContent=name;const amount=document.createElement("span");amount.textContent=formatTwd(value);line.append(label,amount);incomeHost.append(line);});
   const totals=new Map();expenseRows.forEach(item=>totals.set(item.category||"未分類",(totals.get(item.category||"未分類")||0)+item.amount));
   const entries=[...totals.entries()].sort((a,b)=>b[1]-a[1]);const total=entries.reduce((n,x)=>n+x[1],0);
   const chart=$("expensePieChart"),legend=$("expenseLegend");
@@ -436,7 +439,7 @@ function renderBudgetCategoryInputs(){
 async function loadBudget(familyId){
  if(!familyId||!activeUser)return;
  const month=$("financeMonth").value||localMonthValue();
- $("budgetMonthLabel").textContent=month;
+ $("budgetMonthLabel").textContent=month;$("budgetMonthSettingsLabel").textContent=month;
  $("budgetOverview").textContent="正在載入預算…";
  try{
   const snap=await getDoc(budgetDocRef(familyId,month));
@@ -501,11 +504,12 @@ async function saveBudget(event){
 }
 
 function beginEditTransaction(item) {
+  showFinanceView("add");
   editingTransactionId = item.id;
   $("transactionType").value = item.type === "income" ? "income" : "expense"; $("recurringInlineFields").hidden = true;
   $("transactionAmount").value = item.amount;
   $("transactionCategory").value = item.category;
-  $("transactionDate").value = item.date?.length === 10 ? item.date + "T00:00:00" : (item.date || localDateTimeValue());
+  $("transactionDate").value = item.date?.length === 10 ? item.date + "T00:00" : (item.date || localDateTimeValue()).slice(0,16);
   $("transactionNote").value = item.note || "";
   $("transactionFormTitle").textContent = "編輯收支記錄";
   $("saveTransactionButton").textContent = "儲存修改";
@@ -533,7 +537,7 @@ async function saveTransaction(event) {
   if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1000000000) {
     setTransactionMessage("金額請輸入 1 至 1,000,000,000 的整數。", true); return;
   }
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/.test(date)) { setTransactionMessage("請選擇有效日期與時間。", true); return; }
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(date)) { setTransactionMessage("請選擇有效日期與時間。", true); return; }
   const isFixed = $("transactionType").value === "fixed";
   if(isFixed){
     const name=$("recurringName").value.trim(),cycle=$("recurringCycle").value,nextDueDate=$("recurringNextDate").value;
@@ -600,9 +604,15 @@ async function removeTransaction(item) {
     setTransactionMessage("刪除失敗：" + (error.code || error.message || "未知錯誤"), true);
   }
 }
-async function openFinanceModule() {
-  if (!activeUser || !activeFamilyId) { $("accountModal").hidden = false; $("accountMenuToggle").setAttribute("aria-expanded","true"); setFamilyMessage("請先建立或選擇家庭，再開啟家庭記帳。",true); return; }
+function showFinanceView(view="add") {
+  const views={add:"financeViewAdd",details:"financeViewDetails",budget:"financeViewBudget"};
+  Object.entries(views).forEach(([key,id])=>{ $(id).hidden=key!==view; });
+  document.querySelectorAll("[data-finance-view]").forEach(button=>{const active=button.dataset.financeView===view;button.classList.toggle("active",active);if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");});
+}
+async function openFinanceModule(view="add") {
+  if (!activeUser || !activeFamilyId) { $("accountModal").hidden = false; $("accountMenuToggle").setAttribute("aria-expanded","true"); setFamilyMessage("請先建立或選擇家庭，再使用家庭記帳。",true); return; }
   $("financeModal").hidden = false;
+  showFinanceView(view);
   $("accountModal").hidden = true; $("accountMenuToggle").setAttribute("aria-expanded","false");
   $("transactionType").value = "expense"; $("recurringInlineFields").hidden = true;
   $("financeFamilyName").textContent = $("activeFamilyName").textContent;
@@ -743,7 +753,8 @@ $("joinFamilyForm").addEventListener("submit", joinFamily);
 $("createInviteButton").addEventListener("click", createInvite);
 $("leaveFamilyButton").addEventListener("click", leaveFamily);
 $("deleteFamilyButton").addEventListener("click", deleteFamily);
-$("financeModuleButton").addEventListener("click", openFinanceModule);
+document.querySelectorAll("[data-open-finance]").forEach(button=>button.addEventListener("click",()=>openFinanceModule(button.dataset.openFinance)));
+document.querySelectorAll("[data-finance-view]").forEach(button=>button.addEventListener("click",()=>showFinanceView(button.dataset.financeView)));
 $("closeFinanceButton").addEventListener("click", () => $("financeModal").hidden = true);
 $("financeModal").addEventListener("click", event => { if(event.target.matches("[data-close-finance]")) $("financeModal").hidden=true; });
 document.addEventListener("keydown", event => { if(event.key==="Escape" && !$("financeModal").hidden) $("financeModal").hidden=true; else if(event.key==="Escape" && !$("accountModal").hidden){$("accountModal").hidden=true;$("accountMenuToggle").setAttribute("aria-expanded","false");} });
@@ -762,6 +773,7 @@ $("exportXlsxButton").addEventListener("click", () => { if(!window.XLSX){setTran
 $("recurringNextDate").value = localDateValue();
 $("recurringInlineFields").hidden = true;
 $("transactionDate").value = localDateTimeValue();
+showFinanceView("add");
 $("financeMonth").value = localMonthValue();
 $("themeToggle").addEventListener("click", () => {
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
