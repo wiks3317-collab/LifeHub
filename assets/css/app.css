@@ -1095,3 +1095,36 @@ input[type=file]{color:var(--text)}
  .weather-condition .weather-temperature{font-size:34px!important}
  .weather-condition .weather-description{font-size:12px!important}
 }
+
+/* iPhone-sized screens: keep the complete left weather stack shorter than the 2×2 tiles */
+@media(max-width:760px){
+ .weather-now{
+  row-gap:0!important;
+  align-items:center!important;
+ }
+ .weather-now>.weather-main-icon{
+  font-size:44px!important;
+  line-height:1!important;
+  height:48px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+ }
+ .weather-now>.weather-condition{
+  margin:0!important;
+  line-height:1.2;
+ }
+ .weather-condition .weather-temperature{
+  font-size:34px!important;
+  line-height:1!important;
+  letter-spacing:-1.2px;
+ }
+ .weather-condition .weather-description{
+  margin:3px 0 0!important;
+  font-size:12px!important;
+  line-height:1.25!important;
+ }
+ .weather-now>.weather-details>div{
+  min-height:58px!important;
+ }
+}
