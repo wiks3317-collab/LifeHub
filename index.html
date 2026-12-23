@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f5f7fb">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏡%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/css/app.css?v=20261223-phase13-seven-pages-r2">
+<link rel="stylesheet" href="assets/css/app.css?v=20261223-phase14-modal-edit-r1">
 <title>LifeHub｜生活管理中心</title>
 </head>
 <body>
@@ -69,10 +69,10 @@
 <div class="finance-modal" id="financeModal" hidden><div class="finance-modal-backdrop" data-close-finance></div><section class="finance-panel" id="financePanel" role="dialog" aria-modal="true" aria-labelledby="financeHeading">
   <div class="finance-modal-header"><div class="finance-header-title-row"><h2 id="financeHeading">記帳</h2><p class="finance-family-inline">目前家庭：<strong id="financeFamilyName">—</strong></p></div><button id="closeFinanceButton" class="icon-btn" type="button" aria-label="關閉記帳">✕</button></div>
   <div class="finance-view-switcher"><label for="financeViewSelect">功能頁面</label><select id="financeViewSelect" aria-label="切換記帳功能">
-    <option value="add">1. 新增收支</option><option value="details">2. 收支明細搜尋</option><option value="report">3. 年度收支報表</option><option value="backup">4. 資料備份與還原</option><option value="analysis">5. 收入／支出分類與比例</option><option value="recurring">6. 固定支出管理</option><option value="budget">7. 家庭月預算設定</option>
+    <option value="add">1. 新增收支</option><option value="details">2. 收支明細</option><option value="report">3. 年度收支報表</option><option value="backup">4. 資料備份與還原</option><option value="analysis">5. 收入／支出分類與比例</option><option value="recurring">6. 固定支出管理</option><option value="budget">7. 家庭月預算設定</option>
   </select></div>
   <div class="finance-toolbar" id="financeToolbar"><label for="financeMonth">查看月份</label><input id="financeMonth" type="month"><button id="financeRefreshButton" class="secondary" type="button">重新整理</button></div>
-  <section id="financeViewAdd" class="finance-view"><form id="transactionForm" class="transaction-form">
+  <section id="financeViewAdd" class="finance-view"><div id="transactionFormHome"></div><form id="transactionForm" class="transaction-form">
     <h3 id="transactionFormTitle">新增一筆收支</h3><div class="transaction-fields">
       <label>收支類型<select id="transactionType" required><option value="expense">一般支出</option><option value="income">一般收入</option><option value="fixed">固定支出</option></select></label>
       <label>金額（新臺幣）<input id="transactionAmount" type="number" min="1" max="1000000000" step="1" inputmode="numeric" required placeholder="例如 250"></label>
@@ -85,7 +85,7 @@
   </form></section>
 
   <section id="financeViewDetails" class="finance-view" hidden>
-    <div class="transaction-list-heading"><h3>收支明細搜尋</h3><div class="transaction-export-tools"><span id="transactionCount" class="muted">0 筆</span><button id="exportXlsxButton" class="xlsx-export-button" type="button"><span class="xlsx-export-icon" aria-hidden="true">↓</span><span class="xlsx-export-label">匯出 Excel</span><span class="xlsx-export-format">.XLSX</span></button></div></div>
+    <div class="transaction-list-heading"><h3>收支明細</h3><div class="transaction-export-tools"><span id="transactionCount" class="muted">0 筆</span><button id="exportXlsxButton" class="xlsx-export-button" type="button"><span class="xlsx-export-icon" aria-hidden="true">↓</span><span class="xlsx-export-label">匯出 Excel</span><span class="xlsx-export-format">.XLSX</span></button></div></div>
     <div class="finance-tools-panel">
       <div class="finance-filter-grid">
         <label>關鍵字<input id="transactionSearch" type="search" placeholder="搜尋分類、備註或建立者"></label>
@@ -141,6 +141,7 @@
     <section class="budget-overview-section"><div class="budget-heading"><div><h3>本月預算使用狀況</h3><p class="field-hint">比較本月實際支出與預算上限。</p></div><span id="budgetMonthLabel" class="tag">—</span></div><div id="budgetOverview" class="budget-overview"><p class="muted">選取家庭後載入預算。</p></div></section>
   </section>
 </section></div>
+<div class="transaction-edit-modal" id="transactionEditModal" hidden><div class="transaction-edit-backdrop" data-close-transaction-edit></div><section class="transaction-edit-panel" role="dialog" aria-modal="true" aria-labelledby="transactionEditHeading"><div class="transaction-edit-header"><h2 id="transactionEditHeading">修改收支資料</h2><button id="closeTransactionEditButton" class="icon-btn" type="button" aria-label="關閉修改介面">✕</button></div><div id="transactionEditModalBody"></div></section></div>
 
 <section class="section-heading"><div><p class="eyebrow">YOUR WORKSPACE</p><h2>生活管理模組</h2></div><span class="muted">第十二階段・財務報表升級</span></section>
 <div class="modules">
@@ -152,5 +153,5 @@
 <footer><span>LifeHub · 家庭財務進階版</span><span>獨立平台，不與 Tools 專案共用資料</span></footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script type="module" src="assets/js/app.js?v=20261223-phase13-seven-pages-r2"></script>
+<script type="module" src="assets/js/app.js?v=20261223-phase14-modal-edit-r1"></script>
 </body></html>
