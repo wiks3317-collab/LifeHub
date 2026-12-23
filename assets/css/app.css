@@ -1142,8 +1142,9 @@ input[type=file]{color:var(--text)}
 .weather-chart-temp-label i{display:inline-block;width:14px;height:3px;border-radius:3px;background:var(--accent)}
 .weather-chart-updated{font-size:11px;font-weight:650;white-space:nowrap}
 .weather-chart-legend{display:none!important}
-.weather-feels-tile{display:flex!important;align-items:center;justify-content:center;min-height:58px;padding:8px!important}
-.weather-feels-tile strong{font-size:17px!important;white-space:nowrap}
+.weather-feels-tile{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:58px;padding:8px!important}
+.weather-feels-tile span{font-size:11px;color:var(--muted);line-height:1.2;white-space:nowrap}
+.weather-feels-tile strong{font-size:17px!important;white-space:nowrap;line-height:1.2}
 @media(max-width:760px){
  .weather-dashboard{padding:10px 12px!important;gap:9px!important}
  .weather-current{min-height:0!important}
