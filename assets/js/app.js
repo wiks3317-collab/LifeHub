@@ -14,7 +14,54 @@ const configReady = !!firebaseConfig && requiredKeys.every(key =>
   typeof firebaseConfig[key] === "string" && firebaseConfig[key].trim() && !firebaseConfig[key].includes("YOUR_")
 );
 let auth = null, db = null, activeUser = null, activeFamilyId = null, activeRole = null, families = [], transactions = [], recurringItems = [], currentBudget = null, editingTransactionId = null, editingRecurringId = null;
-const budgetCategories = ["餐飲","交通","居住","家庭用品","醫療","教育","娛樂","訂閱","其他支出"];
+const defaultCategories={income:["薪資","獎金","投資收益","其他收入"],expense:["餐飲","交通","居住","家庭用品","醫療","教育","娛樂","其他支出"]};
+let categorySettings={incomeCategories:[...defaultCategories.income],expenseCategories:[...defaultCategories.expense],disabledIncomeCategories:[],disabledExpenseCategories:[]};
+let budgetCategories=[...defaultCategories.expense];
+
+function categoryField(type){return type==="income"?"incomeCategories":"expenseCategories";}
+function disabledCategoryField(type){return type==="income"?"disabledIncomeCategories":"disabledExpenseCategories";}
+function activeCategories(type){const all=categorySettings[categoryField(type)]||defaultCategories[type];const disabled=new Set(categorySettings[disabledCategoryField(type)]||[]);return all.filter(name=>!disabled.has(name));}
+function renderTransactionCategoryOptions(preferred){
+ const type=$("transactionType").value==="income"?"income":"expense",select=$("transactionCategory"),current=preferred??select.value,available=activeCategories(type);select.replaceChildren();
+ available.forEach(name=>{const option=document.createElement("option");option.value=name;option.textContent=name;select.append(option);});
+ if(current&&!available.includes(current)){const option=document.createElement("option");option.value=current;option.textContent=current+"（歷史分類／已停用）";select.append(option);select.value=current;}
+ else if(current&&available.includes(current))select.value=current;
+ if(!select.value&&available.length)select.value=available[0];
+}
+async function loadCategorySettings(familyId){
+ categorySettings={incomeCategories:[...defaultCategories.income],expenseCategories:[...defaultCategories.expense],disabledIncomeCategories:[],disabledExpenseCategories:[]};
+ const ref=doc(db,"families",familyId,"settings","finance");
+ try{const snap=await getDoc(ref);if(snap.exists()){const data=snap.data();for(const key of ["incomeCategories","expenseCategories","disabledIncomeCategories","disabledExpenseCategories"])if(Array.isArray(data[key]))categorySettings[key]=data[key].filter(x=>typeof x==="string").slice(0,30);}
+ else if(["owner","admin"].includes(activeRole))await setDoc(ref,{...categorySettings,updatedBy:activeUser.uid,updatedAt:serverTimestamp()});
+ }catch(error){console.error("讀取家庭分類設定失敗",error);$("categoryManagerMessage").textContent="分類設定讀取失敗，暫時使用預設分類："+(error.code||error.message||"未知錯誤");}
+ budgetCategories=[...categorySettings.expenseCategories];renderTransactionCategoryOptions();renderBudgetCategoryInputs();renderCategoryManager();
+}
+async function saveCategorySettings(next){
+ if(!activeFamilyId||!activeUser||!["owner","admin"].includes(activeRole))throw new Error("只有家庭建立者或管理員可以修改共用分類。");
+ const normalized={};for(const key of ["incomeCategories","expenseCategories","disabledIncomeCategories","disabledExpenseCategories"])normalized[key]=Array.isArray(next[key])?next[key].slice(0,30):[];
+ await setDoc(doc(db,"families",activeFamilyId,"settings","finance"),{...normalized,updatedBy:activeUser.uid,updatedAt:serverTimestamp()});
+ categorySettings=normalized;budgetCategories=[...categorySettings.expenseCategories];renderTransactionCategoryOptions();renderBudgetCategoryInputs();renderCategoryManager();
+}
+function renderCategoryManager(){
+ const host=$("categoryManagerList");if(!host)return;host.replaceChildren();
+ const type=$("categoryManagerType")?.value||"expense",field=categoryField(type),disabledField=disabledCategoryField(type),all=categorySettings[field]||[],disabled=new Set(categorySettings[disabledField]||[]),canManage=["owner","admin"].includes(activeRole);
+ $("categoryManagerRole").textContent=canManage?"可管理分類":"唯讀";$("addCategoryButton").disabled=!canManage;
+ all.forEach((name,index)=>{const row=document.createElement("div");row.className="category-manager-row";const title=document.createElement("strong");title.textContent=name+(disabled.has(name)?"（已停用）":"");const actions=document.createElement("div");actions.className="category-manager-actions";
+ const makeAction=(label,fn,off=false)=>{const b=document.createElement("button");b.type="button";b.className="secondary";b.textContent=label;b.disabled=!canManage||off;b.addEventListener("click",fn);actions.append(b);};
+ makeAction("上移",async()=>{const a=[...all];[a[index-1],a[index]]=[a[index],a[index-1]];try{await saveCategorySettings({...categorySettings,[field]:a});}catch(e){$("categoryManagerMessage").textContent="排序更新失敗："+(e.code||e.message);}},index===0);
+ makeAction("下移",async()=>{const a=[...all];[a[index+1],a[index]]=[a[index],a[index+1]];try{await saveCategorySettings({...categorySettings,[field]:a});}catch(e){$("categoryManagerMessage").textContent="排序更新失敗："+(e.code||e.message);}},index===all.length-1);
+ makeAction(disabled.has(name)?"啟用":"停用",async()=>{try{const a=disabled.has(name)?categorySettings[disabledField].filter(x=>x!==name):[...categorySettings[disabledField],name];await saveCategorySettings({...categorySettings,[disabledField]:a});$("categoryManagerMessage").textContent="分類狀態已更新。";}catch(e){$("categoryManagerMessage").textContent="更新失敗："+(e.code||e.message);}});
+ row.append(title,actions);host.append(row);});
+ if(!all.length)host.textContent="尚無分類，請新增分類。";
+}
+async function addCategory(){
+ const type=$("categoryManagerType").value,name=$("newCategoryName").value.trim(),field=categoryField(type),all=categorySettings[field]||[];
+ if(!["owner","admin"].includes(activeRole))return;
+ if(!name||name.length>20){$("categoryManagerMessage").textContent="分類名稱請輸入 1 至 20 個字元。";return;}
+ if(all.some(x=>x.toLocaleLowerCase()===name.toLocaleLowerCase())){$("categoryManagerMessage").textContent="此分類已存在。";return;}
+ if(all.length>=30){$("categoryManagerMessage").textContent="每種收支類型最多 30 個分類。";return;}
+ try{await saveCategorySettings({...categorySettings,[field]:[...all,name]});$("newCategoryName").value="";$("categoryManagerMessage").textContent="已新增「"+name+"」。";}catch(e){$("categoryManagerMessage").textContent="新增失敗："+(e.code||e.message||"未知錯誤")+"。請確認最新版 Firestore Rules 已發布。";}
+}
 
 function message(id, text, error = false) {
   const el = $(id); el.textContent = text; el.classList.toggle("error", error);
@@ -114,6 +161,7 @@ async function selectFamily(familyId) {
     $("deleteFamilyButton").hidden = activeRole !== "owner";
     $("inviteResult").textContent = "";
     $("financeFamilyName").textContent = data.name || family.name || "家庭空間";
+    await loadCategorySettings(familyId);
      
     const list = $("memberList"); list.replaceChildren();
     membersSnap.docs.forEach(memberDoc => {
@@ -235,12 +283,13 @@ async function deleteFamily() {
   if (!confirm("此操作會刪除家庭、所有成員關聯及邀請碼，無法復原。確定繼續？")) return;
   const button = $("deleteFamilyButton"); setBusy(button, true, "清理中…");
   try {
-    const [membersSnap, invitesSnap, transactionsSnap, recurringSnap, budgetsSnap] = await Promise.all([
+    const [membersSnap, invitesSnap, transactionsSnap, recurringSnap, budgetsSnap, settingsSnap] = await Promise.all([
       getDocs(collection(db, "families", familyId, "members")),
       getDocs(query(collection(db, "familyInvites"), where("familyId", "==", familyId))),
       getDocs(collection(db, "families", familyId, "transactions")),
       getDocs(collection(db, "families", familyId, "recurringItems")),
-      getDocs(collection(db, "families", familyId, "budgets"))
+      getDocs(collection(db, "families", familyId, "budgets")),
+      getDocs(collection(db, "families", familyId, "settings"))
     ]);
     const ownerDoc = membersSnap.docs.find(d => d.id === activeUser.uid);
     if (!ownerDoc || ownerDoc.data().role !== "owner") throw new Error("無法確認建立者權限，已停止刪除。");
@@ -261,6 +310,7 @@ async function deleteFamily() {
     for (const transaction of transactionDocs) jobs.push({ref:transaction.ref});
     for (const recurring of recurringDocs) jobs.push({ref:recurring.ref});
     for (const budget of budgetDocs) jobs.push({ref:budget.ref});
+    for (const setting of settingsSnap.docs) jobs.push({ref:setting.ref});
     for (let i = 0; i < jobs.length; i += 400) {
       const batch = writeBatch(db);
       jobs.slice(i, i + 400).forEach(job => batch.delete(job.ref));
@@ -293,6 +343,7 @@ async function createFamily(event) {
     const familyRefRef = doc(db, "users", user.uid, "familyRefs", familyRef.id);
     const batch = writeBatch(db);
     batch.set(familyRef, { name, ownerUid: user.uid, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    batch.set(doc(db,"families",familyRef.id,"settings","finance"),{incomeCategories:[...defaultCategories.income],expenseCategories:[...defaultCategories.expense],disabledIncomeCategories:[],disabledExpenseCategories:[],updatedBy:user.uid,updatedAt:serverTimestamp()});
     batch.set(memberRef, {
       uid: user.uid, displayName: $("profileName").value.trim() || user.displayName || "家庭建立者",
       email: user.email || "", role: "owner", joinedAt: serverTimestamp()
@@ -603,7 +654,7 @@ function beginEditTransaction(item) {
   editingTransactionId = item.id;
   $("transactionType").value = item.type === "income" ? "income" : "expense"; $("recurringInlineFields").hidden = true;
   $("transactionAmount").value = item.amount;
-  $("transactionCategory").value = item.category;
+  renderTransactionCategoryOptions(item.category);
   $("transactionDate").value = item.date?.length === 10 ? item.date + "T00:00" : (item.date || localDateTimeValue()).slice(0,16);
   $("transactionNote").value = item.note || "";
   $("transactionFormTitle").textContent = "編輯收支記錄";
@@ -755,7 +806,7 @@ function beginEditRecurring(item){
  editingRecurringId=item.id;editingTransactionId=null;
  $("transactionType").value="fixed";$("recurringInlineFields").hidden=false;
  $("transactionAmount").value=item.amount??"";
- $("transactionCategory").value=item.category||"其他支出";
+ renderTransactionCategoryOptions(item.category||"其他支出");
  $("transactionDate").value=(item.nextDueDate||localDateValue())+"T00:00:00";
  $("transactionNote").value=item.note||"";
  $("recurringName").value=item.name||"";
@@ -858,13 +909,17 @@ $("accountMenuToggle").addEventListener("click", () => { $("accountModal").hidde
 $("closeAccountButton").addEventListener("click",()=>{ $("accountModal").hidden=true; $("accountMenuToggle").setAttribute("aria-expanded","false"); });
 $("accountModal").addEventListener("click",event=>{if(event.target.matches("[data-close-account]")){$("accountModal").hidden=true;$("accountMenuToggle").setAttribute("aria-expanded","false");}});
 
-$("transactionType").addEventListener("change",event=>{const fixed=event.target.value==="fixed";if(!fixed)editingRecurringId=null;$("recurringInlineFields").hidden=!fixed;if(fixed&&!editingRecurringId){$("recurringNextDate").value=($("transactionDate").value||localDateTimeValue()).slice(0,10);$("recurringName").value=$("transactionNote").value.trim();$("transactionFormTitle").textContent="新增一筆收支";$("saveTransactionButton").textContent="新增記錄";}});
+$("transactionType").addEventListener("change",event=>{const fixed=event.target.value==="fixed";if(!fixed)editingRecurringId=null;$("recurringInlineFields").hidden=!fixed;renderTransactionCategoryOptions();if(fixed&&!editingRecurringId){$("recurringNextDate").value=($("transactionDate").value||localDateTimeValue()).slice(0,10);$("recurringName").value=$("transactionNote").value.trim();$("transactionFormTitle").textContent="新增一筆收支";$("saveTransactionButton").textContent="新增記錄";}});
 $("transactionForm").addEventListener("submit", saveTransaction);
 $("cancelEditTransactionButton").addEventListener("click", resetTransactionForm);
 $("financeMonth").addEventListener("change", () => { renderTransactions(); loadBudget(activeFamilyId); });
 $("financeRefreshButton").addEventListener("click", () => { loadTransactions(activeFamilyId); loadRecurringItems(activeFamilyId); loadBudget(activeFamilyId); });
 $("budgetForm").addEventListener("submit",saveBudget);
 renderBudgetCategoryInputs();
+$("categoryManagerType").addEventListener("change",renderCategoryManager);
+$("addCategoryButton").addEventListener("click",addCategory);
+$("newCategoryName").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();addCategory();}});
+renderTransactionCategoryOptions();
 $("transactionSearch").addEventListener("input",renderTransactions);
 ["transactionFilterType","transactionDateFrom","transactionDateTo"].forEach(id=>$(id).addEventListener("change",renderTransactions));
 $("clearTransactionFilters").addEventListener("click",()=>{$("transactionSearch").value="";$("transactionFilterType").value="all";$("transactionDateFrom").value="";$("transactionDateTo").value="";renderTransactions();});
