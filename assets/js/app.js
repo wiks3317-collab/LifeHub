@@ -462,28 +462,42 @@ function renderTransactions() {
   const month = $("financeMonth").value || localMonthValue();
   const searchText=($("transactionSearch")?.value||"").trim().toLocaleLowerCase();
   const filterType=$("transactionFilterType")?.value||"all";
+  const filterCategory=$("transactionFilterCategory")?.value||"all";
   const dateFrom=$("transactionDateFrom")?.value||"";
   const dateTo=$("transactionDateTo")?.value||"";
+  const minRaw=$("transactionAmountMin")?.value??"",maxRaw=$("transactionAmountMax")?.value??"";
+  const minAmount=minRaw===""?null:Number(minRaw),maxAmount=maxRaw===""?null:Number(maxRaw);
   const monthRows=transactions.filter(item=>(item.date||"").startsWith(month));
   const invalidDateRange=!!(dateFrom&&dateTo&&dateFrom>dateTo);
+  const invalidAmountRange=(minAmount!==null&&(!Number.isFinite(minAmount)||minAmount<0))||(maxAmount!==null&&(!Number.isFinite(maxAmount)||maxAmount<0))||(minAmount!==null&&maxAmount!==null&&minAmount>maxAmount);
+  const categorySelect=$("transactionFilterCategory"),selectedCategory=categorySelect.value;
+  const categoryType=filterType==="income"?"income":"expense";
+  const categoryOptions=filterType==="all"?[...new Set([...activeCategories("income"),...activeCategories("expense"),...transactions.map(x=>x.category||"未分類")])]:[...new Set([...activeCategories(categoryType),...transactions.filter(x=>x.type===filterType).map(x=>x.category||"未分類")])];
+  categorySelect.replaceChildren();
+  const allOption=document.createElement("option");allOption.value="all";allOption.textContent="全部分類";categorySelect.append(allOption);
+  categoryOptions.sort((a,b)=>a.localeCompare(b,"zh-Hant")).forEach(name=>{const option=document.createElement("option");option.value=name;option.textContent=name;categorySelect.append(option);});
+  categorySelect.value=categoryOptions.includes(selectedCategory)?selectedCategory:"all";
   const rows = transactions.filter(item => {
-    const date=(item.date||"").slice(0,10);
+    const date=(item.date||"").slice(0,10),amount=Number(item.amount)||0;
     if(!dateFrom&&!dateTo&&!date.startsWith(month))return false;
     if(dateFrom&&date<dateFrom)return false;
     if(dateTo&&date>dateTo)return false;
     if(filterType!=="all"&&item.type!==filterType)return false;
+    if(categorySelect.value!=="all"&&(item.category||"未分類")!==categorySelect.value)return false;
+    if(minAmount!==null&&amount<minAmount)return false;
+    if(maxAmount!==null&&amount>maxAmount)return false;
     if(searchText&&!((item.category||"").toLocaleLowerCase().includes(searchText)||(item.note||"").toLocaleLowerCase().includes(searchText)||(item.createdByName||"").toLocaleLowerCase().includes(searchText)))return false;
     return true;
   });
-  if(invalidDateRange)rows.length=0;
-  $("filterResultCount").textContent=invalidDateRange?"起始日期不可晚於結束日期":"符合條件 "+rows.length+" 筆"+(dateFrom||dateTo?"／日期區間":"／本月 "+monthRows.length+" 筆");
+  if(invalidDateRange||invalidAmountRange)rows.length=0;
+  $("filterResultCount").textContent=invalidDateRange?"起始日期不可晚於結束日期":invalidAmountRange?"金額區間不正確，請確認最低與最高金額":"符合條件 "+rows.length+" 筆"+(dateFrom||dateTo?"／日期區間":"／本月 "+monthRows.length+" 筆");
   const income=monthRows.filter(item=>item.type==="income").reduce((sum,item)=>sum+item.amount,0);
   const expenseRows=monthRows.filter(item=>item.type!=="income");
   const expense=expenseRows.reduce((sum,item)=>sum+item.amount,0);
   $("homeFinanceIncome").textContent=formatTwd(income);$("homeFinanceExpense").textContent=formatTwd(expense);$("homeFinanceBalance").textContent=formatTwd(income-expense);
   $("transactionCount").textContent=rows.length+" 筆";
   const host=$("transactionList");host.replaceChildren();
-  if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent=invalidDateRange?"起始日期不可晚於結束日期。":"沒有符合條件的收支記錄。";tr.append(td);host.append(tr);}
+  if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent=invalidDateRange?"起始日期不可晚於結束日期。":invalidAmountRange?"請輸入有效的金額區間。":"沒有符合條件的收支記錄。";tr.append(td);host.append(tr);}
   rows.forEach(item=>{
     const tr=document.createElement("tr"),values=[(item.date||"").slice(0,16).replace("T"," "),item.type==="income"?"收入":"支出",item.category||"未分類",(item.note||"")+(item.createdByName?" · "+item.createdByName:"")];
     values.forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td);});
@@ -507,23 +521,39 @@ function renderAnnualReport(){
  const rows=transactions.filter(item=>(item.date||"").startsWith(String(year)+"-"));
  const income=rows.filter(x=>x.type==="income").reduce((n,x)=>n+x.amount,0);
  const expense=rows.filter(x=>x.type!=="income").reduce((n,x)=>n+x.amount,0);
+ const balance=income-expense,total=income+expense;
  const summary=$("annualReportSummary");summary.replaceChildren();
- [[ "年度收入",income ],[ "年度支出",expense ],[ "年度結餘",income-expense ]].forEach(([label,value])=>{
+ [[ "年度收入",income ],[ "年度支出",expense ],[ "年度結餘",balance ]].forEach(([label,value])=>{
   const card=document.createElement("div");card.className="annual-report-card";
   const name=document.createElement("span");name.textContent=label;
   const amount=document.createElement("strong");amount.textContent=formatTwd(value);
   card.append(name,amount);summary.append(card);
  });
+ const chart=$("annualReportChart");chart.replaceChildren();
+ const monthlyData=Array.from({length:12},(_,i)=>{
+  const key=String(i+1).padStart(2,"0"),data=rows.filter(x=>(x.date||"").startsWith(year+"-"+key));
+  return {month:i+1,income:data.filter(x=>x.type==="income").reduce((n,x)=>n+x.amount,0),expense:data.filter(x=>x.type!=="income").reduce((n,x)=>n+x.amount,0)};
+ });
+ const peak=Math.max(1,...monthlyData.flatMap(x=>[x.income,x.expense]));
+ monthlyData.forEach(item=>{
+  const line=document.createElement("div");line.className="annual-chart-row";
+  const label=document.createElement("span");label.className="annual-chart-month";label.textContent=item.month+"月";
+  const bars=document.createElement("div");bars.className="annual-chart-bars";
+  [["income",item.income],["expense",item.expense]].forEach(([type,value])=>{const track=document.createElement("div");track.className="annual-chart-track";const bar=document.createElement("div");bar.className="annual-chart-bar "+type;bar.style.width=(value/peak*100)+"%";bar.title=(type==="income"?"收入 ":"支出 ")+formatTwd(value);track.append(bar);bars.append(track);});
+  const net=document.createElement("span");net.className="annual-chart-net "+(item.income-item.expense>=0?"income-value":"expense-value");net.textContent=formatTwd(item.income-item.expense);
+  line.append(label,bars,net);chart.append(line);
+ });
+ const ratio=$("annualReportRatio"),ratioText=$("annualReportRatioText");ratio.replaceChildren();
+ const incomePart=document.createElement("span");incomePart.className="income-part";incomePart.style.width=(total?income/total*100:0)+"%";
+ const expensePart=document.createElement("span");expensePart.className="expense-part";expensePart.style.width=(total?expense/total*100:0)+"%";ratio.append(incomePart,expensePart);
+ ratioText.textContent=total?"收入 "+(income/total*100).toFixed(1)+"%　／　支出 "+(expense/total*100).toFixed(1)+"%　／　收支結餘 "+formatTwd(balance):"本年度尚無收支資料。";
  const monthly=$("annualReportMonths");monthly.replaceChildren();
- for(let m=1;m<=12;m++){
-  const month=String(m).padStart(2,"0"),data=rows.filter(x=>(x.date||"").startsWith(year+"-"+month));
-  const inc=data.filter(x=>x.type==="income").reduce((n,x)=>n+x.amount,0);
-  const exp=data.filter(x=>x.type!=="income").reduce((n,x)=>n+x.amount,0);
+ monthlyData.forEach(item=>{
   const line=document.createElement("div");line.className="annual-month-row";
-  const label=document.createElement("strong");label.textContent=m+" 月";
-  const values=document.createElement("span");values.textContent="收入 "+formatTwd(inc)+"　支出 "+formatTwd(exp)+"　結餘 "+formatTwd(inc-exp);
+  const label=document.createElement("strong");label.textContent=item.month+" 月";
+  const values=document.createElement("span");values.textContent="收入 "+formatTwd(item.income)+"　支出 "+formatTwd(item.expense)+"　結餘 "+formatTwd(item.income-item.expense);
   line.append(label,values);monthly.append(line);
- }
+ });
 }
 async function exportJsonBackup(){
  if(!activeFamilyId||!activeUser)return;
@@ -941,8 +971,8 @@ $("addCategoryButton").addEventListener("click",addCategory);
 $("newCategoryName").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();addCategory();}});
 renderTransactionCategoryOptions();
 $("transactionSearch").addEventListener("input",renderTransactions);
-["transactionFilterType","transactionDateFrom","transactionDateTo"].forEach(id=>$(id).addEventListener("change",renderTransactions));
-$("clearTransactionFilters").addEventListener("click",()=>{$("transactionSearch").value="";$("transactionFilterType").value="all";$("transactionDateFrom").value="";$("transactionDateTo").value="";renderTransactions();});
+["transactionFilterType","transactionFilterCategory","transactionDateFrom","transactionDateTo","transactionAmountMin","transactionAmountMax"].forEach(id=>$(id).addEventListener("input",renderTransactions));
+$("clearTransactionFilters").addEventListener("click",()=>{$("transactionSearch").value="";$("transactionFilterType").value="all";$("transactionFilterCategory").value="all";$("transactionDateFrom").value="";$("transactionDateTo").value="";$("transactionAmountMin").value="";$("transactionAmountMax").value="";renderTransactions();});
 $("reportYear").innerHTML=Array.from({length:6},(_,i)=>{const y=new Date().getFullYear()-i;return '<option value="'+y+'">'+y+'</option>';}).join("");
 $("reportYear").addEventListener("change",renderAnnualReport);
 $("exportJsonButton").addEventListener("click",exportJsonBackup);
