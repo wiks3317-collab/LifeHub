@@ -793,3 +793,11 @@ input[type=file]{color:var(--text)}
 .food-result a{display:inline-block;margin-top:8px;color:var(--accent);font-size:13px;font-weight:700}
 .food-candidate-chip{cursor:default}
 @media(max-width:760px){.food-nearby-filters{grid-template-columns:1fr}}
+
+/* Nearby picker: custom search center */
+.food-location-picker{display:grid;gap:7px;margin:14px 0;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.food-location-picker>label{font-size:12px;font-weight:750;color:var(--muted)}
+.food-location-input-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.food-location-input-row input{width:100%;min-width:0;box-sizing:border-box;background:var(--panel);color:var(--text)}
+.food-location-picker .field-hint{margin:0;font-size:11px}
+@media(max-width:560px){.food-location-input-row{grid-template-columns:1fr}.food-location-input-row button{width:100%}}
