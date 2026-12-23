@@ -700,7 +700,6 @@ async function saveBudget(event){
 }
 
 function beginEditTransaction(item) {
-  showFinanceView("add");
   editingTransactionId = item.id;
   $("transactionType").value = item.type === "income" ? "income" : "expense"; $("recurringInlineFields").hidden = true;
   $("transactionAmount").value = item.amount;
@@ -711,9 +710,21 @@ function beginEditTransaction(item) {
   $("saveTransactionButton").textContent = "儲存修改";
   $("cancelEditTransactionButton").hidden = false;
   setTransactionMessage("正在編輯既有記錄。");
-  $("transactionForm").scrollIntoView({ behavior: "smooth", block: "center" });
+  openTransactionEditModal("修改收支資料");
+}
+function openTransactionEditModal(title="修改收支資料"){
+  $("transactionEditHeading").textContent=title;
+  $("transactionEditModalBody").append($("transactionForm"));
+  $("transactionEditModal").hidden=false;
+  $("closeTransactionEditButton").focus();
+}
+function closeTransactionEditModal(){
+  const home=$("transactionFormHome");
+  if(home&&$("transactionForm").parentElement!==home)home.append($("transactionForm"));
+  $("transactionEditModal").hidden=true;
 }
 function resetTransactionForm() {
+  closeTransactionEditModal();
   editingTransactionId = null;
   editingRecurringId = null;
   $("transactionForm").reset();
@@ -871,7 +882,7 @@ function beginEditRecurring(item){
  $("saveTransactionButton").textContent="儲存固定支出修改";
  $("cancelEditTransactionButton").hidden=false;
  setTransactionMessage("正在編輯固定支出項目。");
- $("transactionForm").scrollIntoView({behavior:"smooth",block:"start"});
+ openTransactionEditModal("修改固定支出");
 }
 async function toggleRecurring(item){
  if(!(activeRole==="owner"||activeRole==="admin"||item.createdBy===activeUser?.uid))return;
@@ -957,9 +968,11 @@ $("leaveFamilyButton").addEventListener("click", leaveFamily);
 $("deleteFamilyButton").addEventListener("click", deleteFamily);
 document.querySelectorAll("[data-open-finance]").forEach(button=>button.addEventListener("click",()=>openFinanceModule(button.dataset.openFinance)));
 
-$("closeFinanceButton").addEventListener("click", () => $("financeModal").hidden = true);
+$("closeFinanceButton").addEventListener("click", () => { if(!$("transactionEditModal").hidden)resetTransactionForm(); $("financeModal").hidden = true; });
+$("closeTransactionEditButton").addEventListener("click",resetTransactionForm);
+$("transactionEditModal").addEventListener("click",event=>{if(event.target.matches("[data-close-transaction-edit]"))resetTransactionForm();});
 $("financeModal").addEventListener("click", event => { if(event.target.matches("[data-close-finance]")) $("financeModal").hidden=true; });
-document.addEventListener("keydown", event => { if(event.key==="Escape" && !$("financeModal").hidden) $("financeModal").hidden=true; else if(event.key==="Escape" && !$("accountModal").hidden){$("accountModal").hidden=true;$("accountMenuToggle").setAttribute("aria-expanded","false");} });
+document.addEventListener("keydown", event => { if(event.key==="Escape" && !$("transactionEditModal").hidden){resetTransactionForm();} else if(event.key==="Escape" && !$("financeModal").hidden) $("financeModal").hidden=true; else if(event.key==="Escape" && !$("accountModal").hidden){$("accountModal").hidden=true;$("accountMenuToggle").setAttribute("aria-expanded","false");} });
 $("accountMenuToggle").addEventListener("click", () => { $("accountModal").hidden=false; $("accountMenuToggle").setAttribute("aria-expanded","true"); $("closeAccountButton").focus(); });
 $("closeAccountButton").addEventListener("click",()=>{ $("accountModal").hidden=true; $("accountMenuToggle").setAttribute("aria-expanded","false"); });
 $("accountModal").addEventListener("click",event=>{if(event.target.matches("[data-close-account]")){$("accountModal").hidden=true;$("accountMenuToggle").setAttribute("aria-expanded","false");}});
