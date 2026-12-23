@@ -558,7 +558,7 @@ async function saveTransaction(event) {
       }
       resetTransactionForm();await loadRecurringItems(activeFamilyId);
     }catch(error){console.error(error);setTransactionMessage("固定支出儲存失敗："+(error.code||error.message||"未知錯誤"),true);}
-    finally{setBusy(button,false);}
+    finally{setBusy(button,false);if(!editingRecurringId)button.textContent="新增記錄";}
     return;
   }
   const payload = {
