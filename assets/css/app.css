@@ -934,15 +934,17 @@ input[type=file]{color:var(--text)}
  .weather-dashboard{grid-template-columns:1fr;gap:14px;padding:16px;margin-bottom:22px}
  .weather-current{min-height:170px}
  .weather-hourly{
-  display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;overflow-y:hidden;
-  padding:2px 0 6px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;
-  scrollbar-width:thin;
+  display:grid !important;grid-template-columns:none !important;
+  grid-auto-flow:column;grid-auto-columns:58px;
+  gap:6px;overflow-x:auto;overflow-y:hidden;
+  padding:2px 0 7px;scroll-snap-type:x proximity;
+  -webkit-overflow-scrolling:touch;scrollbar-width:thin;
  }
- .weather-hour{flex:0 0 62px;box-sizing:border-box;padding:6px 2px;gap:3px;scroll-snap-align:start}
+ .weather-hour{display:grid !important;min-width:0;width:58px;box-sizing:border-box;
+  padding:5px 2px;gap:3px;scroll-snap-align:start}
  .weather-hour small{font-size:8px}
 }
 @media(max-width:420px){
  .weather-dashboard{padding:14px;border-radius:17px}
  .weather-main-icon{font-size:54px}
- .weather-hour{flex-basis:58px;padding:5px 2px}
 }
