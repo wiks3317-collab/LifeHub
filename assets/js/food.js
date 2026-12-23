@@ -83,17 +83,37 @@ export function initFoodModule() {
     const button=$("foodSearchButton");button.disabled=true;
     try{
       if(!googleMapsApiKey||googleMapsApiKey.includes("YOUR_"))throw new Error("尚未設定 Google Maps API Key，請填入 config/maps-config.js。");
-      if(!navigator.geolocation)throw new Error("此瀏覽器不支援定位功能。");
-      message("正在取得目前位置…");
-      const pos=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:false,timeout:15000,maximumAge:300000}));
       await loadMaps();
       const {Place}=await google.maps.importLibrary("places");
-      const center={lat:pos.coords.latitude,lng:pos.coords.longitude};
+      const customLocation=$("foodCustomLocation").value.trim();
+      let center, locationLabel;
+      if(customLocation){
+        message("正在搜尋指定地點：「"+customLocation+"」…");
+        const locationResult=await Place.searchByText({textQuery:customLocation,fields:["displayName","formattedAddress","location","id"],maxResultCount:1});
+        const matched=locationResult.places?.[0];
+        if(!matched?.location)throw new Error("找不到這個地點，請輸入更完整的地址、行政區或地標名稱。");
+        center={lat:matched.location.lat(),lng:matched.location.lng()};
+        locationLabel=matched.formattedAddress||matched.displayName||customLocation;
+      }else{
+        if(!navigator.geolocation)throw new Error("此瀏覽器不支援定位功能，請改用上方自訂位置。");
+        message("正在取得目前位置…");
+        const pos=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:false,timeout:15000,maximumAge:300000}));
+        center={lat:pos.coords.latitude,lng:pos.coords.longitude};
+        locationLabel="目前裝置位置";
+      }
+      message("正在搜尋「"+locationLabel+"」附近餐廳…");
       const fields=["displayName","formattedAddress","location","googleMapsURI","primaryType","primaryTypeDisplayName","rating","id"];
-      const {places}=await Place.searchNearby({fields,locationRestriction:{center,radius:Number($("foodRadius").value)},includedPrimaryTypes:["restaurant"],maxResultCount:20,rankPreference:"DISTANCE"});
-      restaurants=(places||[]).map(p=>({...p,id:p.id||p.googleMapsURI||p.displayName})).filter(p=>p.displayName);
-      drawn=null;$("foodResult").textContent=restaurants.length?"搜尋到附近 "+restaurants.length+" 家餐廳，請選擇料理類型後抽選。":"附近沒有找到餐廳，請擴大搜尋範圍。";
-      message("附近餐廳搜尋完成。");render();
+      let response=await Place.searchNearby({fields,locationRestriction:{center,radius:Number($("foodRadius").value)},includedPrimaryTypes:["restaurant"],maxResultCount:20,rankPreference:"DISTANCE"});
+      let places=response.places||[];
+      if(!places.length){
+        message("餐廳分類結果較少，正在放寬條件重新搜尋…");
+        response=await Place.searchNearby({fields,locationRestriction:{center,radius:Number($("foodRadius").value)},maxResultCount:20,rankPreference:"DISTANCE"});
+        places=response.places||[];
+      }
+      restaurants=places.map(p=>({...p,id:p.id||p.googleMapsURI||p.displayName})).filter(p=>p.displayName);
+      drawn=null;
+      $("foodResult").textContent=restaurants.length?"搜尋到 "+restaurants.length+" 家餐廳（"+locationLabel+"），請選擇料理類型後抽選。":"在「"+locationLabel+"」附近 "+(Number($("foodRadius").value)/1000)+" 公里內沒有找到符合條件的地點，請擴大範圍或更換位置。";
+      message(restaurants.length?"附近餐廳搜尋完成。":"搜尋已完成，但 Google Places 沒有回傳結果。");render();
     }catch(error){console.error("LifeHub 附近餐廳搜尋失敗",error);message(error.message||"搜尋失敗，請稍後再試。",true);}
     finally{button.disabled=false;}
   }
@@ -123,6 +143,8 @@ export function initFoodModule() {
   function close(){$("foodModal").hidden=true;}
   function reset(){close();}
   $("foodSearchButton").addEventListener("click",search);
+  $("foodUseCurrentLocationButton").addEventListener("click",()=>{$("foodCustomLocation").value="";search();});
+  $("foodCustomLocation").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();search();}});
   $("foodSpinButton").addEventListener("click",spin);
   $("foodFilterCuisine").addEventListener("change",render);
   $("foodAvoidRecent").addEventListener("change",render);
