@@ -68,7 +68,9 @@
 
 <div class="finance-modal" id="financeModal" hidden><div class="finance-modal-backdrop" data-close-finance></div><section class="finance-panel" id="financePanel" role="dialog" aria-modal="true" aria-labelledby="financeHeading">
   <div class="finance-modal-header"><div class="finance-header-title-row"><h2 id="financeHeading">記帳</h2><p class="finance-family-inline">目前家庭：<strong id="financeFamilyName">—</strong></p></div><button id="closeFinanceButton" class="icon-btn" type="button" aria-label="關閉記帳">✕</button></div>
-  <nav class="finance-view-nav" aria-label="記帳功能"><button type="button" data-finance-view="add" class="active" aria-current="page">新增收支</button><button type="button" data-finance-view="details">收支明細</button><button type="button" data-finance-view="budget">預算設定</button></nav>
+  <div class="finance-view-switcher"><label for="financeViewSelect">功能頁面</label><select id="financeViewSelect" aria-label="切換記帳功能">
+    <option value="add">1. 新增收支</option><option value="details">2. 收支明細搜尋</option><option value="report">3. 年度收支報表</option><option value="backup">4. 資料備份與還原</option><option value="analysis">5. 收入／支出分類與比例</option><option value="recurring">6. 固定支出管理</option><option value="budget">7. 家庭月預算設定</option>
+  </select></div>
   <div class="finance-toolbar" id="financeToolbar"><label for="financeMonth">查看月份</label><input id="financeMonth" type="month"><button id="financeRefreshButton" class="secondary" type="button">重新整理</button></div>
   <section id="financeViewAdd" class="finance-view"><form id="transactionForm" class="transaction-form">
     <h3 id="transactionFormTitle">新增一筆收支</h3><div class="transaction-fields">
@@ -81,8 +83,9 @@
     <div id="recurringInlineFields" class="recurring-inline-fields" hidden><p class="field-hint">固定支出會建立週期項目；到期後可在收支明細頁產生帳目。</p><label>項目名稱<input id="recurringName" type="text" maxlength="60" placeholder="例如：房租、水電費" /></label><label>週期<select id="recurringCycle"><option value="monthly">每月</option><option value="quarterly">每季</option><option value="yearly">每年</option></select></label><label>下次到期日<input id="recurringNextDate" type="date" /></label></div>
     <div class="transaction-actions"><button id="saveTransactionButton" class="primary" type="submit">新增記錄</button><button id="cancelEditTransactionButton" class="secondary" type="button" hidden>取消編輯</button><span id="transactionMessage" role="status" aria-live="polite"></span></div>
   </form></section>
+
   <section id="financeViewDetails" class="finance-view" hidden>
-    <div class="transaction-list-heading"><h3>收支明細</h3><div class="transaction-export-tools"><span id="transactionCount" class="muted">0 筆</span><button id="exportXlsxButton" class="xlsx-export-button" type="button"><span class="xlsx-export-icon" aria-hidden="true">↓</span><span class="xlsx-export-label">匯出 Excel</span><span class="xlsx-export-format">.XLSX</span></button></div></div>
+    <div class="transaction-list-heading"><h3>收支明細搜尋</h3><div class="transaction-export-tools"><span id="transactionCount" class="muted">0 筆</span><button id="exportXlsxButton" class="xlsx-export-button" type="button"><span class="xlsx-export-icon" aria-hidden="true">↓</span><span class="xlsx-export-label">匯出 Excel</span><span class="xlsx-export-format">.XLSX</span></button></div></div>
     <div class="finance-tools-panel">
       <div class="finance-filter-grid">
         <label>關鍵字<input id="transactionSearch" type="search" placeholder="搜尋分類、備註或建立者"></label>
@@ -95,7 +98,11 @@
       </div>
       <div class="finance-tools-actions"><button id="clearTransactionFilters" class="secondary" type="button">清除條件</button><span id="filterResultCount" class="muted">顯示全部記錄</span></div>
     </div>
-    <section class="annual-report-section">
+
+    <div class="transaction-table-wrap"><table class="transaction-table"><thead><tr><th>日期</th><th>類型</th><th>分類</th><th>備註／建立者</th><th class="numeric">金額</th><th>操作</th></tr></thead><tbody id="transactionList"><tr><td colspan="6">請先選取家庭。</td></tr></tbody></table></div>
+
+  </section>
+  <section id="financeViewReport" class="finance-view" hidden>    <section class="annual-report-section">
       <div class="budget-heading"><div><h3>年度收支報表</h3><p class="field-hint">依目前家庭已載入的收支資料彙整，可切換年度。</p></div><label class="year-picker-label">年度<select id="reportYear"></select></label></div>
       <div id="annualReportSummary" class="annual-report-summary"></div>
       <div class="annual-report-visual">
@@ -106,24 +113,34 @@
       <div class="annual-report-ratio-wrap"><strong>年度收支比例</strong><div id="annualReportRatio" class="annual-report-ratio"></div><p id="annualReportRatioText" class="field-hint"></p></div>
       <div id="annualReportMonths" class="annual-report-months"></div>
     </section>
-    <section class="finance-backup-section">
+</section>
+  <section id="financeViewBackup" class="finance-view" hidden>    <section class="finance-backup-section">
       <div><h3>資料備份與還原</h3><p class="field-hint">備份目前家庭的收支、固定支出及各月份預算。匯入時會略過已存在的相同文件 ID。</p></div>
       <div class="finance-backup-actions"><button id="exportJsonButton" class="secondary" type="button">下載 JSON 備份</button><label class="secondary file-import-label">匯入 JSON 備份<input id="importJsonInput" type="file" accept=".json,application/json" hidden></label></div>
       <p id="backupMessage" class="field-hint" role="status" aria-live="polite"></p>
     </section>
-    <div class="transaction-table-wrap"><table class="transaction-table"><thead><tr><th>日期</th><th>類型</th><th>分類</th><th>備註／建立者</th><th class="numeric">金額</th><th>操作</th></tr></thead><tbody id="transactionList"><tr><td colspan="6">請先選取家庭。</td></tr></tbody></table></div>
-    <section class="recurring-inline-list"><div class="transaction-list-heading"><h3>固定支出項目</h3><span id="recurringCount" class="muted">0 項</span></div><div id="recurringList" class="recurring-list">尚無固定支出項目。</div></section>
+</section>
+  <section id="financeViewAnalysis" class="finance-view" hidden>
     <section class="category-analysis"><div><h3>收入分類</h3><p class="field-hint">依所選月份的收入金額統計。</p></div><div id="incomeCategoryList" class="category-summary-list">尚無收入資料。</div></section>
+
     <section class="expense-analysis"><div><h3>支出分類與比例</h3><p class="field-hint">依所選月份的支出金額統計。</p></div><div class="expense-chart-layout"><div id="expensePieChart" class="expense-pie-chart" role="img" aria-label="支出分類圓餅圖"></div><div id="expenseLegend" class="expense-legend">尚無支出資料。</div></div></section>
-    <section class="budget-overview-section"><div class="budget-heading"><div><h3>預算表支出比率</h3><p class="field-hint">比較本月實際支出與預算上限。</p></div><span id="budgetMonthLabel" class="tag">—</span></div><div id="budgetOverview" class="budget-overview"><p class="muted">選取家庭後載入預算。</p></div></section>
-  </section>
-  <section id="financeViewBudget" class="finance-view" hidden><section class="category-manager-section">
+
+<section class="category-manager-section">
 <div class="budget-heading"><div><h3>收支分類管理</h3><p class="field-hint">分類由家庭共用；停用分類不會改動既有收支紀錄。</p></div><span id="categoryManagerRole" class="tag">家庭管理</span></div>
 <div class="category-manager-form"><label>分類類型<select id="categoryManagerType"><option value="expense">支出分類</option><option value="income">收入分類</option></select></label><label>新增分類<input id="newCategoryName" type="text" maxlength="20" placeholder="輸入分類名稱"></label><button id="addCategoryButton" class="primary" type="button">新增分類</button></div>
-<div id="categoryManagerList" class="category-manager-list"></div><p id="categoryManagerMessage" class="field-hint" role="status" aria-live="polite"></p></section><section class="budget-section">
+<div id="categoryManagerList" class="category-manager-list"></div><p id="categoryManagerMessage" class="field-hint" role="status" aria-live="polite"></p></section>
+  </section>
+  <section id="financeViewRecurring" class="finance-view" hidden>
+    <section class="recurring-inline-list"><div class="transaction-list-heading"><h3>固定支出項目</h3><span id="recurringCount" class="muted">0 項</span></div><p class="field-hint">在「新增收支」選擇固定支出即可建立週期項目；到期後可在此產生帳目。</p><div id="recurringList" class="recurring-list">尚無固定支出項目。</div></section>
+  </section>
+  <section id="financeViewBudget" class="finance-view" hidden>
+<section class="budget-section">
     <div class="budget-heading"><div><h3>家庭月預算設定</h3><p class="field-hint">設定整體月預算與分類上限；僅統計已入帳的實際支出。</p></div><span id="budgetMonthSettingsLabel" class="tag">—</span></div>
     <form id="budgetForm" class="budget-form"><label class="budget-total-field">每月總預算（新臺幣）<input id="monthlyBudgetInput" type="number" min="0" max="1000000000" step="1" placeholder="例如 50000"></label><div class="budget-category-editor"><strong>分類預算上限</strong><div id="budgetCategoryInputs" class="budget-category-inputs"></div></div><div class="budget-form-actions"><button id="saveBudgetButton" class="primary" type="submit">儲存本月預算</button><span id="budgetMessage" role="status" aria-live="polite"></span></div></form>
   </section></section>
+<
+    <section class="budget-overview-section"><div class="budget-heading"><div><h3>本月預算使用狀況</h3><p class="field-hint">比較本月實際支出與預算上限。</p></div><span id="budgetMonthLabel" class="tag">—</span></div><div id="budgetOverview" class="budget-overview"><p class="muted">選取家庭後載入預算。</p></div></section>
+  </section>
 </section></div>
 
 <section class="section-heading"><div><p class="eyebrow">YOUR WORKSPACE</p><h2>生活管理模組</h2></div><span class="muted">第十二階段・財務報表升級</span></section>
