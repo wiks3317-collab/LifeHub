@@ -66,7 +66,8 @@ function renderHourly(hourly, currentTime) {
     const [condition, icon] = weatherDescription(item.code);
     return `<g class="weather-chart-point"><title>${formatHour(item.time)} · ${Math.round(item.temperature)}° · ${condition} · 降雨 ${rain}</title><circle class="weather-chart-dot" cx="${px}" cy="${py}" r="${mobile ? 5 : 4}"/><text class="weather-chart-temp" x="${px}" y="${py - (mobile ? 13 : 10)}" text-anchor="middle">${Math.round(item.temperature)}°</text><text class="weather-chart-icon" x="${px}" y="155" text-anchor="middle">${icon}</text><text class="weather-chart-time" x="${px}" y="178" text-anchor="middle">${hour}時</text><text class="weather-chart-rain" x="${px}" y="202" text-anchor="middle">${rain}</text></g>`;
   }).join("");
-  const updateLabel = $("weatherMessage")?.dataset.updatedAt || "";\n  host.innerHTML = `<div class="weather-chart-wrap"><svg class="weather-chart${mobile ? " weather-chart--mobile" : ""}" viewBox="0 0 ${width} ${height}" role="img" aria-label="未來 ${visibleHours} 小時氣溫折線圖，點位另顯示天氣狀況與降雨機率">${grid}<path class="weather-chart-line" d="${path}"/>${marks}</svg></div><div class="weather-chart-legend"><span><i></i> 氣溫</span><span class="weather-chart-updated">${updateLabel ? `更新時間：${updateLabel}` : ""}</span></div>`;
+  const updateLabel = $("weatherMessage")?.dataset.updatedAt || "";
+  host.innerHTML = `<div class="weather-chart-wrap"><svg class="weather-chart${mobile ? " weather-chart--mobile" : ""}" viewBox="0 0 ${width} ${height}" role="img" aria-label="未來 ${visibleHours} 小時氣溫折線圖，點位另顯示天氣狀況與降雨機率">${grid}<path class="weather-chart-line" d="${path}"/>${marks}</svg></div><div class="weather-chart-legend"><span><i></i> 氣溫</span><span class="weather-chart-updated">${updateLabel ? `更新時間：${updateLabel}` : ""}</span></div>`;
 }
 
 async function loadWeather(position, label) {
@@ -95,8 +96,8 @@ async function loadWeather(position, label) {
     $("weatherHumidity").textContent = Math.round(current.relative_humidity_2m) + "%";
     $("weatherWind").textContent = Math.round(current.wind_speed_10m) + " km/h";
     $("weatherRain").textContent = Math.round(current.precipitation) + " mm";
+    if (message) { message.dataset.updatedAt = formatHour(current.time); message.textContent = ""; }
     renderHourly(data.hourly, current.time);
-    if (message) { message.dataset.updatedAt = formatHour(current.time); message.textContent = ""; }\n    renderHourly(data.hourly, current.time);
   } catch (error) {
     if (message) message.textContent = "目前無法取得天氣資料，請稍後重新整理。";
     $("weatherHourly").innerHTML = '<p class="weather-empty">天氣預報暫時無法載入。</p>';
