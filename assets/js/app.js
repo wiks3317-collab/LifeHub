@@ -396,7 +396,20 @@ async function loadTransactions(familyId) {
 
 function renderTransactions() {
   const month = $("financeMonth").value || localMonthValue();
-  const rows = transactions.filter(item => (item.date || "").startsWith(month));
+  const searchText=($("transactionSearch")?.value||"").trim().toLocaleLowerCase();
+  const filterType=$("transactionFilterType")?.value||"all";
+  const dateFrom=$("transactionDateFrom")?.value||"";
+  const dateTo=$("transactionDateTo")?.value||"";
+  const rows = transactions.filter(item => {
+    const date=(item.date||"").slice(0,10);
+    if(!date.startsWith(month))return false;
+    if(filterType!=="all"&&item.type!==filterType)return false;
+    if(dateFrom&&date<dateFrom)return false;
+    if(dateTo&&date>dateTo)return false;
+    if(searchText&&!((item.category||"").toLocaleLowerCase().includes(searchText)||(item.note||"").toLocaleLowerCase().includes(searchText)||(item.createdByName||"").toLocaleLowerCase().includes(searchText)))return false;
+    return true;
+  });
+  $("filterResultCount").textContent="符合條件 "+rows.length+" 筆／本月 "+transactions.filter(item=>(item.date||"").startsWith(month)).length+" 筆";
   const income = rows.filter(item => item.type === "income").reduce((sum, item) => sum + item.amount, 0);
   const expenseRows = rows.filter(item => item.type !== "income");
   const expense = expenseRows.reduce((sum, item) => sum + item.amount, 0);
@@ -424,7 +437,88 @@ function renderTransactions() {
   const chart=$("expensePieChart"),legend=$("expenseLegend");
   if(!entries.length){chart.style.background="var(--line)";chart.style.backgroundImage="none";legend.textContent="尚無支出資料。";chart.setAttribute("aria-label","尚無支出資料");}
   else {let cursor=0;const colors=["#4776c7","#e28b45","#4d9b78","#9874c7","#d45e70","#65a9b5","#b39a45","#718096","#c17d9b","#829b58"];const slices=entries.map(([name,value],i)=>{const from=cursor;cursor+=value/total*100;return colors[i%colors.length]+" "+from+"% "+cursor+"%";});chart.style.background="conic-gradient("+slices.join(",")+")";chart.setAttribute("aria-label",entries.map(([n,v])=>n+" "+Math.round(v/total*100)+"%").join("、"));legend.replaceChildren();entries.forEach(([name,value],i)=>{const line=document.createElement("div");line.className="expense-legend-item";const swatch=document.createElement("span");swatch.className="expense-swatch";swatch.style.background=colors[i%colors.length];const label=document.createElement("span");label.textContent=name;const amount=document.createElement("strong");amount.textContent=formatTwd(value)+"（"+Math.round(value/total*100)+"%）";line.append(swatch,label,amount);legend.append(line);});}
-  renderBudget(month, expenseRows);
+  renderBudget(month, expenseRows);\n  renderAnnualReport();
+}
+
+
+function renderAnnualReport(){
+ const year=Number($("reportYear").value)||new Date().getFullYear();
+ const rows=transactions.filter(item=>(item.date||"").startsWith(String(year)+"-"));
+ const income=rows.filter(x=>x.type==="income").reduce((n,x)=>n+x.amount,0);
+ const expense=rows.filter(x=>x.type!=="income").reduce((n,x)=>n+x.amount,0);
+ const summary=$("annualReportSummary");summary.replaceChildren();
+ [[ "年度收入",income ],[ "年度支出",expense ],[ "年度結餘",income-expense ]].forEach(([label,value])=>{
+  const card=document.createElement("div");card.className="annual-report-card";
+  const name=document.createElement("span");name.textContent=label;
+  const amount=document.createElement("strong");amount.textContent=formatTwd(value);
+  card.append(name,amount);summary.append(card);
+ });
+ const monthly=$("annualReportMonths");monthly.replaceChildren();
+ for(let m=1;m<=12;m++){
+  const month=String(m).padStart(2,"0"),data=rows.filter(x=>(x.date||"").startsWith(year+"-"+month));
+  const inc=data.filter(x=>x.type==="income").reduce((n,x)=>n+x.amount,0);
+  const exp=data.filter(x=>x.type!=="income").reduce((n,x)=>n+x.amount,0);
+  const line=document.createElement("div");line.className="annual-month-row";
+  const label=document.createElement("strong");label.textContent=m+" 月";
+  const values=document.createElement("span");values.textContent="收入 "+formatTwd(inc)+"　支出 "+formatTwd(exp)+"　結餘 "+formatTwd(inc-exp);
+  line.append(label,values);monthly.append(line);
+ }
+}
+async function exportJsonBackup(){
+ if(!activeFamilyId||!activeUser)return;
+ const button=$("exportJsonButton");setBusy(button,true,"整理備份中…");
+ try{
+  const [recSnap,budgetSnap]=await Promise.all([
+   getDocs(collection(db,"families",activeFamilyId,"recurringItems")),
+   getDocs(collection(db,"families",activeFamilyId,"budgets"))
+  ]);
+  const payload={format:"LifeHub-Family-Backup",version:1,exportedAt:new Date().toISOString(),familyName:$("activeFamilyName").textContent,
+   transactions:transactions.map(({id,...data})=>({id,...data})),
+   recurringItems:recSnap.docs.map(d=>({id:d.id,...d.data()})),
+   budgets:budgetSnap.docs.map(d=>({id:d.id,...d.data()}))};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="LifeHub_"+activeFamilyId+"_backup_"+localDateValue()+".json";a.click();URL.revokeObjectURL(url);
+  $("backupMessage").textContent="備份檔已產生，請妥善保存；檔案包含家庭財務資料。";
+ }catch(error){console.error(error);$("backupMessage").textContent="備份失敗："+(error.code||error.message||"未知錯誤");}
+ finally{setBusy(button,false);}
+}
+async function importJsonBackup(file){
+ if(!file||!activeFamilyId||!activeUser)return;
+ const messageEl=$("backupMessage");messageEl.textContent="正在檢查備份檔…";
+ try{
+  if(file.size>15*1024*1024)throw new Error("備份檔不可超過 15 MB。");
+  const data=JSON.parse(await file.text());
+  if(data.format!=="LifeHub-Family-Backup"||data.version!==1)throw new Error("檔案格式或版本不支援。");
+  for(const key of ["transactions","recurringItems","budgets"])if(!Array.isArray(data[key]))throw new Error("備份檔缺少必要資料："+key);
+  if(data.transactions.length+data.recurringItems.length+data.budgets.length>5000)throw new Error("單次最多匯入 5,000 筆資料，請分批處理。");
+  const familyId=activeFamilyId,displayName=($("profileName").value.trim()||activeUser.displayName||activeUser.email||"家庭成員").slice(0,40);
+  let added=0,skipped=0,batch=writeBatch(db),pending=0;
+  const commitIfNeeded=async()=>{if(pending){await batch.commit();batch=writeBatch(db);pending=0;}};
+  const addDocIfMissing=async(path,id,body)=>{
+   if(typeof id!=="string"||!/^[-A-Za-z0-9_]{1,120}$/.test(id))throw new Error("備份內含無效文件 ID。");
+   const ref=doc(db,"families",familyId,path,id),existing=await getDoc(ref);
+   if(existing.exists()){skipped++;return;}
+   batch.set(ref,body);pending++;added++;
+   if(pending>=400)await commitIfNeeded();
+  };
+  for(const item of data.transactions){
+   if(!item||!["income","expense"].includes(item.type)||!Number.isSafeInteger(item.amount)||item.amount<1||item.amount>1000000000||typeof item.date!=="string"||typeof item.category!=="string")throw new Error("收支資料格式不正確，已停止匯入。");
+   await addDocIfMissing("transactions",item.id,{type:item.type,amount:item.amount,category:item.category,date:item.date,note:typeof item.note==="string"?item.note.slice(0,200):"",createdBy:activeUser.uid,createdByName:displayName,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+  }
+  for(const item of data.recurringItems){
+   if(!item||item.kind!=="fixed"||item.type!=="expense"||!Number.isSafeInteger(item.amount)||item.amount<1||item.amount>1000000000||!["monthly","quarterly","yearly"].includes(item.cycle)||typeof item.nextDueDate!=="string"||typeof item.name!=="string")throw new Error("固定支出資料格式不正確，已停止匯入。");
+   await addDocIfMissing("recurringItems",item.id,{kind:"fixed",type:"expense",name:item.name.slice(0,60),amount:item.amount,category:String(item.category||"其他支出").slice(0,30),cycle:item.cycle,nextDueDate:item.nextDueDate.slice(0,10),note:typeof item.note==="string"?item.note.slice(0,200):"",active:item.active!==false,createdBy:activeUser.uid,createdByName:displayName,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+  }
+  for(const item of data.budgets){
+   if(!item||typeof item.month!=="string"||!/^\d{4}-\d{2}$/.test(item.month)||!Number.isSafeInteger(item.totalLimit)||item.totalLimit<0||item.totalLimit>1000000000)throw new Error("預算資料格式不正確，已停止匯入。");
+   const limits={};if(item.categoryLimits&&typeof item.categoryLimits==="object")Object.entries(item.categoryLimits).forEach(([k,v])=>{if(budgetCategories.includes(k)&&Number.isSafeInteger(v)&&v>=0&&v<=1000000000)limits[k]=v;});
+   await addDocIfMissing("budgets",item.id||item.month,{month:item.month,totalLimit:item.totalLimit,categoryLimits:limits,updatedBy:activeUser.uid,updatedAt:serverTimestamp()});
+  }
+  await commitIfNeeded();
+  await Promise.all([loadTransactions(familyId),loadRecurringItems(familyId),loadBudget(familyId)]);
+  messageEl.textContent="匯入完成：新增 "+added+" 筆，略過 "+skipped+" 筆（文件 ID 已存在）。";
+ }catch(error){console.error("匯入備份失敗",error);messageEl.textContent="匯入未完成："+(error.message||error.code||"未知錯誤")+"。已提交的前段批次不會自動回復，請先重新備份再確認。";}
+ finally{$("importJsonInput").value="";}
 }
 
 function budgetDocRef(familyId,month){return doc(db,"families",familyId,"budgets",month);}
@@ -770,6 +864,13 @@ $("financeMonth").addEventListener("change", () => { renderTransactions(); loadB
 $("financeRefreshButton").addEventListener("click", () => { loadTransactions(activeFamilyId); loadRecurringItems(activeFamilyId); loadBudget(activeFamilyId); });
 $("budgetForm").addEventListener("submit",saveBudget);
 renderBudgetCategoryInputs();
+$("transactionSearch").addEventListener("input",renderTransactions);
+["transactionFilterType","transactionDateFrom","transactionDateTo"].forEach(id=>$(id).addEventListener("change",renderTransactions));
+$("clearTransactionFilters").addEventListener("click",()=>{$("transactionSearch").value="";$("transactionFilterType").value="all";$("transactionDateFrom").value="";$("transactionDateTo").value="";renderTransactions();});
+$("reportYear").innerHTML=Array.from({length:6},(_,i)=>{const y=new Date().getFullYear()-i;return '<option value="'+y+'">'+y+'</option>';}).join("");
+$("reportYear").addEventListener("change",renderAnnualReport);
+$("exportJsonButton").addEventListener("click",exportJsonBackup);
+$("importJsonInput").addEventListener("change",event=>importJsonBackup(event.target.files?.[0]));
 $("exportXlsxButton").addEventListener("click", () => { if(!window.XLSX){setTransactionMessage("Excel 匯出元件載入失敗，請重新整理後再試。",true);return;} const month=$("financeMonth").value||localMonthValue();const rows=transactions.filter(x=>(x.date||"").startsWith(month)).map(x=>({"日期":x.date,"收支類型":x.type==="income"?"收入":"支出","分類":x.category||"未分類","金額":x.amount,"備註":x.note||"","建立者":x.createdByName||""}));const sheet=XLSX.utils.json_to_sheet(rows);const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,sheet,"收支明細");XLSX.writeFile(book,"LifeHub_家庭收支_"+month+".xlsx"); });
 $("recurringNextDate").value = localDateValue();
 $("recurringInlineFields").hidden = true;
