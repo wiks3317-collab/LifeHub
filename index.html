@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f5f7fb">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏡%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/css/app.css?v=20261223-weather-layout-r17">
+<link rel="stylesheet" href="assets/css/app.css?v=20261223-weather-compact-r18">
 <title>LifeHub｜生活管理中心</title>
 </head>
 <body>
@@ -14,11 +14,11 @@
 <main class="container">
 <section class="weather-dashboard" aria-labelledby="weatherHeading">
   <div class="weather-current">
-    <div class="weather-topline"><div><p class="eyebrow">LOCAL WEATHER</p><h1 id="weatherHeading">即時天氣</h1><p id="weatherLocation" class="weather-location">正在取得裝置位置…</p></div><button id="weatherRefreshButton" class="weather-refresh" type="button" aria-label="重新整理天氣" title="重新整理天氣">↻</button></div>
-    <div class="weather-now"><div id="weatherIcon" class="weather-main-icon" aria-hidden="true">🌤️</div><div class="weather-condition"><strong id="weatherTemperature" class="weather-temperature">--°</strong><p id="weatherDescription" class="weather-description">載入中</p></div><div class="weather-details"><div><span>體感溫度</span><strong id="weatherFeelsLike">--°</strong></div><div><span>相對濕度</span><strong id="weatherHumidity">--%</strong></div><div><span>風速</span><strong id="weatherWind">-- km/h</strong></div><div><span>目前降水</span><strong id="weatherRain">-- mm</strong></div></div></div>
+    <div class="weather-topline"><div class="weather-title-group"><p class="eyebrow">LOCAL WEATHER</p><div class="weather-title-row"><h1 id="weatherHeading">即時天氣</h1><p id="weatherLocation" class="weather-location">正在取得裝置位置…</p></div></div><button id="weatherRefreshButton" class="weather-refresh" type="button" aria-label="重新整理天氣" title="重新整理天氣">↻</button></div>
+    <div class="weather-now"><div id="weatherIcon" class="weather-main-icon" aria-hidden="true">🌤️</div><div class="weather-condition"><strong id="weatherTemperature" class="weather-temperature">--°</strong><p id="weatherDescription" class="weather-description">載入中</p></div><div class="weather-details"><div class="weather-feels-tile"><strong id="weatherFeelsLike">--°</strong></div><div><span>相對濕度</span><strong id="weatherHumidity">--%</strong></div><div><span>風速</span><strong id="weatherWind">-- km/h</strong></div><div><span>目前降水</span><strong id="weatherRain">-- mm</strong></div></div></div>
     <p id="weatherMessage" class="weather-message" role="status" aria-live="polite">正在載入天氣資訊…</p>
   </div>
-  <div class="weather-forecast"><div class="weather-forecast-heading"><h2>未來天氣</h2></div><div id="weatherHourly" class="weather-hourly"><p class="weather-empty">正在載入預報…</p></div></div>
+  <div class="weather-forecast"><div class="weather-forecast-heading"><h2>未來天氣</h2><div class="weather-chart-meta"><span class="weather-chart-temp-label"><i></i>氣溫</span><span id="weatherUpdated" class="weather-chart-updated"></span></div></div><div id="weatherHourly" class="weather-hourly"><p class="weather-empty">正在載入預報…</p></div></div>
 </section>
 <div class="account-modal" id="accountModal" hidden><div class="account-modal-backdrop" data-close-account></div><div class="account-menu" id="accountMenu" role="dialog" aria-modal="true" aria-label="個人資料與家庭共享空間"><div class="account-modal-header"><h2>個人資料／家庭共享空間</h2><button id="closeAccountButton" class="icon-btn" type="button" aria-label="關閉">✕</button></div>
 <section class="profile-panel" id="profileSection" hidden>
@@ -182,5 +182,5 @@
 
 </main>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script type="module" src="assets/js/app.js?v=20261223-weather-mobile-grid-r22"></script>
+<script type="module" src="assets/js/app.js?v=20261223-weather-compact-r18"></script>
 </body></html>
