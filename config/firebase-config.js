@@ -8,3 +8,6 @@ export const firebaseConfig = {
   appId: "1:377378675707:web:e70e81c9f4daff172f895e",
   measurementId: "G-G3LZN5ERSJ"
 };
+
+// App Check（Fraud Defense / reCAPTCHA Enterprise）網站金鑰；留空時不啟用。
+export const appCheckSiteKey = "6LdEQk4uAAAAAOTV5xFhaswZPWa1fL2_3N7VbpCR";

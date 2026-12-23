@@ -4,7 +4,8 @@ import {
   getFirestore, doc, getDoc, setDoc, serverTimestamp, collection,
   getDocs, writeBatch, query, where, deleteDoc, updateDoc, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "../../config/firebase-config.js";
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check.js";
+import { firebaseConfig, appCheckSiteKey } from "../../config/firebase-config.js";
 
 const $ = id => document.getElementById(id);
 const requiredKeys = ["apiKey", "authDomain", "projectId", "appId"];
@@ -653,7 +654,9 @@ async function generateRecurringTransactions(item){
 
 if (configReady) {
   try {
-    const app = initializeApp(firebaseConfig); auth = getAuth(app); db = getFirestore(app);
+    const app = initializeApp(firebaseConfig);
+    if (appCheckSiteKey) initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(appCheckSiteKey), isTokenAutoRefreshEnabled: true });
+    auth = getAuth(app); db = getFirestore(app);
     $("authStatus").textContent = "連線初始化中";
     $("accountHint").textContent = "Firebase 設定已載入，正在確認登入狀態。";
     onAuthStateChanged(auth, async user => {
