@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f5f7fb">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏡%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/css/app.css?v=20261223-nearby-picker-r2">
+<link rel="stylesheet" href="assets/css/app.css?v=20261223-nearby-picker-r3">
 <title>LifeHub｜生活管理中心</title>
 </head>
 <body>
@@ -157,6 +157,11 @@
   <section class="food-panel" role="dialog" aria-modal="true" aria-labelledby="foodHeading">
     <header class="food-header"><div><p class="eyebrow">NEARBY RESTAURANT PICKER</p><h2 id="foodHeading">今天吃什麼？</h2><p class="field-hint">使用目前位置搜尋附近餐廳；抽選紀錄只保存在這台裝置。</p></div><button id="foodCloseButton" class="icon-btn" type="button" aria-label="關閉">✕</button></header>
     <p id="foodMessage" class="food-message" role="status" aria-live="polite">準備搜尋附近餐廳。</p>
+    <div class="food-location-picker">
+      <label for="foodCustomLocation">自訂搜尋位置</label>
+      <div class="food-location-input-row"><input id="foodCustomLocation" type="text" maxlength="160" placeholder="例如：台南市東區、台北車站、某個地址"><button id="foodUseCurrentLocationButton" class="secondary" type="button">使用目前位置</button></div>
+      <p class="field-hint">留白時可按「使用目前位置」；輸入地址、行政區或地標則以該地點為中心搜尋。</p>
+    </div>
     <div class="food-filter-bar food-nearby-filters">
       <label>搜尋範圍<select id="foodRadius"><option value="1000">1 公里</option><option value="3000" selected>3 公里</option><option value="5000">5 公里</option><option value="10000">10 公里</option></select></label>
       <label>料理類型<select id="foodFilterCuisine"><option value="all">不限料理</option><option value="taiwanese">台式／中式</option><option value="japanese">日式</option><option value="korean">韓式</option><option value="hotpot">火鍋</option><option value="bbq">燒烤</option><option value="western">美式／義式</option><option value="cafe">咖啡／甜點</option><option value="fast">速食</option></select></label>
@@ -173,5 +178,5 @@
 <footer><span>LifeHub · 家庭財務進階版</span><span>獨立平台，不與 Tools 專案共用資料</span></footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script type="module" src="assets/js/app.js?v=20261223-nearby-picker-r2"></script>
+<script type="module" src="assets/js/app.js?v=20261223-nearby-picker-r3"></script>
 </body></html>
