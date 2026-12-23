@@ -179,10 +179,10 @@
       <div class="food-section-heading"><div><h3>幫今天這餐做決定</h3><p class="field-hint">先設定條件，再讓轉盤從符合條件的餐廳中抽選。</p></div></div>
       <div class="food-filter-bar">
         <label>料理類型<select id="foodFilterCuisine"><option>不限</option><option>台式</option><option>日式</option><option>韓式</option><option>中式</option><option>美式</option><option>義式</option><option>火鍋</option><option>燒烤</option><option>小吃</option><option>咖啡甜點</option><option>速食</option><option>其他</option></select></label>
-        <label>每人最高預算<select id="foodFilterBudget"><option value="">不限</option><option value="150">150 元</option><option value="250">250 元</option><option value="400">400 元</option><option value="600">600 元</option><option value="1000">1,000 元</option></select></label>
+        <label>地區／商圈<input id="foodFilterArea" type="search" placeholder="輸入地區關鍵字"></label><label>每人最高預算<select id="foodFilterBudget"><option value="">不限</option><option value="150">150 元</option><option value="250">250 元</option><option value="400">400 元</option><option value="600">600 元</option><option value="1000">1,000 元</option></select></label>
         <label class="food-check-label"><input id="foodAvoidRecent" type="checkbox" checked> 避開最近 30 天吃過的店</label>
       </div>
-      <div class="food-wheel-area"><div class="food-wheel-pointer">▼</div><div id="foodWheel" class="food-wheel" role="img" aria-label="餐廳抽選轉盤"></div><span id="foodCandidateCount" class="muted">符合條件 0 間</span></div><div id="foodCandidateList" class="food-candidate-list" aria-label="符合條件的餐廳"></div>
+      <p class="field-hint">下方候選餐廳可點擊排除；排除只影響這次篩選，不會刪除家庭餐廳清單。</p><div class="food-wheel-area"><div class="food-wheel-pointer">▼</div><div id="foodWheel" class="food-wheel" role="img" aria-label="餐廳抽選轉盤"></div><span id="foodCandidateCount" class="muted">符合條件 0 間</span></div><div id="foodCandidateList" class="food-candidate-list" aria-label="符合條件的餐廳"></div>
       <div id="foodResult" class="food-result" aria-live="polite">抽選結果會顯示在這裡。</div>
       <div class="food-decision-actions"><button id="foodSpinButton" class="primary" type="button">🎯 幫我決定</button><button id="foodRecordButton" class="secondary" type="button" hidden>記錄已吃過</button><button id="foodVoteCreateButton" class="secondary" type="button" disabled>建立家庭投票</button></div>
     </section>
