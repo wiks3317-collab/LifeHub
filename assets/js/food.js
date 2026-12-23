@@ -39,9 +39,9 @@ export function initFoodModule({ db, getUser, getFamilyId, getRole, getDisplayNa
     if(tab==="vote")renderVote();
   }
   function reset() {
-    places=[];history=[];sessions=[];votes=[];activeSession=null;editingId=null;drawnPlace=null;
+    places=[];history=[];sessions=[];votes=[];activeSession=null;editingId=null;drawnPlace=null;loadedFamilyId=null;rotation=0;busy=false;
     if($("foodModal"))$("foodModal").hidden=true;
-    $("foodPlacesList").replaceChildren();$("foodHistoryCount").textContent="最近 30 天已記錄 0 次";
+    $("foodPlacesList").replaceChildren();$("foodCandidateList").replaceChildren();$("foodRecordButton").hidden=true;$("foodVoteCreateButton").disabled=true;$("foodHistoryCount").textContent="最近 30 天已記錄 0 次";
     $("foodVoteContent").textContent="請先選擇家庭。";$("foodResult").textContent="抽選結果會顯示在這裡。";
   }
   async function load(familyId=getFamilyId()) {
@@ -186,7 +186,7 @@ export function initFoodModule({ db, getUser, getFamilyId, getRole, getDisplayNa
     if(activeSession){showTab("vote");return;}
     try{
       const user=getUser(),ref=doc(collection(db,"families",getFamilyId(),"foodSessions"));
-      await setDoc(ref,{title:"今天吃什麼",candidateIds:options.map(x=>x.id),status:"voting",createdBy:user.uid,createdByName:(getDisplayName()||user.displayName||"家庭成員").slice(0,40),winnerPlaceId:null,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),completedAt:null});
+      await setDoc(ref,{title:"今天吃什麼",candidateIds:options.slice(0,50).map(x=>x.id),status:"voting",createdBy:user.uid,createdByName:(getDisplayName()||user.displayName||"家庭成員").slice(0,40),winnerPlaceId:null,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),completedAt:null});
       await load();showTab("vote");setMessage("已建立家庭投票，邀請成員選擇想吃的餐廳。");
     }catch(error){setMessage("建立投票失敗："+(error.code||error.message||"未知錯誤"),true);}
   }
