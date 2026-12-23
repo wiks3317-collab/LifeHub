@@ -96,7 +96,7 @@
       <label>分類<select id="transactionCategory" required>
         <option>餐飲</option><option>交通</option><option>居住</option><option>家庭用品</option><option>醫療</option><option>教育</option><option>娛樂</option><option>訂閱</option><option>薪資</option><option>獎金</option><option>投資收益</option><option>其他收入</option><option>其他支出</option>
       </select></label>
-      <label>日期<input id="transactionDate" type="date" required></label>
+      <label>日期<input id="transactionDate" type="datetime-local" step="1" required></label>
       <label class="transaction-note">備註（選填）<input id="transactionNote" type="text" maxlength="200" placeholder="例如：全家晚餐"></label>
     </div>
   <div id="recurringInlineFields" class="recurring-inline-fields" hidden>
@@ -123,5 +123,5 @@
 <footer><span>LifeHub · 第八階段建置中</span><span>獨立平台，不與 Tools 專案共用資料</span></footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script type="module" src="assets/js/app.js?v=20261223-appcheck"></script>
+<script type="module" src="assets/js/app.js?v=20261223-mobile4"></script>
 </body></html>
