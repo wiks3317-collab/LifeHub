@@ -308,6 +308,7 @@ service cloud.firestore {
           && (resource.data.createdBy == request.auth.uid || isFamilyAdmin(familyId))
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','winnerPlaceId','completedAt','updatedAt'])
           && request.resource.data.status in ['completed','cancelled']
+          && resource.data.status == 'voting'
           && (request.resource.data.winnerPlaceId == null || request.resource.data.winnerPlaceId in resource.data.candidateIds)
           && request.resource.data.completedAt is timestamp
           && request.resource.data.updatedAt is timestamp;
