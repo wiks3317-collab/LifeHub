@@ -92,7 +92,7 @@ async function loadWeather(position, label) {
     $("weatherIcon").textContent = icon;
     $("weatherTemperature").textContent = Math.round(current.temperature_2m) + "°";
     $("weatherDescription").textContent = description;
-    $("weatherFeelsLike").textContent = "體感 " + Math.round(current.apparent_temperature) + "°";
+    $("weatherFeelsLike").textContent = Math.round(current.apparent_temperature) + "°";
     $("weatherHumidity").textContent = Math.round(current.relative_humidity_2m) + "%";
     $("weatherWind").textContent = Math.round(current.wind_speed_10m) + " km/h";
     $("weatherRain").textContent = Math.round(current.precipitation) + " mm";
