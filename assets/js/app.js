@@ -6,7 +6,8 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check.js";
 import { firebaseConfig, appCheckSiteKey } from "../../config/firebase-config.js";
-import { initFoodModule } from "./food.js?v=20261223-home-cleanup-r11";
+import { initFoodModule } from "./food.js?v=20261223-weather-r13";
+import { initWeatherModule } from "./weather.js?v=20261223-weather-r13";
 
 
 const $ = id => document.getElementById(id);
@@ -17,6 +18,7 @@ const configReady = !!firebaseConfig && requiredKeys.every(key =>
 );
 let auth = null, db = null, activeUser = null, activeFamilyId = null, activeRole = null, families = [], transactions = [], recurringItems = [], currentBudget = null, editingTransactionId = null, editingRecurringId = null;
 const foodModule = initFoodModule();
+initWeatherModule();
 const defaultCategories={income:["薪資","獎金","投資收益","其他收入"],expense:["餐飲","交通","居住","家庭用品","醫療","教育","娛樂","其他支出"]};
 let categorySettings={incomeCategories:[...defaultCategories.income],expenseCategories:[...defaultCategories.expense],disabledIncomeCategories:[],disabledExpenseCategories:[]};
 let budgetCategories=[...defaultCategories.expense];
