@@ -12,7 +12,15 @@
 <body>
 <header class="topbar"><a class="brand" href="./"><span class="brand-icon">🏡</span><span>LifeHub<small>Personal & Family Space</small></span></a><div class="top-actions"><button id="accountMenuToggle" class="secondary account-menu-toggle" type="button" aria-expanded="false" aria-controls="accountMenu" hidden>個人／家庭空間 ▾</button><button id="themeToggle" class="icon-btn" type="button" aria-label="切換主題">☾</button><button id="loginButton" class="primary" type="button">Google 登入</button></div></header>
 <main class="container">
-<section class="welcome"><div><p class="eyebrow">YOUR LIFE, IN ONE PLACE</p><h1>把生活大小事，整理在一起。</h1><p class="lead">個人管理、家庭共享，讓日常安排更清楚。</p></div><div class="welcome-art" aria-hidden="true">✦</div></section>
+<section class="weather-dashboard" aria-labelledby="weatherHeading">
+  <div class="weather-current">
+    <div class="weather-topline"><div><p class="eyebrow">LOCAL WEATHER</p><h1 id="weatherHeading">即時天氣</h1><p id="weatherLocation" class="weather-location">正在取得裝置位置…</p></div><button id="weatherRefreshButton" class="weather-refresh" type="button" aria-label="重新整理天氣" title="重新整理天氣">↻</button></div>
+    <div class="weather-now"><div id="weatherIcon" class="weather-main-icon" aria-hidden="true">🌤️</div><div><strong id="weatherTemperature" class="weather-temperature">--°</strong><p id="weatherDescription" class="weather-description">載入中</p><span id="weatherFeelsLike" class="weather-feels">體感 --°</span></div></div>
+    <div class="weather-details"><div><span>相對濕度</span><strong id="weatherHumidity">--%</strong></div><div><span>風速</span><strong id="weatherWind">-- km/h</strong></div><div><span>目前降水</span><strong id="weatherRain">-- mm</strong></div></div>
+    <p id="weatherMessage" class="weather-message" role="status" aria-live="polite">正在載入天氣資訊…</p>
+  </div>
+  <div class="weather-forecast"><div class="weather-forecast-heading"><h2>未來 12 小時</h2><span>逐時預報</span></div><div id="weatherHourly" class="weather-hourly"><p class="weather-empty">正在載入預報…</p></div></div>
+</section>
 <div class="account-modal" id="accountModal" hidden><div class="account-modal-backdrop" data-close-account></div><div class="account-menu" id="accountMenu" role="dialog" aria-modal="true" aria-label="個人資料與家庭共享空間"><div class="account-modal-header"><h2>個人資料／家庭共享空間</h2><button id="closeAccountButton" class="icon-btn" type="button" aria-label="關閉">✕</button></div>
 <section class="profile-panel" id="profileSection" hidden>
   <div class="profile-heading"><div><p class="eyebrow">MY ACCOUNT</p><h2>個人資料</h2></div><span class="tag active">私人空間</span></div>
@@ -175,5 +183,5 @@
 
 </main>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script type="module" src="assets/js/app.js?v=20261223-home-cleanup-r11"></script>
+<script type="module" src="assets/js/app.js?v=20261223-weather-r13"></script>
 </body></html>
