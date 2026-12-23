@@ -67,7 +67,7 @@
 </div></div>
 
 <div class="finance-modal" id="financeModal" hidden><div class="finance-modal-backdrop" data-close-finance></div><section class="finance-panel" id="financePanel" role="dialog" aria-modal="true" aria-labelledby="financeHeading">
-  <div class="finance-modal-header"><div><p class="eyebrow">LIFEHUB · FAMILY FINANCE</p><h2 id="financeHeading">記帳</h2><p class="field-hint">目前家庭：<strong id="financeFamilyName">—</strong></p></div><button id="closeFinanceButton" class="icon-btn" type="button" aria-label="關閉記帳">✕</button></div>
+  <div class="finance-modal-header"><div class="finance-header-title-row"><h2 id="financeHeading">記帳</h2><p class="finance-family-inline">目前家庭：<strong id="financeFamilyName">—</strong></p></div><button id="closeFinanceButton" class="icon-btn" type="button" aria-label="關閉記帳">✕</button></div>
   <nav class="finance-view-nav" aria-label="記帳功能"><button type="button" data-finance-view="add" class="active" aria-current="page">新增收支</button><button type="button" data-finance-view="details">收支明細</button><button type="button" data-finance-view="budget">預算設定</button></nav>
   <div class="finance-toolbar" id="financeToolbar"><label for="financeMonth">查看月份</label><input id="financeMonth" type="month"><button id="financeRefreshButton" class="secondary" type="button">重新整理</button></div>
   <section id="financeViewAdd" class="finance-view"><form id="transactionForm" class="transaction-form">
@@ -97,7 +97,7 @@
 
 <section class="section-heading"><div><p class="eyebrow">YOUR WORKSPACE</p><h2>生活管理模組</h2></div><span class="muted">第八階段・家庭預算與財務分析</span></section>
 <div class="modules">
-<article class="module finance-module"><div class="module-icon finance">💰</div><div class="module-copy"><span class="tag active">家庭共享帳本</span><h3>記帳</h3><p>本月家庭收支概況</p><div class="module-finance-summary"><div><span>本月收入</span><strong id="homeFinanceIncome">NT$ 0</strong></div><div><span>本月支出</span><strong id="homeFinanceExpense">NT$ 0</strong></div><div><span>本月結餘</span><strong id="homeFinanceBalance">NT$ 0</strong></div></div></div><div class="finance-module-actions"><button type="button" class="module-action finance-launch finance-entry-button" data-open-finance="add">新增收支</button><button type="button" class="module-action finance-launch finance-entry-button" data-open-finance="details">收支明細</button><button type="button" class="module-action finance-launch finance-entry-button" data-open-finance="budget">預算設定</button></div></article>
+<article class="module finance-module"><div class="finance-module-heading"><div class="module-icon finance">💰</div><div class="module-copy"><span class="tag active">家庭共享帳本</span><h3>記帳</h3></div></div><div class="module-finance-summary"><div><span>本月收入</span><strong id="homeFinanceIncome">NT$ 0</strong></div><div><span>本月支出</span><strong id="homeFinanceExpense">NT$ 0</strong></div><div><span>本月結餘</span><strong id="homeFinanceBalance">NT$ 0</strong></div></div><button type="button" class="module-action finance-launch finance-entry-button" data-open-finance="add">記帳</button></article>
 <article class="module"><div class="module-icon food">🍜</div><div class="module-copy"><span class="tag">規劃中</span><h3>今天吃什麼</h3><p>整理餐廳清單、條件篩選、轉盤抽選與家庭投票。</p></div><button class="module-action" disabled>即將推出</button></article>
 <article class="module"><div class="module-icon home">🏠</div><div class="module-copy"><span class="tag active">平台核心</span><h3>家庭共享空間</h3><p>已支援家庭建立、邀請碼加入與成員權限隔離。</p></div><button class="module-action" disabled>逐步開放</button></article>
 </div>
