@@ -966,3 +966,16 @@ input[type=file]{color:var(--text)}
  .weather-chart--mobile .weather-chart-dot{stroke-width:3}
  .weather-chart-legend{font-size:11px}
 }
+
+
+/* Mobile weather chart: further enlarge all key information */
+@media(max-width:760px){
+ .weather-chart--mobile .weather-chart-axis{font-size:19px;font-weight:700}
+ .weather-chart--mobile .weather-chart-temp{font-size:29px;font-weight:850}
+ .weather-chart--mobile .weather-chart-icon{font-size:38px}
+ .weather-chart--mobile .weather-chart-time{font-size:24px;font-weight:800}
+ .weather-chart--mobile .weather-chart-rain{font-size:22px;font-weight:750}
+ .weather-chart--mobile .weather-chart-line{stroke-width:5}
+ .weather-chart--mobile .weather-chart-dot{stroke-width:3.5}
+ .weather-chart-legend{font-size:13px}
+}
