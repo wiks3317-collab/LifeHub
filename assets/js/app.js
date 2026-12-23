@@ -8,10 +8,6 @@ import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gst
 import { firebaseConfig, appCheckSiteKey } from "../../config/firebase-config.js";
 
 const $ = id => document.getElementById(id);
-  const height=viewport?viewport.height:window.innerHeight;
-}
-if(window.visualViewport){
-}
 
 const requiredKeys = ["apiKey", "authDomain", "projectId", "appId"];
 const configReady = !!firebaseConfig && requiredKeys.every(key =>
