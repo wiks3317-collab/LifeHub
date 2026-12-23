@@ -695,3 +695,23 @@ input[type=file]{color:var(--text)}
 #financeViewBudget .budget-section{margin-top:0}
 #financeViewBudget .budget-overview-section{margin-top:16px}
 @media(max-width:560px){.finance-view-switcher{grid-template-columns:1fr;gap:6px;padding:10px 12px}.finance-view-switcher select{min-height:44px;font-size:16px}}
+
+
+/* Phase 14: shared, theme-aware edit dialog for transactions and fixed expenses */
+.transaction-edit-modal[hidden]{display:none!important}
+.transaction-edit-modal{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:20px;box-sizing:border-box}
+.transaction-edit-backdrop{position:absolute;inset:0;background:rgba(7,12,22,.72);backdrop-filter:blur(5px)}
+.transaction-edit-panel{position:relative;z-index:1;width:min(680px,100%);max-height:min(88vh,900px);overflow:auto;padding:0 18px 18px;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--text);box-shadow:0 24px 80px rgba(0,0,0,.28)}
+.transaction-edit-header{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 -18px 14px;padding:14px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+.transaction-edit-header h2{margin:0;font-size:18px;color:var(--text)}
+.transaction-edit-panel .transaction-form{margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+.transaction-edit-panel .transaction-form h3{display:none}
+.transaction-edit-panel .transaction-fields{margin-top:0}
+.transaction-edit-panel .transaction-actions{position:sticky;bottom:-18px;padding:12px 0 2px;background:var(--panel)}
+@media(max-width:560px){
+ .transaction-edit-modal{padding:8px}
+ .transaction-edit-panel{max-height:94vh;padding:0 13px 13px;border-radius:14px}
+ .transaction-edit-header{margin:0 -13px 12px;padding:12px 13px}
+ .transaction-edit-header h2{font-size:16px}
+ .transaction-edit-panel .transaction-actions{bottom:-13px;flex-wrap:wrap}
+}
