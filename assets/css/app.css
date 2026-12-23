@@ -801,3 +801,19 @@ input[type=file]{color:var(--text)}
 .food-location-input-row input{width:100%;min-width:0;box-sizing:border-box;background:var(--panel);color:var(--text)}
 .food-location-picker .field-hint{margin:0;font-size:11px}
 @media(max-width:560px){.food-location-input-row{grid-template-columns:1fr}.food-location-input-row button{width:100%}}
+
+
+/* Food picker modal: align popup shell with the Finance ledger */
+.food-modal[hidden]{display:none!important}
+.food-modal{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:22px;box-sizing:border-box}
+.food-modal-backdrop{position:absolute;inset:0;background:rgba(15,23,42,.58);backdrop-filter:blur(3px)}
+.food-modal .food-panel{position:relative;z-index:1;width:min(1120px,100%);max-height:calc(100vh - 44px);overflow:auto;margin:0;padding:24px;background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:0 24px 80px rgba(0,0,0,.28)}
+.food-header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px}
+.food-header h2{margin:0;font-size:23px}
+.food-header .eyebrow{margin:0 0 5px}
+.food-header .field-hint{margin:5px 0 0}
+@media(max-width:640px){
+ .food-modal{padding:8px}
+ .food-modal .food-panel{width:100%;max-height:calc(100vh - 16px);padding:15px;border-radius:15px}
+ .food-header h2{font-size:20px}
+}
