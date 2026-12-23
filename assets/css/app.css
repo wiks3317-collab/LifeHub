@@ -827,3 +827,33 @@ input[type=file]{color:var(--text)}
    border:0;border-radius:0;box-shadow:none;overflow-y:auto;overscroll-behavior:contain;
  }
 }
+
+/* Food picker buttons: match the full-width ledger action and refine location control */
+.food-module #openFoodButton{
+ display:block;width:100%;min-width:0;min-height:42px;align-self:stretch;
+ box-sizing:border-box;margin-top:15px;padding:10px 16px;
+ border:1px solid var(--accent);border-radius:10px;
+ background:var(--accent);color:#fff;font-size:13px;font-weight:750;
+ text-align:center;box-shadow:0 5px 14px color-mix(in srgb,var(--accent) 22%,transparent);
+ cursor:pointer;opacity:1;
+}
+.food-module #openFoodButton:hover{background:color-mix(in srgb,var(--accent) 86%,#000);border-color:var(--accent);color:#fff;transform:translateY(-1px)}
+.food-module #openFoodButton:active{transform:translateY(0)}
+.food-location-input-row #foodUseCurrentLocationButton{
+ display:inline-flex;align-items:center;justify-content:center;gap:8px;
+ min-height:42px;padding:9px 15px;border:1px solid var(--accent);
+ border-radius:10px;background:var(--accent-soft);color:var(--accent);
+ font-size:12px;font-weight:750;white-space:nowrap;
+ box-shadow:0 3px 9px color-mix(in srgb,var(--accent) 10%,transparent);
+ transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease,transform .16s ease;
+}
+.food-location-input-row #foodUseCurrentLocationButton::before{content:"⌖";font-size:18px;line-height:1}
+.food-location-input-row #foodUseCurrentLocationButton:hover{
+ background:var(--accent);border-color:var(--accent);color:#fff;
+ box-shadow:0 5px 13px color-mix(in srgb,var(--accent) 22%,transparent);
+}
+.food-location-input-row #foodUseCurrentLocationButton:active{transform:translateY(1px)}
+@media(max-width:560px){
+ .food-location-input-row #foodUseCurrentLocationButton{width:100%;min-height:44px}
+}
+
