@@ -69,7 +69,7 @@
 <div class="finance-modal" id="financeModal" hidden><div class="finance-modal-backdrop" data-close-finance></div><section class="finance-panel" id="financePanel" role="dialog" aria-modal="true" aria-labelledby="financeHeading">
   <div class="finance-modal-header"><div><p class="eyebrow">LIFEHUB · FAMILY FINANCE</p><h2 id="financeHeading">記帳</h2><p class="field-hint">目前家庭：<strong id="financeFamilyName">—</strong></p></div><button id="closeFinanceButton" class="icon-btn" type="button" aria-label="關閉記帳">✕</button></div>
   <nav class="finance-view-nav" aria-label="記帳功能"><button type="button" data-finance-view="add" class="active" aria-current="page">新增收支</button><button type="button" data-finance-view="details">收支明細</button><button type="button" data-finance-view="budget">預算設定</button></nav>
-  <div class="finance-toolbar"><label for="financeMonth">查看月份</label><input id="financeMonth" type="month"><button id="financeRefreshButton" class="secondary" type="button">重新整理</button></div>
+  <div class="finance-toolbar" id="financeToolbar"><label for="financeMonth">查看月份</label><input id="financeMonth" type="month"><button id="financeRefreshButton" class="secondary" type="button">重新整理</button></div>
   <section id="financeViewAdd" class="finance-view"><form id="transactionForm" class="transaction-form">
     <h3 id="transactionFormTitle">新增一筆收支</h3><div class="transaction-fields">
       <label>收支類型<select id="transactionType" required><option value="expense">一般支出</option><option value="income">一般收入</option><option value="fixed">固定支出</option></select></label>
