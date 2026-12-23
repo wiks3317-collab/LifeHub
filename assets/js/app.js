@@ -873,7 +873,7 @@ function beginEditRecurring(item){
  $("transactionType").value="fixed";$("recurringInlineFields").hidden=false;
  $("transactionAmount").value=item.amount??"";
  renderTransactionCategoryOptions(item.category||"其他支出");
- $("transactionDate").value=(item.nextDueDate||localDateValue())+"T00:00:00";
+ $("transactionDate").value=(item.nextDueDate||localDateValue())+"T00:00";
  $("transactionNote").value=item.note||"";
  $("recurringName").value=item.name||"";
  $("recurringCycle").value=item.cycle||"monthly";
