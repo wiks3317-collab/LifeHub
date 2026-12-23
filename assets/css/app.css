@@ -627,3 +627,27 @@ input[type=file]{color:var(--text)}
 .budget-form-actions #saveBudgetButton:hover:not(:disabled){
   background:color-mix(in srgb,var(--accent) 86%,#000);border-color:var(--accent);color:#fff
 }
+
+
+/* Consistent sizing for the two finance utility actions and JSON import label */
+.finance-tools-actions button,
+.finance-backup-actions button,
+.finance-backup-actions .file-import-label{
+  min-height:40px;padding:9px 14px;border:1px solid var(--line);
+  border-radius:10px;background:var(--panel);color:var(--text);
+  font:inherit;font-size:13px;font-weight:700;line-height:1.35;
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  cursor:pointer;transition:background-color .16s ease,border-color .16s ease,color .16s ease;
+}
+.finance-tools-actions button:hover:not(:disabled),
+.finance-backup-actions button:hover:not(:disabled),
+.finance-backup-actions .file-import-label:hover{
+  background:var(--accent-soft);border-color:var(--accent);color:var(--accent)
+}
+.finance-tools-actions button:focus-visible,
+.finance-backup-actions button:focus-visible,
+.finance-backup-actions .file-import-label:focus-within{
+  outline:3px solid var(--focus-ring);outline-offset:2px
+}
+.finance-tools-actions button:disabled,
+.finance-backup-actions button:disabled{opacity:.5;cursor:not-allowed}
