@@ -96,10 +96,7 @@ async function loadWeather(position, label) {
     $("weatherWind").textContent = Math.round(current.wind_speed_10m) + " km/h";
     $("weatherRain").textContent = Math.round(current.precipitation) + " mm";
     renderHourly(data.hourly, current.time);
-    if (message) {
-      const hours = window.matchMedia("(max-width: 760px)").matches ? 6 : 12;
-      message.textContent = "資料更新時間：" + formatHour(current.time) + ` · 未來 ${hours} 小時預報`;
-    }
+    if (message) message.textContent = "資料更新時間：" + formatHour(current.time) + " · 未來天氣";
   } catch (error) {
     if (message) message.textContent = "目前無法取得天氣資料，請稍後重新整理。";
     $("weatherHourly").innerHTML = '<p class="weather-empty">天氣預報暫時無法載入。</p>';
