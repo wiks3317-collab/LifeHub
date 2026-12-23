@@ -341,3 +341,37 @@
   .account-menu .profile-panel,
   .account-menu .family-panel{margin:0 0 14px}
 }
+
+
+/* LifeHub ledger views: separated entry, detail and budget workspaces */
+.finance-view-nav{display:flex;gap:8px;margin:14px 0;padding:5px;border:1px solid var(--line);border-radius:13px;background:var(--bg)}
+.finance-view-nav button{flex:1;min-width:0;padding:10px 12px;border:0;border-radius:9px;background:transparent;color:var(--muted);font:inherit;font-size:14px;font-weight:750;cursor:pointer}
+.finance-view-nav button.active{background:var(--panel);color:var(--accent);box-shadow:0 2px 8px rgba(25,40,75,.1)}
+.finance-view{min-width:0}.finance-view[hidden]{display:none!important}
+.finance-module .module-copy{flex:1}
+.module-finance-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.module-finance-summary>div{min-width:0;padding:10px 9px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.module-finance-summary span,.module-finance-summary strong{display:block}
+.module-finance-summary span{font-size:11px;color:var(--muted)}
+.module-finance-summary strong{margin-top:4px;font-size:clamp(13px,1.5vw,17px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.finance-module-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+.finance-module-actions .module-action{width:100%;margin:0;align-self:stretch;padding:10px 8px;font-size:12px}
+.finance-toolbar{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.finance-toolbar input{min-width:0;max-width:100%}
+.category-analysis,.budget-overview-section{margin:20px 0;padding:16px;border:1px solid var(--line);border-radius:13px;background:var(--panel)}
+.category-analysis h3,.budget-overview-section h3{margin:0 0 4px;font-size:16px}
+.category-summary-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
+.category-summary-item{display:flex;justify-content:space-between;gap:12px;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:13px}
+.category-summary-item span{font-variant-numeric:tabular-nums;font-weight:750}
+.budget-overview-section .budget-heading{margin-bottom:10px}.budget-overview-section .budget-overview{margin-top:0}
+.transaction-fields>label{min-width:0}
+#transactionDate{display:block;width:100%;min-width:0;max-width:100%;font-size:16px}
+@media(max-width:640px){
+ .finance-view-nav{gap:4px}.finance-view-nav button{padding:9px 5px;font-size:13px}
+ .finance-module-actions{grid-template-columns:1fr}
+ .module-finance-summary{gap:5px}.module-finance-summary>div{padding:8px 6px}
+ .module-finance-summary span{font-size:10px}.module-finance-summary strong{font-size:12px}
+ .category-summary-list{grid-template-columns:1fr}
+ .transaction-fields{grid-template-columns:minmax(0,1fr)}.transaction-note{grid-column:auto}
+ #transactionDate{font-size:16px!important;padding:8px 5px;letter-spacing:-.3px}
+}
