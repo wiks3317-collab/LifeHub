@@ -499,3 +499,116 @@ button:disabled{cursor:not-allowed}
 .category-manager-actions button{padding:6px 9px;font-size:11px}
 .category-manager-actions button:disabled{opacity:.45}
 @media(max-width:600px){.category-manager-form{grid-template-columns:1fr}.category-manager-form #addCategoryButton{width:100%}.category-manager-row{align-items:flex-start;flex-direction:column}.category-manager-actions{width:100%}.category-manager-actions button{flex:1}}
+
+
+/* Phase 10: complete theme system for all interactive controls and surfaces */
+:root{
+  --success:#23784e;--success-soft:#e5f5ed;
+  --danger:#c44747;--danger-soft:#fff0f0;
+  --surface-alt:#f7f8fc;--control-bg:#fff;
+  --welcome-start:#e9edff;--welcome-mid:#f4f5ff;--welcome-end:#e8f5f2;
+  --focus-ring:color-mix(in srgb,var(--accent) 34%,transparent);
+}
+:root[data-theme=dark]{
+  --success:#73d6a3;--success-soft:#203c32;
+  --danger:#ff8585;--danger-soft:#482a32;
+  --surface-alt:#252f3d;--control-bg:#202a38;
+  --welcome-start:#252e49;--welcome-mid:#202b3b;--welcome-end:#1d3838;
+}
+:root{accent-color:var(--accent);color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+body{background:var(--bg);color:var(--text)}
+.welcome{background:linear-gradient(120deg,var(--welcome-start),var(--welcome-mid) 60%,var(--welcome-end));color:var(--text)}
+.welcome .lead{color:var(--muted)}
+.module,.account-strip,.profile-panel,.family-panel,.finance-panel,.privacy-note,
+.category-manager-section,.finance-tools-panel,.annual-report-section,.finance-backup-section,
+.budget-section,.transaction-form,.family-form,.family-detail,.recurring-inline-list,
+.category-analysis,.expense-analysis,.budget-overview-section{
+  background:var(--panel);color:var(--text);border-color:var(--line)
+}
+.module-icon{background:var(--accent-soft);color:var(--accent)}
+.tag.active{background:var(--success-soft);color:var(--success)}
+.status,.tag{border:1px solid color-mix(in srgb,var(--accent) 13%,var(--line))}
+button,select,input,textarea{font-family:inherit}
+button{
+  appearance:none;-webkit-appearance:none;
+  border:1px solid var(--line);border-radius:10px;
+  background:var(--panel);color:var(--text);
+  font:inherit;line-height:1.35;cursor:pointer;
+  transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease,transform .16s ease;
+}
+button:hover:not(:disabled){border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,
+.file-import-label:focus-within{outline:3px solid var(--focus-ring);outline-offset:2px}
+button:disabled{opacity:.48;cursor:not-allowed;transform:none;box-shadow:none}
+button.primary,.profile-actions button,.family-form button,.invite-tools button,
+.transaction-actions #saveTransactionButton,.finance-module>.finance-entry-button{
+  background:var(--accent);border-color:var(--accent);color:#fff
+}
+button.primary:hover:not(:disabled),.profile-actions button:hover:not(:disabled),
+.family-form button:hover:not(:disabled),.invite-tools button:hover:not(:disabled),
+.transaction-actions #saveTransactionButton:hover:not(:disabled),
+.finance-module>.finance-entry-button:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 86%,#000);border-color:var(--accent);color:#fff}
+button.secondary,.family-form .secondary,.invite-tools .secondary,
+.finance-toolbar button,.transaction-actions button:not(#saveTransactionButton),
+.finance-backup-actions button{background:var(--panel);color:var(--text);border-color:var(--line)}
+button.danger,.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+button.danger-outline,.danger-outline{background:transparent;border-color:var(--danger);color:var(--danger)}
+button.danger-outline:hover:not(:disabled){background:var(--danger-soft);color:var(--danger)}
+.text-button{background:transparent!important;border:0!important;color:var(--accent)!important;box-shadow:none!important}
+.text-button:hover:not(:disabled){background:var(--accent-soft)!important;text-decoration:none}
+.text-button.danger-text{color:var(--danger)!important}
+.icon-btn{min-width:40px;min-height:40px;display:inline-grid;place-items:center;padding:7px}
+.top-actions button,.module-action{font:inherit}
+.module-action:disabled{background:var(--surface-alt);color:var(--muted);border-color:var(--line);opacity:1}
+.finance-view-nav button{background:var(--surface-alt);color:var(--muted);border:1px solid var(--line)}
+.finance-view-nav button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.family-chip{background:var(--surface-alt);color:var(--text);border-color:var(--line)}
+.family-chip:hover{background:var(--accent-soft);color:var(--accent)}
+:where(input:not([type=hidden]),select,textarea){
+  min-height:40px;max-width:100%;border:1px solid var(--line);
+  border-radius:10px;background:var(--control-bg);color:var(--text);
+  font:inherit;padding:9px 11px;box-shadow:none;
+}
+:where(input:not([type=hidden]),select,textarea)::placeholder{color:var(--muted);opacity:.78}
+:where(input:not([type=hidden]),select,textarea):hover{border-color:color-mix(in srgb,var(--accent) 48%,var(--line))}
+:where(input:not([type=hidden]),select,textarea):disabled{background:var(--surface-alt);color:var(--muted);cursor:not-allowed}
+select{
+  appearance:none;-webkit-appearance:none;padding-right:38px;
+  background-color:var(--control-bg);color:var(--text);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23697586' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 11px center;background-size:15px;
+}
+:root[data-theme=dark] select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a5afbf' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+select option{background:var(--panel);color:var(--text)}
+input[type=date],input[type=datetime-local],input[type=month],input[type=time]{color-scheme:light}
+:root[data-theme=dark] input[type=date],:root[data-theme=dark] input[type=datetime-local],
+:root[data-theme=dark] input[type=month],:root[data-theme=dark] input[type=time]{color-scheme:dark}
+input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--accent)}
+input[type=file]{color:var(--text)}
+.file-import-label{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.file-import-label:hover{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.finance-toolbar input,.transaction-fields input,.transaction-fields select,
+#profileName,.family-form input,.category-manager-form input,
+.finance-filter-grid input,.finance-filter-grid select,.year-picker-label select,
+.budget-total-field input,.budget-category-inputs input,
+.recurring-inline-fields input,.recurring-inline-fields select{background:var(--control-bg);color:var(--text)}
+.account-modal-backdrop,.finance-modal-backdrop{background:rgba(7,12,22,.66);backdrop-filter:blur(5px)}
+.account-menu,.finance-panel{background:var(--panel);color:var(--text);border-color:var(--line)}
+.finance-modal-header,.account-modal-header{background:var(--panel);border-color:var(--line)}
+.member-item,.category-manager-row,.finance-summary article,
+.finance-filter-grid,.budget-category-progress,.budget-progress-row{background:var(--surface-alt);border-color:var(--line)}
+.transaction-item,.transaction-table,.transaction-table th,.transaction-table td{border-color:var(--line)}
+.transaction-table th{background:var(--surface-alt);color:var(--muted)}
+.transaction-table td{background:var(--panel);color:var(--text)}
+.transaction-table tr:hover td{background:var(--surface-alt)}
+.income-value{color:var(--success)}.expense-value{color:var(--danger)}
+.transaction-actions span.error,#profileMessage.error,.status-message.error{color:var(--danger)}
+.recurring-status.paused{background:var(--surface-alt);color:var(--muted)}
+.budget-progress-fill.near{background:#d69a36}.budget-progress-fill.over{background:var(--danger)}
+.expense-legend-item,.category-summary-item{color:var(--text)}
+.category-manager-actions button{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.category-manager-actions button:hover:not(:disabled){background:var(--accent-soft);color:var(--accent)}
+@media(hover:none){button:hover:not(:disabled){transform:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
