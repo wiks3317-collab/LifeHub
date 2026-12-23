@@ -175,7 +175,7 @@ async function selectFamily(familyId) {
     $("inviteResult").textContent = "";
     $("financeFamilyName").textContent = data.name || family.name || "家庭空間";
     await loadCategorySettings(familyId);
-     
+    if(requestId!==familySelectionRequest)return;
     const list = $("memberList"); list.replaceChildren();
     membersSnap.docs.forEach(memberDoc => {
       const m = memberDoc.data();
