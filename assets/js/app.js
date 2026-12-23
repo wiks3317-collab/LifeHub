@@ -8,6 +8,18 @@ import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gst
 import { firebaseConfig, appCheckSiteKey } from "../../config/firebase-config.js";
 
 const $ = id => document.getElementById(id);
+function syncVisualViewport(){
+  const viewport=window.visualViewport;
+  const height=viewport?viewport.height:window.innerHeight;
+  document.documentElement.style.setProperty("--lifehub-visual-height",Math.max(240,Math.round(height))+"px");
+}
+syncVisualViewport();
+if(window.visualViewport){
+  window.visualViewport.addEventListener("resize",syncVisualViewport,{passive:true});
+  window.visualViewport.addEventListener("scroll",syncVisualViewport,{passive:true});
+}
+window.addEventListener("resize",syncVisualViewport,{passive:true});
+
 const requiredKeys = ["apiKey", "authDomain", "projectId", "appId"];
 const configReady = !!firebaseConfig && requiredKeys.every(key =>
   typeof firebaseConfig[key] === "string" && firebaseConfig[key].trim() && !firebaseConfig[key].includes("YOUR_")
