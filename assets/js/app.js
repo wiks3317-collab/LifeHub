@@ -8,17 +8,10 @@ import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gst
 import { firebaseConfig, appCheckSiteKey } from "../../config/firebase-config.js";
 
 const $ = id => document.getElementById(id);
-function syncVisualViewport(){
-  const viewport=window.visualViewport;
   const height=viewport?viewport.height:window.innerHeight;
-  document.documentElement.style.setProperty("--lifehub-visual-height",Math.max(240,Math.round(height))+"px");
 }
-syncVisualViewport();
 if(window.visualViewport){
-  window.visualViewport.addEventListener("resize",syncVisualViewport,{passive:true});
-  window.visualViewport.addEventListener("scroll",syncVisualViewport,{passive:true});
 }
-window.addEventListener("resize",syncVisualViewport,{passive:true});
 
 const requiredKeys = ["apiKey", "authDomain", "projectId", "appId"];
 const configReady = !!firebaseConfig && requiredKeys.every(key =>
@@ -380,6 +373,10 @@ function localDateValue(date = new Date()) {
   const y = date.getFullYear(), m = String(date.getMonth() + 1).padStart(2, "0"), d = String(date.getDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
 }
+function localDateTimeValue(date = new Date()) {
+  const pad = value => String(value).padStart(2, "0");
+  return `${localDateValue(date)}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
 function localMonthValue(date = new Date()) { return localDateValue(date).slice(0, 7); }
 function formatTwd(value) {
   return new Intl.NumberFormat("zh-TW", { style: "currency", currency: "TWD", maximumFractionDigits: 0 }).format(value || 0);
@@ -415,7 +412,7 @@ function renderTransactions() {
   if (!rows.length) { const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent="這個月份尚無收支記錄。";tr.append(td);host.append(tr); }
   rows.forEach(item => {
     const tr=document.createElement("tr");
-    const values=[item.date||"",item.type==="income"?"收入":"支出",item.category||"未分類",(item.note||"")+(item.createdByName?" · "+item.createdByName:"")];
+    const values=[(item.date||"").replace("T"," "),item.type==="income"?"收入":"支出",item.category||"未分類",(item.note||"")+(item.createdByName?" · "+item.createdByName:"")];
     values.forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td);});
     const amount=document.createElement("td");amount.className="numeric "+(item.type==="income"?"income-value":"expense-value");amount.textContent=(item.type==="income"?"+":"−")+formatTwd(item.amount);tr.append(amount);
     const actions=document.createElement("td");actions.className="table-actions";
@@ -512,7 +509,7 @@ function beginEditTransaction(item) {
   $("transactionType").value = item.type === "income" ? "income" : "expense"; $("recurringInlineFields").hidden = true;
   $("transactionAmount").value = item.amount;
   $("transactionCategory").value = item.category;
-  $("transactionDate").value = item.date;
+  $("transactionDate").value = item.date?.length === 10 ? item.date + "T00:00:00" : (item.date || localDateTimeValue());
   $("transactionNote").value = item.note || "";
   $("transactionFormTitle").textContent = "編輯收支記錄";
   $("saveTransactionButton").textContent = "儲存修改";
@@ -524,7 +521,7 @@ function resetTransactionForm() {
   editingTransactionId = null;
   editingRecurringId = null;
   $("transactionForm").reset();
-  $("transactionDate").value = localDateValue();
+  $("transactionDate").value = localDateTimeValue();
   $("transactionType").value = "expense"; $("recurringInlineFields").hidden = true;
   $("transactionFormTitle").textContent = "新增一筆收支";
   $("saveTransactionButton").textContent = "新增記錄";
@@ -540,7 +537,7 @@ async function saveTransaction(event) {
   if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1000000000) {
     setTransactionMessage("金額請輸入 1 至 1,000,000,000 的整數。", true); return;
   }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { setTransactionMessage("請選擇有效日期。", true); return; }
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/.test(date)) { setTransactionMessage("請選擇有效日期與時間。", true); return; }
   const isFixed = $("transactionType").value === "fixed";
   if(isFixed){
     const name=$("recurringName").value.trim(),cycle=$("recurringCycle").value,nextDueDate=$("recurringNextDate").value;
@@ -614,7 +611,7 @@ async function openFinanceModule() {
   $("transactionType").value = "expense"; $("recurringInlineFields").hidden = true;
   $("financeFamilyName").textContent = $("activeFamilyName").textContent;
   $("financeMonth").value ||= localMonthValue();
-  $("transactionDate").value ||= localDateValue();
+  $("transactionDate").value ||= localDateTimeValue();
   $("closeFinanceButton").focus();
   await loadTransactions(activeFamilyId);
   await loadRecurringItems(activeFamilyId);
@@ -657,7 +654,7 @@ function beginEditRecurring(item){
  $("transactionType").value="fixed";$("recurringInlineFields").hidden=false;
  $("transactionAmount").value=item.amount??"";
  $("transactionCategory").value=item.category||"其他支出";
- $("transactionDate").value=item.nextDueDate||localDateValue();
+ $("transactionDate").value=(item.nextDueDate||localDateValue())+"T00:00:00";
  $("transactionNote").value=item.note||"";
  $("recurringName").value=item.name||"";
  $("recurringCycle").value=item.cycle||"monthly";
