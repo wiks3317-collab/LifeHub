@@ -67,7 +67,9 @@ function renderHourly(hourly, currentTime) {
     return `<g class="weather-chart-point"><title>${formatHour(item.time)} · ${Math.round(item.temperature)}° · ${condition} · 降雨 ${rain}</title><circle class="weather-chart-dot" cx="${px}" cy="${py}" r="${mobile ? 5 : 4}"/><text class="weather-chart-temp" x="${px}" y="${py - (mobile ? 13 : 10)}" text-anchor="middle">${Math.round(item.temperature)}°</text><text class="weather-chart-icon" x="${px}" y="155" text-anchor="middle">${icon}</text><text class="weather-chart-time" x="${px}" y="178" text-anchor="middle">${hour}時</text><text class="weather-chart-rain" x="${px}" y="202" text-anchor="middle">${rain}</text></g>`;
   }).join("");
   const updateLabel = $("weatherMessage")?.dataset.updatedAt || "";
-  host.innerHTML = `<div class="weather-chart-wrap"><svg class="weather-chart${mobile ? " weather-chart--mobile" : ""}" viewBox="0 0 ${width} ${height}" role="img" aria-label="未來 ${visibleHours} 小時氣溫折線圖，點位另顯示天氣狀況與降雨機率">${grid}<path class="weather-chart-line" d="${path}"/>${marks}</svg></div><div class="weather-chart-legend"><span><i></i> 氣溫</span><span class="weather-chart-updated">${updateLabel ? `更新時間：${updateLabel}` : ""}</span></div>`;
+  host.innerHTML = `<div class="weather-chart-wrap"><svg class="weather-chart${mobile ? " weather-chart--mobile" : ""}" viewBox="0 0 ${width} ${height}" role="img" aria-label="未來 ${visibleHours} 小時氣溫折線圖，點位另顯示天氣狀況與降雨機率">${grid}<path class="weather-chart-line" d="${path}"/>${marks}</svg></div>`;
+   const updated = $("weatherUpdated");
+   if (updated) updated.textContent = updateLabel ? `更新時間：${updateLabel}` : "";
 }
 
 async function loadWeather(position, label) {
