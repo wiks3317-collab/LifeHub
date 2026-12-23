@@ -956,7 +956,7 @@ $("createInviteButton").addEventListener("click", createInvite);
 $("leaveFamilyButton").addEventListener("click", leaveFamily);
 $("deleteFamilyButton").addEventListener("click", deleteFamily);
 document.querySelectorAll("[data-open-finance]").forEach(button=>button.addEventListener("click",()=>openFinanceModule(button.dataset.openFinance)));
-document.querySelectorAll("[data-finance-view]").forEach(button=>button.addEventListener("click",()=>showFinanceView(button.dataset.financeView)));
+
 $("closeFinanceButton").addEventListener("click", () => $("financeModal").hidden = true);
 $("financeModal").addEventListener("click", event => { if(event.target.matches("[data-close-finance]")) $("financeModal").hidden=true; });
 document.addEventListener("keydown", event => { if(event.key==="Escape" && !$("financeModal").hidden) $("financeModal").hidden=true; else if(event.key==="Escape" && !$("accountModal").hidden){$("accountModal").hidden=true;$("accountMenuToggle").setAttribute("aria-expanded","false");} });
