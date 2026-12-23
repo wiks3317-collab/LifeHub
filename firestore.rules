@@ -121,7 +121,8 @@ service cloud.firestore {
 
       match /settings/{settingId} {
         allow read: if isFamilyMember(familyId);
-        allow create, update: if isFamilyAdmin(familyId)
+        allow create, update: if (isFamilyAdmin(familyId)
+          || (signedIn() && getAfter(memberPath(familyId, request.auth.uid)).data.role == 'owner'))
           && settingId == 'finance'
           && request.resource.data.keys().hasOnly(['incomeCategories','expenseCategories','disabledIncomeCategories','disabledExpenseCategories','updatedBy','updatedAt'])
           && request.resource.data.keys().hasAll(['incomeCategories','expenseCategories','disabledIncomeCategories','disabledExpenseCategories','updatedBy','updatedAt'])
