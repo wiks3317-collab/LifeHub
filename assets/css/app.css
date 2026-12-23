@@ -778,3 +778,8 @@ input[type=file]{color:var(--text)}
  .food-filter-bar{grid-template-columns:1fr}.food-vote-option{align-items:flex-start;flex-direction:column}
  .food-vote-action{width:100%;justify-content:space-between}
 }
+
+.food-candidate-list{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:2px 0 12px}
+.food-candidate-chip{padding:4px 9px;border-radius:20px;background:var(--bg);border:1px solid var(--line);color:var(--muted);font-size:11px}
+.food-vote-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.food-vote-toolbar button{font-size:11px;padding:7px 10px}
