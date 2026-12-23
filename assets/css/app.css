@@ -1101,11 +1101,12 @@ input[type=file]{color:var(--text)}
  .weather-now{
   row-gap:0!important;
   align-items:center!important;
+  margin:8px 0!important;
  }
  .weather-now>.weather-main-icon{
-  font-size:44px!important;
+  font-size:50px!important;
   line-height:1!important;
-  height:48px;
+  height:54px;
   display:flex;
   align-items:center;
   justify-content:center;
@@ -1115,7 +1116,7 @@ input[type=file]{color:var(--text)}
   line-height:1.2;
  }
  .weather-condition .weather-temperature{
-  font-size:34px!important;
+  font-size:38px!important;
   line-height:1!important;
   letter-spacing:-1.2px;
  }
