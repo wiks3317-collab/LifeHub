@@ -153,17 +153,31 @@ export function initFoodModule() {
     busy=true;drawn=null;$("foodSpinButton").disabled=true;
     $("foodWheel").style.transition="transform 3.2s cubic-bezier(.12,.72,.12,1)";
     $("foodWheel").style.transform="rotate("+rotation+"deg)";
-    window.setTimeout(()=>{
+    window.setTimeout(async()=>{
+      // Nearby Search 已要求 formattedAddress；若個別店家仍未回傳，抽中後再向 Place Details 補查。
+      try{
+        if(!chosen.formattedAddress&&typeof chosen.fetchFields==="function"){
+          await chosen.fetchFields({fields:["formattedAddress","googleMapsURI","displayName"]});
+        }
+      }catch(error){
+        console.warn("補查餐廳地址失敗，仍提供 Google Maps 搜尋連結。",error);
+      }
+      const addressText=chosen.formattedAddress||"Google 未提供完整地址，可透過下方 Google Maps 查詢店家位置。";
+      const mapsUrl=chosen.googleMapsURI||("https://www.google.com/maps/search/?"+new URLSearchParams({
+        api:"1",
+        query:chosen.displayName,
+        ...(chosen.id?{query_place_id:chosen.id}:{})
+      }).toString());
       drawn=chosen;busy=false;
       const result=$("foodResult");result.replaceChildren();
       const name=document.createElement("strong");name.textContent="🎉 今天就吃這間！ "+chosen.displayName;
-      const address=document.createElement("p");address.textContent=chosen.formattedAddress||"地址資訊未提供";
+      const address=document.createElement("p");address.textContent=addressText;
       const meta=document.createElement("p");meta.textContent=[categoryLabel(category(chosen)),chosen.rating?("⭐ "+chosen.rating):""].filter(Boolean).join(" · ");
       result.append(name,address,meta);
-      if(chosen.googleMapsURI){const link=document.createElement("a");link.href=chosen.googleMapsURI;link.target="_blank";link.rel="noopener noreferrer";link.textContent="在 Google Maps 查看／導航";result.append(link);}
-      history.unshift({placeId:chosen.id,name:chosen.displayName,drawnAt:Date.now(),address:chosen.formattedAddress||"",mapsUri:chosen.googleMapsURI||""});
+      const link=document.createElement("a");link.href=mapsUrl;link.target="_blank";link.rel="noopener noreferrer";link.textContent="在 Google Maps 查看／導航";result.append(link);
+      history.unshift({placeId:chosen.id,name:chosen.displayName,drawnAt:Date.now(),address:chosen.formattedAddress||"",mapsUri:mapsUrl});
       history=history.slice(0,100);saveHistory();renderHistory();render();
-      message("已自動記錄抽選結果。");
+      message(chosen.formattedAddress?"已自動記錄抽選結果。":"已記錄抽選結果；此店地址未能由 Places 取得，請透過 Google Maps 查看。",!chosen.formattedAddress);
     },3200);
   }
   function clearHistory(){if(!confirm("確定清除這台裝置上的抽選紀錄？"))return;history=[];saveHistory();renderHistory();render();message("抽選紀錄已清除。");}
