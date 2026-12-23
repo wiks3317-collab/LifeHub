@@ -102,18 +102,39 @@ export function initFoodModule() {
         locationLabel="目前裝置位置";
       }
       message("正在搜尋「"+locationLabel+"」附近餐廳…");
-      const fields=["displayName","formattedAddress","location","googleMapsURI","primaryType","primaryTypeDisplayName","rating","id"];
-      let response=await Place.searchNearby({fields,locationRestriction:{center,radius:Number($("foodRadius").value)},includedPrimaryTypes:["restaurant"],maxResultCount:20,rankPreference:"DISTANCE"});
-      let places=response.places||[];
+      const fields=["displayName","formattedAddress","location","googleMapsURI","primaryType","primaryTypeDisplayName","rating","id","types"];
+      const radius=Number($("foodRadius").value);
+      const baseRequest={fields,locationRestriction:{center,radius},maxResultCount:20,rankPreference:"DISTANCE"};
+      const diagnostics=[];
+      let places=[];
+      // 第一輪：餐廳可作為次要類型也納入，避免只依賴 primaryType 漏掉店家。
+      let response=await Place.searchNearby({...baseRequest,includedTypes:["restaurant"]});
+      places=response.places||[];
+      diagnostics.push("includedTypes restaurant："+places.length+" 家");
+      // 第二輪：改用主要類型查詢。
       if(!places.length){
-        message("餐廳分類結果較少，正在放寬條件重新搜尋…");
-        response=await Place.searchNearby({fields,locationRestriction:{center,radius:Number($("foodRadius").value)},maxResultCount:20,rankPreference:"DISTANCE"});
+        response=await Place.searchNearby({...baseRequest,includedPrimaryTypes:["restaurant"]});
         places=response.places||[];
+        diagnostics.push("includedPrimaryTypes restaurant："+places.length+" 家");
+      }
+      // 第三輪：擴大查詢後，僅保留 Google 回傳類型中含 restaurant 的店家。
+      if(!places.length){
+        response=await Place.searchNearby(baseRequest);
+        const allPlaces=response.places||[];
+        places=allPlaces.filter(p=>p.primaryType==="restaurant"||(Array.isArray(p.types)&&p.types.includes("restaurant")));
+        diagnostics.push("附近地點："+allPlaces.length+" 家；其中餐廳："+places.length+" 家");
       }
       restaurants=places.map(p=>({...p,id:p.id||p.googleMapsURI||p.displayName})).filter(p=>p.displayName);
       drawn=null;
-      $("foodResult").textContent=restaurants.length?"搜尋到 "+restaurants.length+" 家餐廳（"+locationLabel+"），請選擇料理類型後抽選。":"在「"+locationLabel+"」附近 "+(Number($("foodRadius").value)/1000)+" 公里內沒有找到符合條件的地點，請擴大範圍或更換位置。";
-      message(restaurants.length?"附近餐廳搜尋完成。":"搜尋已完成，但 Google Places 沒有回傳結果。");render();
+      const coordinateLabel=center.lat.toFixed(5)+", "+center.lng.toFixed(5);
+      const diagnosticText=diagnostics.join("；");
+      $("foodResult").textContent=restaurants.length
+        ?"搜尋到 "+restaurants.length+" 家餐廳（"+locationLabel+"），請選擇料理類型後抽選。"
+        :"在「"+locationLabel+"」附近 "+(radius/1000)+" 公里內沒有找到餐廳。搜尋座標："+coordinateLabel+"。查詢紀錄："+diagnosticText+"。請確認位置是否正確，或將範圍調大。";
+      message(restaurants.length
+        ?"附近餐廳搜尋完成（"+diagnosticText+"）。"
+        :"Google Places 查詢完成，但沒有符合條件的餐廳；座標 "+coordinateLabel+"。",!restaurants.length);
+      render();
     }catch(error){console.error("LifeHub 附近餐廳搜尋失敗",error);message(error.message||"搜尋失敗，請稍後再試。",true);}
     finally{button.disabled=false;}
   }
