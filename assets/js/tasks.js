@@ -53,8 +53,10 @@ function render(){
   const host=$("taskList");host.replaceChildren();
   const open=tasks.filter(t=>t.status!=="done").length;
   const overdue=tasks.filter(t=>t.status!=="done"&&t.dueDate&&t.dueDate<today()).length;
+  const dueToday=tasks.filter(t=>t.status!=="done"&&t.dueDate===today()).length;
   $("taskOpenCount").textContent=open+" 項未完成";
-  $("taskOverdueCount").textContent=overdue?"逾期 "+overdue+" 項":"目前沒有逾期事項";
+  $("taskOverdueCount").textContent=!user?"登入後載入待辦":overdue?"逾期 "+overdue+" 項":"目前沒有逾期事項";
+  $("taskDueTodayCount").textContent="今日到期 "+dueToday+" 項";
   const filter=$("taskFilter").value;
   const shown=tasks.filter(t=>filter==="all"||(filter==="open"?t.status!=="done":t.status==="done"));
   if(!shown.length){host.innerHTML='<p class="task-empty">目前沒有符合條件的事項。</p>';return;}
