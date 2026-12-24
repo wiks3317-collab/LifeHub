@@ -1,13 +1,12 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
-  getFirestore, doc, getDoc, setDoc, serverTimestamp, collection,
+  doc, getDoc, setDoc, serverTimestamp, collection,
   getDocs, writeBatch, query, where, deleteDoc, updateDoc, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check.js";
-import { firebaseConfig, appCheckSiteKey } from "../../config/firebase-config.js";
-import { initFoodModule } from "./food.js?v=20261223-weather-r13";
-import { initWeatherModule } from "./weather.js?v=20261223-weather-compact-r18";
+import { firebaseConfig } from "../../config/firebase-config.js?v=20261224-notion1";
+import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261224-notion1";
+import { initFoodModule } from "./food.js?v=20261224-notion1";
+import { initWeatherModule } from "./weather.js?v=20261224-notion1";
 
 
 const $ = id => document.getElementById(id);
@@ -301,7 +300,8 @@ async function deleteFamily() {
   if (!confirm("此操作會刪除家庭、所有成員關聯及邀請碼，無法復原。確定繼續？")) return;
   const button = $("deleteFamilyButton"); setBusy(button, true, "清理中…");
   try {
-    const [membersSnap, invitesSnap, transactionsSnap, recurringSnap, budgetsSnap, settingsSnap, foodPlacesSnap, foodHistorySnap, foodSessionsSnap] = await Promise.all([
+    const extraNames=["notes","assets","vehicles","vehicleMaintenance","tasks"];
+    const [membersSnap, invitesSnap, transactionsSnap, recurringSnap, budgetsSnap, settingsSnap, foodPlacesSnap, foodHistorySnap, foodSessionsSnap, ...extraSnaps] = await Promise.all([
       getDocs(collection(db, "families", familyId, "members")),
       getDocs(query(collection(db, "familyInvites"), where("familyId", "==", familyId))),
       getDocs(collection(db, "families", familyId, "transactions")),
@@ -310,7 +310,8 @@ async function deleteFamily() {
       getDocs(collection(db, "families", familyId, "settings")),
       getDocs(collection(db, "families", familyId, "foodPlaces")),
       getDocs(collection(db, "families", familyId, "foodHistory")),
-      getDocs(collection(db, "families", familyId, "foodSessions"))
+      getDocs(collection(db, "families", familyId, "foodSessions")),
+      ...extraNames.map(name => getDocs(collection(db, "families", familyId, name)))
     ]);
     const foodVoteSnaps = await Promise.all(foodSessionsSnap.docs.map(session =>
       getDocs(collection(db, "families", familyId, "foodSessions", session.id, "votes"))
@@ -323,14 +324,11 @@ async function deleteFamily() {
     const recurringDocs = recurringSnap.docs;
     const budgetDocs = budgetsSnap.docs;
     const foodVoteCount=foodVoteSnaps.reduce((sum,snap)=>sum+snap.size,0);
-    const cleanupWriteCount = others.length * 2 + inviteDocs.length + transactionDocs.length + recurringDocs.length + budgetDocs.length + foodPlacesSnap.size + foodHistorySnap.size + foodSessionsSnap.size + foodVoteCount;
+    const extraCount = extraSnaps.reduce((sum,snap)=>sum+snap.size,0);
+    const cleanupWriteCount = others.length * 2 + inviteDocs.length + transactionDocs.length + recurringDocs.length + budgetDocs.length + settingsSnap.size + foodPlacesSnap.size + foodHistorySnap.size + foodSessionsSnap.size + foodVoteCount + extraCount;
     if (cleanupWriteCount > 8000) throw new Error("家庭資料量超過安全清理上限，已停止刪除，請先分批整理資料後再試。");
     // Delete child records in bounded batches; retain the owner until the final atomic step.
     const jobs = [];
-    for (const member of others) {
-      jobs.push({ref:doc(db,"families",familyId,"members",member.id)});
-      jobs.push({ref:doc(db,"users",member.id,"familyRefs",familyId)});
-    }
     for (const invite of inviteDocs) jobs.push({ref:invite.ref});
     for (const transaction of transactionDocs) jobs.push({ref:transaction.ref});
     for (const recurring of recurringDocs) jobs.push({ref:recurring.ref});
@@ -340,6 +338,11 @@ async function deleteFamily() {
     for (const item of foodSessionsSnap.docs) jobs.push({ref:item.ref});
     for (const snap of foodVoteSnaps) for (const vote of snap.docs) jobs.push({ref:vote.ref});
     for (const setting of settingsSnap.docs) jobs.push({ref:setting.ref});
+    for (const snap of extraSnaps) for (const item of snap.docs) jobs.push({ref:item.ref});
+    for (const member of others) {
+      jobs.push({ref:doc(db,"families",familyId,"members",member.id)});
+      jobs.push({ref:doc(db,"users",member.id,"familyRefs",familyId)});
+    }
     for (let i = 0; i < jobs.length; i += 400) {
       const batch = writeBatch(db);
       jobs.slice(i, i + 400).forEach(job => batch.delete(job.ref));
@@ -859,7 +862,7 @@ function addRecurringCycle(dateValue,cycle){
  const total=year*12+month-1+increment,nextYear=Math.floor(total/12),nextMonth=total%12+1,lastDay=new Date(Date.UTC(nextYear,nextMonth,0)).getUTCDate();
  return nextYear+"-"+String(nextMonth).padStart(2,"0")+"-"+String(Math.min(day,lastDay)).padStart(2,"0");
 }
-function recurringMessage(text,error=false){message("recurringMessage",text,error);}
+function recurringMessage(text,error=false){message("transactionMessage",text,error);}
 async function loadRecurringItems(familyId){
  if(!familyId||!activeUser)return;$("recurringList").textContent="正在載入固定項目…";
  try{const snap=await getDocs(collection(db,"families",familyId,"recurringItems"));if(activeFamilyId!==familyId||!activeUser)return;recurringItems=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.nextDueDate||"").localeCompare(b.nextDueDate||""));renderRecurringItems();}
@@ -924,9 +927,7 @@ async function generateRecurringTransactions(item){
 
 if (configReady) {
   try {
-    const app = initializeApp(firebaseConfig);
-    if (appCheckSiteKey) initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(appCheckSiteKey), isTokenAutoRefreshEnabled: true });
-    auth = getAuth(app); db = getFirestore(app);
+    auth = sharedAuth; db = sharedDb;
     if($("authStatus")) $("authStatus").textContent = "連線初始化中";
     if($("accountHint")) $("accountHint").textContent = "Firebase 設定已載入，正在確認登入狀態。";
     onAuthStateChanged(auth, async user => {
