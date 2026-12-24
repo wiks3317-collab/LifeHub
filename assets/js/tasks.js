@@ -1,8 +1,16 @@
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { collection, doc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, serverTimestamp, query, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { auth, db } from "./firebase-init.js?v=20261224-styles6";
+import { collection, doc, getDocs, addDoc, updateDoc, deleteDoc, serverTimestamp, query, where, orderBy, limit, startAfter } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { auth, db } from "./firebase-init.js?v=20261224-perf1";
+import { loadSharedProfile, loadSharedFamilies, loadSharedMembers, clearSharedCache } from "./shared-data.js?v=20261224-perf1";
 const $ = id => document.getElementById(id);
 let user = null, profileName = "", families = [], familyId = "", familyMembers = [], tasks = [], editingId = "";
+// 已完成待辦延遲分頁載入：首頁摘要只需要未完成，不抓全部歷史。
+let doneCursor = null, doneLoaded = false, doneHasMore = false;
+const DONE_PAGE_SIZE = 30;
+function resetDonePaging(){ doneCursor = null; doneLoaded = false; doneHasMore = false; }
+function sortTasks(list){
+  return list.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+}
 const loaderSeq={families:0,members:0,tasks:0};
 const nextLoaderSeq=key=>++loaderSeq[key];
 const isCurrentLoader=(key,seq)=>loaderSeq[key]===seq;
@@ -27,14 +35,8 @@ function updateScopeUI(){
 }
 async function loadFamilies(){
   const seq=nextLoaderSeq("families"),uid=user.uid;
-  const refs=await getDocs(collection(db,"users",uid,"familyRefs"));
+  families=await loadSharedFamilies(uid);
   if(!isCurrentLoader("families",seq)||user?.uid!==uid)return;
-  families=[];
-  for(const ref of refs.docs){
-    const snap=await getDoc(doc(db,"families",ref.id));
-    if(!isCurrentLoader("families",seq)||user?.uid!==uid)return;
-    if(snap.exists())families.push({id:ref.id,name:snap.data().name||"家庭"});
-  }
   $("taskFamily").replaceChildren(...families.map(f=>new Option(f.name,f.id)));
   if(families.length){familyId=families[0].id;$("taskFamily").value=familyId;await loadMembers();}
   else {familyId="";familyMembers=[];}
@@ -42,13 +44,12 @@ async function loadFamilies(){
   if(!families.length)$("taskScope").value="personal";
   updateScopeUI();
 }
-async function loadMembers(){
+async function loadMembers(force=false){
   const seq=nextLoaderSeq("members"),uid=user?.uid,targetFamilyId=familyId;
-  familyMembers=[];
-  if(!targetFamilyId)return;
-  const snap=await getDocs(collection(db,"families",targetFamilyId,"members"));
+  if(!targetFamilyId){familyMembers=[];return;}
+  const members=await loadSharedMembers(targetFamilyId,{force});
   if(!isCurrentLoader("members",seq)||user?.uid!==uid||familyId!==targetFamilyId)return;
-  familyMembers=snap.docs.map(d=>({uid:d.id,...d.data()}));
+  familyMembers=members;
   updateScopeUI();
 }
 function taskPath(id){
@@ -67,7 +68,7 @@ function render(){
   $("taskDueTodayCount").textContent="今日到期 "+dueToday+" 項";
   const filter=$("taskFilter").value;
   const shown=tasks.filter(t=>filter==="all"||(filter==="open"?t.status!=="done":t.status==="done"));
-  if(!shown.length){host.innerHTML='<p class="task-empty">目前沒有符合條件的事項。</p>';return;}
+  if(!shown.length){host.innerHTML='<p class="task-empty">目前沒有符合條件的事項。</p>';}
   shown.forEach(task=>{
     const row=document.createElement("article");row.className="task-row"+(task.status==="done"?" is-done":"");
     const check=document.createElement("input");check.type="checkbox";check.checked=task.status==="done";check.setAttribute("aria-label","完成 "+task.title);
@@ -85,14 +86,51 @@ function render(){
     const remove=document.createElement("button");remove.type="button";remove.className="text-button danger-text";remove.textContent="刪除";remove.addEventListener("click",()=>removeTask(task));
     actions.append(edit,remove);row.append(check,main,actions);host.append(row);
   });
+  if(filter!=="open"&&doneHasMore){
+    const more=document.createElement("button");more.type="button";more.className="secondary";more.textContent="載入更多已完成事項";
+    more.addEventListener("click",async()=>{more.disabled=true;try{await loadDonePage();}catch(error){notify("載入失敗："+(error.code||error.message),true);}});
+    host.append(more);
+  }
 }
 async function loadTasks(){
   if(!user)return;
   const seq=nextLoaderSeq("tasks"),uid=user.uid,scope=$("taskScope").value,targetFamilyId=familyId;
-  if(scope==="family"&&!targetFamilyId){tasks=[];render();return;}
-  const snap=await getDocs(query(currentCollection(),orderBy("createdAt","desc")));
+  if(scope==="family"&&!targetFamilyId){tasks=[];resetDonePaging();render();return;}
+  // 只抓未完成（首頁摘要與預設清單所需）；已完成切到篩選時才分頁抓。
+  const snap=await getDocs(query(currentCollection(),where("status","==","open")));
   if(!isCurrentLoader("tasks",seq)||user?.uid!==uid||$("taskScope").value!==scope||familyId!==targetFamilyId)return;
-  tasks=snap.docs.map(d=>({id:d.id,...d.data()}));
+  const openTasks=snap.docs.map(d=>({id:d.id,...d.data()}));
+  const doneTasks=doneLoaded?tasks.filter(t=>t.status==="done"):[];
+  tasks=sortTasks([...openTasks,...doneTasks]);
+  render();
+  if($("taskFilter").value!=="open"&&!doneLoaded)await loadDonePage();
+}
+async function loadDonePage(){
+  if(!user||(doneLoaded&&!doneHasMore))return;
+  const seq=nextLoaderSeq("tasks"),uid=user.uid,scope=$("taskScope").value,targetFamilyId=familyId;
+  if(scope==="family"&&!targetFamilyId)return;
+  let snap;
+  try{
+    const constraints=[where("status","==","done"),orderBy("createdAt","desc"),limit(DONE_PAGE_SIZE+1)];
+    if(doneCursor)constraints.push(startAfter(doneCursor));
+    snap=await getDocs(query(currentCollection(),...constraints));
+  }catch(error){
+    // 複合索引未建立時退回無排序查詢（功能正確、較慢），索引連結在 console。
+    if(error.code!=="failed-precondition"||doneCursor)throw error;
+    console.warn("已完成待辦分頁需要複合索引，先退回全抓：",error.message);
+    snap=await getDocs(query(currentCollection(),where("status","==","done")));
+    if(!isCurrentLoader("tasks",seq)||user?.uid!==uid||$("taskScope").value!==scope||familyId!==targetFamilyId)return;
+    const doneTasks=sortTasks(snap.docs.map(d=>({id:d.id,...d.data()})));
+    tasks=sortTasks([...tasks.filter(t=>t.status!=="done"),...doneTasks]);
+    doneLoaded=true;doneHasMore=false;doneCursor=null;render();return;
+  }
+  if(!isCurrentLoader("tasks",seq)||user?.uid!==uid||$("taskScope").value!==scope||familyId!==targetFamilyId)return;
+  doneHasMore=snap.docs.length>DONE_PAGE_SIZE;
+  const page=snap.docs.slice(0,DONE_PAGE_SIZE);
+  doneCursor=page.length?page[page.length-1]:doneCursor;
+  const known=new Set(tasks.map(t=>t.id));
+  tasks=sortTasks([...tasks,...page.filter(d=>!known.has(d.id)).map(d=>({id:d.id,...d.data()}))]);
+  doneLoaded=true;
   render();
 }
 function resetForm(){
@@ -110,7 +148,7 @@ async function saveTask(event){
     const wasEditing=!!editingId;
     if(wasEditing){const ref=taskPath(editingId);const existing=tasks.find(t=>t.id===editingId);await updateDoc(ref,{...payload,createdBy:existing.createdBy,createdByName:existing.createdByName,createdAt:existing.createdAt});}
     else await addDoc(currentCollection(),{...payload,createdAt:serverTimestamp()});
-    resetForm();await loadTasks();notify(wasEditing?"待辦事項已更新。":"待辦事項已新增。");
+    resetForm();resetDonePaging();tasks=tasks.filter(t=>t.status!=="done");await loadTasks();notify(wasEditing?"待辦事項已更新。":"待辦事項已新增。");
   }catch(error){console.error("儲存待辦失敗",error);notify("儲存失敗："+(error.code||error.message||"未知錯誤")+"。請確認最新版 Firestore Rules 已發布。",true);}
 }
 function editTask(task){
@@ -118,23 +156,23 @@ function editTask(task){
   $("taskAssignee").value=task.assigneeUid||"";$("taskSubmitButton").textContent="儲存修改";$("taskCancelEdit").hidden=false;$("taskTitle").focus();
 }
 async function toggleTask(task){
-  try{await updateDoc(taskPath(task.id),{status:task.status==="done"?"open":"done",updatedAt:serverTimestamp()});await loadTasks();}
+  try{await updateDoc(taskPath(task.id),{status:task.status==="done"?"open":"done",updatedAt:serverTimestamp()});resetDonePaging();tasks=tasks.filter(t=>t.status!=="done"&&t.id!==task.id);await loadTasks();}
   catch(error){notify("更新狀態失敗："+(error.code||error.message),true);}
 }
 async function removeTask(task){
   if(!confirm("確定刪除「"+task.title+"」？"))return;
-  try{await deleteDoc(taskPath(task.id));await loadTasks();notify("待辦事項已刪除。");}
+  try{await deleteDoc(taskPath(task.id));resetDonePaging();tasks=tasks.filter(t=>t.status!=="done"&&t.id!==task.id);await loadTasks();notify("待辦事項已刪除。");}
   catch(error){notify("刪除失敗："+(error.code||error.message),true);}
 }
-function open(){ $("taskModal").hidden=false;(async()=>{await loadMembers();await loadTasks();})().catch(error=>notify("載入待辦失敗："+(error.code||error.message),true));$("taskTitle").focus(); }
+function open(){ $("taskModal").hidden=false;(async()=>{await loadMembers(true);await loadTasks();})().catch(error=>notify("載入待辦失敗："+(error.code||error.message),true));$("taskTitle").focus(); }
 function close(){ $("taskModal").hidden=true;resetForm(); }
 
 $("taskForm").addEventListener("submit",saveTask);
 $("taskCancelEdit").addEventListener("click",resetForm);
-$("taskScope").addEventListener("change",async()=>{updateScopeUI();try{await loadTasks();}catch(error){notify("載入失敗："+(error.code||error.message),true);}});
-$("taskFamily").addEventListener("change",async()=>{familyId=$("taskFamily").value;try{await loadMembers();await loadTasks();}catch(error){notify("切換家庭失敗："+(error.code||error.message),true);}});
-$("taskFilter").addEventListener("change",render);
-$("taskRefreshButton").addEventListener("click",async()=>{try{await loadMembers();await loadTasks();}catch(error){notify("重新整理失敗："+(error.code||error.message),true);}});
+$("taskScope").addEventListener("change",async()=>{resetDonePaging();tasks=[];updateScopeUI();try{await loadTasks();}catch(error){notify("載入失敗："+(error.code||error.message),true);}});
+$("taskFamily").addEventListener("change",async()=>{familyId=$("taskFamily").value;resetDonePaging();tasks=[];try{await loadMembers();await loadTasks();}catch(error){notify("切換家庭失敗："+(error.code||error.message),true);}});
+$("taskFilter").addEventListener("change",async()=>{render();if($("taskFilter").value!=="open"&&!doneLoaded){try{await loadDonePage();}catch(error){notify("載入已完成事項失敗："+(error.code||error.message),true);}}});
+$("taskRefreshButton").addEventListener("click",async()=>{resetDonePaging();tasks=tasks.filter(t=>t.status!=="done");try{await loadMembers(true);await loadTasks();}catch(error){notify("重新整理失敗："+(error.code||error.message),true);}});
 $("openTasksButton").addEventListener("click",open);
 $("taskCloseButton").addEventListener("click",close);
 $("taskModal").addEventListener("click",event=>{if(event.target.matches("[data-close-tasks]"))close();});
@@ -151,7 +189,7 @@ onAuthStateChanged(auth,async nextUser=>{
   user=nextUser;
   if(!user){
     Object.keys(loaderSeq).forEach(key=>loaderSeq[key]++);
-    profileName="";families=[];familyId="";familyMembers=[];tasks=[];editingId="";
+    profileName="";families=[];familyId="";familyMembers=[];tasks=[];editingId="";resetDonePaging();clearSharedCache();
     $("openTasksButton").disabled=true;$("taskSignInHint").hidden=false;
     $("taskModal").hidden=true;document.body.classList.remove("modal-open");
     resetForm();$("taskScope").value="personal";
@@ -159,7 +197,7 @@ onAuthStateChanged(auth,async nextUser=>{
   }
   $("openTasksButton").disabled=false;$("taskSignInHint").hidden=true;
   try{
-    const profile=await getDoc(doc(db,"users",user.uid));profileName=profile.exists()?profile.data().displayName||"": "";
+    const profile=await loadSharedProfile(user.uid);profileName=profile.displayName;
     await loadFamilies();await loadTasks();
   }catch(error){console.error("初始化待辦模組失敗",error);notify("待辦模組初始化失敗："+(error.code||error.message),true);}
 });
