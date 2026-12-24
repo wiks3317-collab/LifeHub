@@ -1241,3 +1241,38 @@ input[type=file]{color:var(--text)}
 }
 @media(hover:none){.module:hover{transform:none;box-shadow:var(--shadow)}}
 @media(prefers-reduced-motion:reduce){.module,.module-action{transition:none}}
+
+
+/* LifeHub module dashboard summaries */
+.home-module-summary{display:grid;gap:6px;margin:2px 0 14px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);font-size:11px;line-height:1.45}
+.home-module-summary>strong{font-size:13px;font-weight:750}
+.home-module-summary>span{color:var(--muted)}
+.task-home-stats{margin:2px 0 14px;padding:11px 12px}
+.task-home-stats strong{font-size:13px}
+.task-home-stats span{font-size:11px}
+.notes-home-summary #notesHomeLatest{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.assets-home-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:10px 8px}
+.assets-home-summary>div{min-width:0}
+.assets-home-summary span,.assets-home-summary strong{display:block}
+.assets-home-summary span{font-size:10px;color:var(--muted)}
+.assets-home-summary strong{margin-top:3px;font-size:clamp(10px,1.2vw,13px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.assets-home-summary .net strong{color:var(--accent)}
+.vehicles-home-summary{gap:5px}
+.vehicles-home-summary strong{font-size:13px}
+.home-module-summary.is-empty{color:var(--muted)}
+/* Consistent modal surfaces and header hierarchy across all LifeHub modules */
+.finance-modal .finance-panel,.task-modal .task-panel,.life-modal .life-panel,.food-modal .food-panel{overscroll-behavior:contain;scrollbar-gutter:stable}
+.finance-modal-header,.task-header,.life-header,.food-header{padding-bottom:13px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.finance-modal-header h2,.task-header h2,.life-header h2,.food-header h2{font-size:22px;line-height:1.35}
+.task-header h2{margin:3px 0 0}
+.life-header{margin-bottom:16px}
+.finance-modal-header{margin-bottom:16px}
+.food-header{margin-bottom:16px}
+.finance-modal .finance-panel,.task-modal .task-panel,.life-modal .life-panel,.food-modal .food-panel{background:var(--panel);color:var(--text)}
+.finance-modal .finance-panel :focus-visible,.task-modal .task-panel :focus-visible,.life-modal .life-panel :focus-visible,.food-modal .food-panel :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:760px){
+ .home-module-summary{margin:0 0 12px;padding:9px 11px;gap:4px}
+ .assets-home-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:9px 7px}
+ .assets-home-summary strong{font-size:clamp(9px,2.7vw,12px)}
+ .finance-modal .finance-panel,.task-modal .task-panel,.life-modal .life-panel,.food-modal .food-panel{padding-top:calc(18px + env(safe-area-inset-top));padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+}
