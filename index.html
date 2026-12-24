@@ -5,9 +5,11 @@
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
 <meta name="theme-color" content="#fff7f3">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("lifehub-theme")||"light";var st=localStorage.getItem("lifehub-style");document.documentElement.dataset.style=["cute","tech","literary","industrial","minimal","retro"].includes(st)?st:"cute"}catch(e){}</script>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://api.open-meteo.com">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/app.css?v=20261224-perf1">
+<link rel="stylesheet" href="assets/css/app.css?v=20261224-perf2">
 <title>LifeHub｜生活管理中心</title>
 </head>
 <body>
@@ -16,7 +18,7 @@
 <section class="weather-dashboard" aria-labelledby="weatherHeading">
   <div class="weather-current">
     <div class="weather-topline"><div class="weather-title-group"><p class="eyebrow">LOCAL WEATHER</p><div class="weather-title-row"><h1 id="weatherHeading">即時天氣</h1><p id="weatherLocation" class="weather-location">正在取得裝置位置…</p></div></div><button id="weatherRefreshButton" class="weather-refresh" type="button" aria-label="重新整理天氣" title="重新整理天氣">↻</button></div>
-    <div class="weather-now"><div id="weatherIcon" class="weather-main-icon" aria-hidden="true">🌤️</div><div class="weather-condition"><strong id="weatherTemperature" class="weather-temperature">--°</strong><p id="weatherDescription" class="weather-description">載入中</p></div><div class="weather-details"><div class="weather-feels-tile"><span>體感溫度</span><strong id="weatherFeelsLike">--°</strong></div><div><span>相對濕度</span><strong id="weatherHumidity">--%</strong></div><div><span>風速</span><strong id="weatherWind">-- km/h</strong></div><div><span>目前降水</span><strong id="weatherRain">-- mm</strong></div></div></div>
+    <div class="weather-now"><div id="weatherIcon" class="weather-main-icon" aria-hidden="true"></div><div class="weather-condition"><strong id="weatherTemperature" class="weather-temperature">--°</strong><p id="weatherDescription" class="weather-description">載入中</p></div><div class="weather-details"><div class="weather-feels-tile"><span>體感溫度</span><strong id="weatherFeelsLike">--°</strong></div><div><span>相對濕度</span><strong id="weatherHumidity">--%</strong></div><div><span>風速</span><strong id="weatherWind">-- km/h</strong></div><div><span>目前降水</span><strong id="weatherRain">-- mm</strong></div></div></div>
     <p id="weatherMessage" class="weather-message" role="status" aria-live="polite">正在載入天氣資訊…</p>
   </div>
   <div class="weather-forecast"><div class="weather-forecast-heading"><h2>未來天氣</h2><div class="weather-chart-meta"><span class="weather-chart-temp-label"><i></i>氣溫</span><span id="weatherUpdated" class="weather-chart-updated"></span></div></div><div id="weatherHourly" class="weather-hourly"><p class="weather-empty">正在載入預報…</p></div></div>
@@ -231,9 +233,10 @@
 </div>
 
 </main>
-<script type="module" src="assets/js/app.js?v=20261224-perf1"></script>
-<script type="module" src="assets/js/tasks.js?v=20261224-perf1"></script>
-<script type="module" src="assets/js/life-modules.js?v=20261224-perf1"></script>
-<script defer src="assets/js/dialog-a11y.js?v=20261224-perf1"></script>
+<script type="module">import{initWeatherModule}from"./assets/js/weather.js?v=20261224-perf2";initWeatherModule();</script>
+<script type="module" src="assets/js/app.js?v=20261224-perf2"></script>
+<script type="module" src="assets/js/tasks.js?v=20261224-perf2"></script>
+<script type="module" src="assets/js/life-modules.js?v=20261224-perf2"></script>
+<script defer src="assets/js/dialog-a11y.js?v=20261224-perf2"></script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body></html>

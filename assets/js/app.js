@@ -3,15 +3,14 @@ import {
   doc, getDoc, setDoc, serverTimestamp, collection,
   getDocs, writeBatch, query, where, deleteDoc, updateDoc, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "../../config/firebase-config.js?v=20261224-perf1";
-import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261224-perf1";
-import { initFoodModule } from "./food.js?v=20261224-perf1";
-import { initWeatherModule } from "./weather.js?v=20261224-perf1";
+import { firebaseConfig } from "../../config/firebase-config.js?v=20261224-perf2";
+import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261224-perf2";
+import { initFoodModule } from "./food.js?v=20261224-perf2";
 import {
   loadSharedProfile, loadSharedFamilies, loadSharedMembers,
   clearSharedCache, invalidateFamilies, invalidateMembers, updateCachedProfileName,
-} from "./shared-data.js?v=20261224-perf1";
-import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20261224-perf1";
+} from "./shared-data.js?v=20261224-perf2";
+import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20261224-perf2";
 
 
 const $ = id => document.getElementById(id);
@@ -22,7 +21,7 @@ const configReady = !!firebaseConfig && requiredKeys.every(key =>
 );
 let auth = null, db = null, activeUser = null, activeFamilyId = null, activeRole = null, families = [], activeMembers = new Map(), profileDisplayName = "", transactions = [], loadedTxRanges = [], recurringItems = [], currentBudget = null, editingTransactionId = null, editingRecurringId = null;
 const foodModule = initFoodModule();
-initWeatherModule();
+/* 天氣模組由 index.html 獨立載入，不等 Firebase SDK */
 const defaultCategories={income:["薪資","獎金","投資收益","其他收入"],expense:["餐飲","交通","居住","家庭用品","醫療","教育","娛樂","其他支出"]};
 let categorySettings={incomeCategories:[...defaultCategories.income],expenseCategories:[...defaultCategories.expense],disabledIncomeCategories:[],disabledExpenseCategories:[]};
 let budgetCategories=[...defaultCategories.expense];
