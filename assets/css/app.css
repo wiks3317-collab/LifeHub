@@ -1670,13 +1670,13 @@ button:hover:not(:disabled){border-color:var(--pink);background:var(--accent-sof
 
 /* ---------- 極簡風 minimal (Notion) ---------- */
 :root[data-style=minimal]{--bg:#f6f5f4;--panel:#ffffff;--surface-soft:#fafaf9;--surface-alt:#f1efec;--control-bg:#ffffff;
-  --text:#37352f;--muted:#5d5b54;--line:#e5e3df;--accent:#5645d4;--accent-soft:#eeebfa;--pink:#5645d4;
+  --text:#37352f;--muted:#5d5b54;--line:#e5e3df;--accent:#5645d4;--accent-soft:#eeebfa;--pink:#5645d4;--mint:#0f7b6c;
   --success:#1f6f4a;--success-soft:#e5f5ed;--danger:#b42318;--danger-soft:#fdeceb;
   --welcome-start:#f6f5f4;--welcome-mid:#eeebfa;--welcome-end:#f3efe9;
   --shadow:0 1px 2px rgba(55,53,47,.05),0 4px 12px rgba(55,53,47,.05)}
 :root[data-style=minimal][data-theme=dark]{color-scheme:dark;--bg:#191919;--panel:#202020;--surface-soft:#232323;
   --surface-alt:#262626;--control-bg:#1e1e1e;--text:#e8e6e3;--muted:#a8a29e;--line:#37352f;--accent:#9b8cf0;
-  --accent-soft:#2e2a45;--pink:#9b8cf0;--success:#7fe0b2;--success-soft:#1e3329;--danger:#ff9d9d;--danger-soft:#3d2323;
+  --accent-soft:#2e2a45;--pink:#9b8cf0;--mint:#4dab9a;--success:#7fe0b2;--success-soft:#1e3329;--danger:#ff9d9d;--danger-soft:#3d2323;
   --welcome-start:#232323;--welcome-mid:#2e2a45;--welcome-end:#26221e;--shadow:0 1px 2px rgba(0,0,0,.3)}
 :root[data-style=minimal] body{background:var(--bg)}
 :root[data-style=minimal] .topbar{background:var(--panel);backdrop-filter:none;border-bottom:1px solid var(--line)}
@@ -1690,9 +1690,19 @@ button:hover:not(:disabled){border-color:var(--pink);background:var(--accent-sof
 :root[data-style=minimal] .primary,:root[data-style=minimal] .top-actions .primary,:root[data-style=minimal] .module-action.primary,
 :root[data-style=minimal] .finance-module>.finance-entry-button,:root[data-style=minimal] .food-module #openFoodButton,
 :root[data-style=minimal] .profile-actions button,:root[data-style=minimal] .family-form button,
+:root[data-style=minimal] .invite-tools button,:root[data-style=minimal] .xlsx-export-button,
+:root[data-style=minimal] .budget-form-actions #saveBudgetButton,
 :root[data-style=minimal] .transaction-actions #saveTransactionButton{
   background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important;box-shadow:none}
-:root[data-style=minimal][data-theme=dark] .primary,:root[data-style=minimal][data-theme=dark] .module-action.primary{color:#191919!important}
+:root[data-style=minimal][data-theme=dark] .primary,:root[data-style=minimal][data-theme=dark] .module-action.primary,
+:root[data-style=minimal][data-theme=dark] .finance-module>.finance-entry-button,
+:root[data-style=minimal][data-theme=dark] .food-module #openFoodButton,
+:root[data-style=minimal][data-theme=dark] .profile-actions button,
+:root[data-style=minimal][data-theme=dark] .family-form button,
+:root[data-style=minimal][data-theme=dark] .invite-tools button,
+:root[data-style=minimal][data-theme=dark] .xlsx-export-button,
+:root[data-style=minimal][data-theme=dark] .budget-form-actions #saveBudgetButton,
+:root[data-style=minimal][data-theme=dark] .transaction-actions #saveTransactionButton{color:#191919!important}
 :root[data-style=minimal] :where(input:not([type=hidden]),select,textarea){border-radius:8px;border:1px solid var(--line)}
 :root[data-style=minimal] .tag,:root[data-style=minimal] .status{border-radius:6px}
 :root[data-style=minimal] .home-module-summary,:root[data-style=minimal] .weather-details>div{border-radius:10px;border:1px solid var(--line)}
@@ -1828,11 +1838,39 @@ button:hover:not(:disabled){border-color:var(--pink);background:var(--accent-sof
 :root[data-style=industrial] .profile-avatar,:root[data-style=industrial] .top-actions .account-settings-btn{background:var(--accent-soft)}
 
 /* 極簡風 ← Notion spec check: primary #5645d4 / pressed #4534b3,
-   radius lg 12 cards / md 8 buttons, pastel card tints for summary */
-:root[data-style=minimal] .primary:hover,:root[data-style=minimal] .module-action.primary:hover{background:#4534b3!important}
-:root[data-style=minimal][data-theme=dark] .primary:hover{background:#b3a6f5!important}
-:root[data-style=minimal] .home-module-summary{background:#fde0ec;border-color:#f3c6da}
-:root[data-style=minimal][data-theme=dark] .home-module-summary{background:#2e2a45;border-color:#453d6b}
+   radius lg 12 cards / md 8 buttons, neutral warm-gray summary
+   (surface-alt #f1efec / dark #262626, line border — no pink tint) */
+:root[data-style=minimal] .primary:hover:not(:disabled),:root[data-style=minimal] .module-action.primary:hover:not(:disabled),
+:root[data-style=minimal] .finance-module>.finance-entry-button:hover:not(:disabled),
+:root[data-style=minimal] .food-module #openFoodButton:hover:not(:disabled),
+:root[data-style=minimal] .profile-actions button:hover:not(:disabled),
+:root[data-style=minimal] .family-form button:hover:not(:disabled),
+:root[data-style=minimal] .invite-tools button:hover:not(:disabled),
+:root[data-style=minimal] .xlsx-export-button:hover:not(:disabled),
+:root[data-style=minimal] .budget-form-actions #saveBudgetButton:hover:not(:disabled),
+:root[data-style=minimal] .transaction-actions #saveTransactionButton:hover:not(:disabled){background:#4534b3!important;border-color:#4534b3!important}
+:root[data-style=minimal][data-theme=dark] .primary:hover:not(:disabled),
+:root[data-style=minimal][data-theme=dark] .module-action.primary:hover:not(:disabled),
+:root[data-style=minimal][data-theme=dark] .finance-module>.finance-entry-button:hover:not(:disabled),
+:root[data-style=minimal][data-theme=dark] .food-module #openFoodButton:hover:not(:disabled),
+:root[data-style=minimal][data-theme=dark] .profile-actions button:hover:not(:disabled),
+:root[data-style=minimal][data-theme=dark] .family-form button:hover:not(:disabled),
+:root[data-style=minimal][data-theme=dark] .invite-tools button:hover:not(:disabled),
+:root[data-style=minimal][data-theme=dark] .xlsx-export-button:hover:not(:disabled),
+:root[data-style=minimal][data-theme=dark] .budget-form-actions #saveBudgetButton:hover:not(:disabled),
+:root[data-style=minimal][data-theme=dark] .transaction-actions #saveTransactionButton:hover:not(:disabled){background:#b3a6f5!important;border-color:#b3a6f5!important}
+:root[data-style=minimal] .home-module-summary{background:var(--surface-alt);border-color:var(--line)}
+/* 極簡風粉色殘留清理: cute base 的硬編碼玫瑰色不經 token，逐項覆寫 */
+:root[data-style=minimal] .module:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));
+  box-shadow:0 8px 24px rgba(55,53,47,.08)}
+:root[data-style=minimal][data-theme=dark] .module:hover{box-shadow:0 8px 24px rgba(0,0,0,.35)}
+:root[data-style=minimal] .budget-progress-fill:not(.near):not(.over){background:var(--accent)}
+:root[data-style=minimal] .task-row>input,:root[data-style=minimal] .life-inline-check input{accent-color:var(--accent)}
+:root[data-style=minimal] .account-settings-btn .settings-gear path{fill:var(--muted)}
+:root[data-style=minimal] .account-modal-backdrop,:root[data-style=minimal] .finance-modal-backdrop,
+:root[data-style=minimal] .task-modal-backdrop,:root[data-style=minimal] .life-modal-backdrop,
+:root[data-style=minimal] .food-modal-backdrop,:root[data-style=minimal] .transaction-edit-backdrop{
+  background:rgba(55,53,47,.45)}
 :root[data-style=minimal] .eyebrow{letter-spacing:.08em;color:var(--accent)}
 :root[data-style=minimal] h1,:root[data-style=minimal] h2{letter-spacing:-.01em}
 
