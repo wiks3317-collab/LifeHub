@@ -5,7 +5,7 @@ import {
   persistentLocalCache, persistentMultipleTabManager,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check.js";
-import { firebaseConfig, appCheckSiteKey } from "../../config/firebase-config.js?v=20261224-perf2";
+import { firebaseConfig, appCheckSiteKey } from "../../config/firebase-config.js?v=20261224-perf3";
 
 // 唯一 Firebase 初始化入口：App Check 必須在 getAuth/getFirestore 前完成。
 const existing = getApps().some(x => x.name === "[DEFAULT]");

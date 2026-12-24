@@ -1,7 +1,7 @@
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {collection,doc,getDocs,addDoc,updateDoc,deleteDoc,serverTimestamp,query,where,orderBy,limit,startAfter,getCountFromServer,getAggregateFromServer,sum} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import {auth,db} from "./firebase-init.js?v=20261224-perf2";
-import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20261224-perf2";
+import {auth,db} from "./firebase-init.js?v=20261224-perf3";
+import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20261224-perf3";
 const $=id=>document.getElementById(id);
 let user=null,profileName="",families=[],familyId="",members=[],notes=[],assets=[],vehicles=[],vehicleServices=[],editIds={note:"",asset:"",vehicle:""};
 // 延遲載入狀態：首頁只載摘要（count/彙總/最近一筆），完整清單點開模組才抓，
@@ -42,10 +42,43 @@ async function loadFamilies(){
  const hint=$("lifeModulesFamilyHint");hint.hidden=!!familyId;
  await loadHomeSummaries();
 }
+const SUMMARY_SNAPSHOT_KEY="lifehub-home-summaries";
+function renderSummarySnapshot(){
+ try{
+  const s=JSON.parse(localStorage.getItem(SUMMARY_SNAPSHOT_KEY)||"null");
+  if(!s||s.familyId!==familyId)return;
+  notesSummary=s.notesSummary||notesSummary;serviceCount=s.serviceCount||0;
+  updateNotesHomeSummary();
+  updateAssetsHomeSummary(s.assetsTotal||0,s.liabilitiesTotal||0);
+  $("vehiclesHomeCount").textContent=(s.vehicleCount||0)+" 輛車輛";
+  $("vehiclesHomeDeadlines").textContent=(s.dueSoon||0)+" 項期限需留意";
+  $("vehiclesHomeServices").textContent="保養／維修紀錄 "+serviceCount+" 筆";
+ }catch(e){}
+}
+function saveSummarySnapshot(){
+ try{
+  const today=new Date();today.setHours(0,0,0,0);
+  const dueSoon=vehicles.reduce((count,v)=>count+[v.insurance,v.inspection,v.licenseTax,v.fuelTax].filter(value=>{
+   if(!value)return false;const date=new Date(value+"T00:00:00");return Math.ceil((date-today)/86400000)<=30;
+  }).length,0);
+  localStorage.setItem(SUMMARY_SNAPSHOT_KEY,JSON.stringify({
+   familyId,notesSummary,serviceCount,vehicleCount:vehicles.length,dueSoon,
+   assetsTotal:Number(($("assetsHomeTotal").textContent||"").replace(/[^0-9.-]/g,""))||0,
+   liabilitiesTotal:Number(($("assetsHomeLiability").textContent||"").replace(/[^0-9.-]/g,""))||0,
+  }));
+ }catch(e){}
+}
 async function loadHomeSummaries(){
  if(!familyId){notesSummary={count:0,pinned:0,latestTitle:""};serviceCount=0;updateNotesHomeSummary();updateAssetsHomeSummary(0,0);updateVehiclesHomeSummary();return;}
+ renderSummarySnapshot(); // 先顯示上次摘要，背景抓最新後覆蓋
  await Promise.allSettled([loadNotesSummary(),loadAssetsSummary(),loadVehiclesSummary()]);
+ saveSummarySnapshot();
 }
+window.addEventListener("lifehub:shared-refreshed",event=>{
+ if(!user)return;
+ if(event.detail?.kind==="families")loadFamilies();
+ else if(event.detail?.kind==="members")loadMembers();
+});
 function chooseFamily(id){
  familyId=id;setFamilyOptions();resetPaging();
  notes=[];assets=[];vehicles=[];vehicleServices=[];

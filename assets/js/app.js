@@ -1,16 +1,16 @@
 import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
   doc, getDoc, setDoc, serverTimestamp, collection,
-  getDocs, writeBatch, query, where, deleteDoc, updateDoc, runTransaction
+  getDocs, getDocsFromCache, writeBatch, query, where, deleteDoc, updateDoc, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "../../config/firebase-config.js?v=20261224-perf2";
-import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261224-perf2";
-import { initFoodModule } from "./food.js?v=20261224-perf2";
+import { firebaseConfig } from "../../config/firebase-config.js?v=20261224-perf3";
+import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261224-perf3";
+import { initFoodModule } from "./food.js?v=20261224-perf3";
 import {
   loadSharedProfile, loadSharedFamilies, loadSharedMembers,
   clearSharedCache, invalidateFamilies, invalidateMembers, updateCachedProfileName,
-} from "./shared-data.js?v=20261224-perf2";
-import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20261224-perf2";
+} from "./shared-data.js?v=20261224-perf3";
+import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20261224-perf3";
 
 
 const $ = id => document.getElementById(id);
@@ -21,6 +21,13 @@ const configReady = !!firebaseConfig && requiredKeys.every(key =>
 );
 let auth = null, db = null, activeUser = null, activeFamilyId = null, activeRole = null, families = [], activeMembers = new Map(), profileDisplayName = "", transactions = [], loadedTxRanges = [], recurringItems = [], currentBudget = null, editingTransactionId = null, editingRecurringId = null;
 const foodModule = initFoodModule();
+// 本機快取先渲染、背景抓到不同資料時，重新載入家庭與成員顯示
+window.addEventListener("lifehub:shared-refreshed", (event) => {
+  if (!activeUser) return;
+  const kind = event.detail?.kind;
+  if (kind === "families") loadFamilies(activeUser);
+  else if (kind === "members" && activeFamilyId) selectFamily(activeFamilyId);
+});
 /* 天氣模組由 index.html 獨立載入，不等 Firebase SDK */
 const defaultCategories={income:["薪資","獎金","投資收益","其他收入"],expense:["餐飲","交通","居住","家庭用品","醫療","教育","娛樂","其他支出"]};
 let categorySettings={incomeCategories:[...defaultCategories.income],expenseCategories:[...defaultCategories.expense],disabledIncomeCategories:[],disabledExpenseCategories:[]};
@@ -162,6 +169,7 @@ async function loadProfile(user) {
   $("profileUid").textContent = user.uid;
   $("profileAvatar").textContent = (user.displayName || user.email || "U").trim().charAt(0).toUpperCase();
   message("profileMessage", "正在讀取個人資料…");
+  const familiesPromise = loadFamilies(user); // 與個人資料平行，不互相等
   try {
     const profile = await loadSharedProfile(user.uid);
     if (!isCurrentLoader("profile",seq) || activeUser?.uid !== user.uid) return;
@@ -175,7 +183,12 @@ async function loadProfile(user) {
     console.error("讀取個人資料失敗", error);
     setProfileMessage("讀取失敗：" + (error.code || error.message || "未知錯誤") + "。請確認 Firestore Rules。", true);
   }
-  if (isCurrentLoader("profile",seq) && activeUser?.uid === user.uid) await loadFamilies(user);
+  await familiesPromise;
+  // 個人資料若比家庭清單晚到，補做一次成員名稱同步
+  if (profileDisplayName && families.length && activeUser?.uid === user.uid) {
+    await syncOwnMemberName(user, profileDisplayName, families.map(f => f.id));
+    invalidateMembers();
+  }
 }
 
 async function loadFamilies(user, { force = false } = {}) {
@@ -543,7 +556,16 @@ async function ensureTransactionsRange(familyId, start, end) {
   if (rangeCovered(loadedTxRanges, start, end)) return;
   const constraints = [where("date", ">=", start)];
   if (end) constraints.push(where("date", "<", end));
-  const snapshot = await getDocs(query(collection(db, "families", familyId, "transactions"), ...constraints));
+  const q = query(collection(db, "families", familyId, "transactions"), ...constraints);
+  // 先用本機快取渲染（幾乎即時），再抓伺服器最新覆蓋
+  try {
+    const cached = await getDocsFromCache(q);
+    if (activeFamilyId === familyId && !cached.empty) {
+      transactions = mergeById(transactions, cached.docs.map(item => ({ id: item.id, ...item.data() })));
+      renderTransactions();
+    }
+  } catch (e) {}
+  const snapshot = await getDocs(q);
   if (activeFamilyId !== familyId) return;
   transactions = mergeById(transactions, snapshot.docs.map(item => ({ id: item.id, ...item.data() })));
   loadedTxRanges.push({ start, end });

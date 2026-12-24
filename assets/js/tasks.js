@@ -1,7 +1,7 @@
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { collection, doc, getDocs, addDoc, updateDoc, deleteDoc, serverTimestamp, query, where, orderBy, limit, startAfter } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { auth, db } from "./firebase-init.js?v=20261224-perf2";
-import { loadSharedProfile, loadSharedFamilies, loadSharedMembers, clearSharedCache } from "./shared-data.js?v=20261224-perf2";
+import { collection, doc, getDocs, getDocsFromCache, addDoc, updateDoc, deleteDoc, serverTimestamp, query, where, orderBy, limit, startAfter } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { auth, db } from "./firebase-init.js?v=20261224-perf3";
+import { loadSharedProfile, loadSharedFamilies, loadSharedMembers, clearSharedCache } from "./shared-data.js?v=20261224-perf3";
 const $ = id => document.getElementById(id);
 let user = null, profileName = "", families = [], familyId = "", familyMembers = [], tasks = [], editingId = "";
 // 已完成待辦延遲分頁載入：首頁摘要只需要未完成，不抓全部歷史。
@@ -97,7 +97,17 @@ async function loadTasks(){
   const seq=nextLoaderSeq("tasks"),uid=user.uid,scope=$("taskScope").value,targetFamilyId=familyId;
   if(scope==="family"&&!targetFamilyId){tasks=[];resetDonePaging();render();return;}
   // 只抓未完成（首頁摘要與預設清單所需）；已完成切到篩選時才分頁抓。
-  const snap=await getDocs(query(currentCollection(),where("status","==","open")));
+  // 先用本機快取渲染，再抓伺服器最新覆蓋。
+  const openQuery=query(currentCollection(),where("status","==","open"));
+  try{
+    const cached=await getDocsFromCache(openQuery);
+    if(!cached.empty&&isCurrentLoader("tasks",seq)&&user?.uid===uid){
+      const doneTasks0=doneLoaded?tasks.filter(t=>t.status==="done"):[];
+      tasks=sortTasks([...cached.docs.map(d=>({id:d.id,...d.data()})),...doneTasks0]);
+      render();
+    }
+  }catch(e){}
+  const snap=await getDocs(openQuery);
   if(!isCurrentLoader("tasks",seq)||user?.uid!==uid||$("taskScope").value!==scope||familyId!==targetFamilyId)return;
   const openTasks=snap.docs.map(d=>({id:d.id,...d.data()}));
   const doneTasks=doneLoaded?tasks.filter(t=>t.status==="done"):[];
@@ -184,6 +194,11 @@ window.addEventListener("lifehub:profile-name",event=>{
   profileName=displayName;
   familyMembers=familyMembers.map(m=>m.uid===uid?{...m,displayName}:m);
   updateScopeUI();render();
+});
+window.addEventListener("lifehub:shared-refreshed",async event=>{
+ if(!user)return;
+ if(event.detail?.kind==="families"){await loadFamilies();await loadTasks();}
+ else if(event.detail?.kind==="members"){await loadFamilies();}
 });
 onAuthStateChanged(auth,async nextUser=>{
   user=nextUser;
