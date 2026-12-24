@@ -1,6 +1,6 @@
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { collection, doc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, serverTimestamp, query, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { auth, db } from "./firebase-init.js?v=20261224-styles5";
+import { auth, db } from "./firebase-init.js?v=20261224-styles6";
 const $ = id => document.getElementById(id);
 let user = null, profileName = "", families = [], familyId = "", familyMembers = [], tasks = [], editingId = "";
 const loaderSeq={families:0,members:0,tasks:0};
@@ -11,6 +11,8 @@ const escapeText = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&
 const today = () => { const d = new Date(); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-"); };
 const dateLabel = value => value ? new Date(value+"T00:00:00").toLocaleDateString("zh-TW",{month:"numeric",day:"numeric",weekday:"short"}) : "未設定期限";
 const notify = (text,error=false) => { $("taskMessage").textContent=text; $("taskMessage").classList.toggle("error",error); };
+// 負責人名稱以 uid 對照目前成員最新名稱，assigneeName 快照只作已離開成員的備援。
+const memberDisplayName=(uid,fallback="")=>{const m=uid?familyMembers.find(x=>x.uid===uid):null;return (m&&typeof m.displayName==="string"&&m.displayName.trim())?m.displayName:(fallback||"");};
 
 function currentCollection(){ return $("taskScope").value === "family" ? collection(db,"families",familyId,"tasks") : collection(db,"users",user.uid,"tasks"); }
 function updateScopeUI(){
@@ -18,8 +20,10 @@ function updateScopeUI(){
   $("taskFamilyPicker").hidden=!familyMode;
   $("taskAssigneeField").hidden=!familyMode;
   $("taskFamilyPicker").disabled=!families.length;
+  const selectedAssignee=$("taskAssignee").value;
   $("taskAssignee").replaceChildren(new Option("不指定負責人",""));
   familyMembers.forEach(member=>$("taskAssignee").add(new Option(member.displayName || member.email || "家庭成員",member.uid)));
+  $("taskAssignee").value=[...$("taskAssignee").options].some(o=>o.value===selectedAssignee)?selectedAssignee:"";
 }
 async function loadFamilies(){
   const seq=nextLoaderSeq("families"),uid=user.uid;
@@ -74,7 +78,7 @@ function render(){
     const due=document.createElement("span");due.textContent=dateLabel(task.dueDate);if(task.status!=="done"&&task.dueDate&&task.dueDate<today())due.className="task-overdue";
     const priority=document.createElement("span");priority.className="task-priority "+(task.priority||"normal");priority.textContent=({high:"高優先",normal:"一般",low:"低優先"})[task.priority]||"一般";
     meta.append(due,priority);
-    if(task.assigneeName){const assignee=document.createElement("span");assignee.textContent="負責："+task.assigneeName;meta.append(assignee);}
+    const assigneeName=memberDisplayName(task.assigneeUid,task.assigneeName);if(assigneeName){const assignee=document.createElement("span");assignee.textContent="負責："+assigneeName;meta.append(assignee);}
     if(task.note){const note=document.createElement("small");note.textContent=task.note;main.append(title,meta,note);}else main.append(title,meta);
     const actions=document.createElement("div");actions.className="task-row-actions";
     const edit=document.createElement("button");edit.type="button";edit.className="text-button";edit.textContent="編輯";edit.addEventListener("click",()=>editTask(task));
@@ -122,7 +126,7 @@ async function removeTask(task){
   try{await deleteDoc(taskPath(task.id));await loadTasks();notify("待辦事項已刪除。");}
   catch(error){notify("刪除失敗："+(error.code||error.message),true);}
 }
-function open(){ $("taskModal").hidden=false;loadTasks().catch(error=>notify("載入待辦失敗："+(error.code||error.message),true));$("taskTitle").focus(); }
+function open(){ $("taskModal").hidden=false;(async()=>{await loadMembers();await loadTasks();})().catch(error=>notify("載入待辦失敗："+(error.code||error.message),true));$("taskTitle").focus(); }
 function close(){ $("taskModal").hidden=true;resetForm(); }
 
 $("taskForm").addEventListener("submit",saveTask);
@@ -130,12 +134,19 @@ $("taskCancelEdit").addEventListener("click",resetForm);
 $("taskScope").addEventListener("change",async()=>{updateScopeUI();try{await loadTasks();}catch(error){notify("載入失敗："+(error.code||error.message),true);}});
 $("taskFamily").addEventListener("change",async()=>{familyId=$("taskFamily").value;try{await loadMembers();await loadTasks();}catch(error){notify("切換家庭失敗："+(error.code||error.message),true);}});
 $("taskFilter").addEventListener("change",render);
-$("taskRefreshButton").addEventListener("click",()=>loadTasks().catch(error=>notify("重新整理失敗："+(error.code||error.message),true)));
+$("taskRefreshButton").addEventListener("click",async()=>{try{await loadMembers();await loadTasks();}catch(error){notify("重新整理失敗："+(error.code||error.message),true);}});
 $("openTasksButton").addEventListener("click",open);
 $("taskCloseButton").addEventListener("click",close);
 $("taskModal").addEventListener("click",event=>{if(event.target.matches("[data-close-tasks]"))close();});
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("taskModal").hidden)close();});
 
+window.addEventListener("lifehub:profile-name",event=>{
+  const {uid,displayName}=event.detail||{};
+  if(!user||uid!==user.uid||!displayName)return;
+  profileName=displayName;
+  familyMembers=familyMembers.map(m=>m.uid===uid?{...m,displayName}:m);
+  updateScopeUI();render();
+});
 onAuthStateChanged(auth,async nextUser=>{
   user=nextUser;
   if(!user){

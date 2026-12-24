@@ -1,15 +1,26 @@
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {collection,doc,getDoc,getDocs,addDoc,updateDoc,deleteDoc,serverTimestamp,query,orderBy} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import {auth,db} from "./firebase-init.js?v=20261224-styles5";
+import {auth,db} from "./firebase-init.js?v=20261224-styles6";
 const $=id=>document.getElementById(id);
 let user=null,profileName="",families=[],familyId="",members=[],notes=[],assets=[],vehicles=[],vehicleServices=[],editIds={note:"",asset:"",vehicle:""};
-const loaderSeq={families:0,notes:0,assets:0,vehicles:0};
+const loaderSeq={families:0,members:0,notes:0,assets:0,vehicles:0};
 const nextLoaderSeq=key=>++loaderSeq[key];
 const isCurrentLoader=(key,seq)=>loaderSeq[key]===seq;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=n=>new Intl.NumberFormat("zh-TW",{style:"currency",currency:"TWD",maximumFractionDigits:0}).format(Number(n)||0);
 const say=(id,msg,bad=false)=>{const el=$(id);el.textContent=msg;el.classList.toggle("error",bad);};
 const familyCol=name=>collection(db,"families",familyId,name);
+// 記事更新者名稱以 uid 對照目前成員最新名稱，updatedByName 快照只作已離開成員的備援。
+const memberDisplayName=(uid,fallback="")=>{const m=uid?members.find(x=>x.uid===uid):null;return (m&&typeof m.displayName==="string"&&m.displayName.trim())?m.displayName:(fallback||"");};
+async function loadMembers(){
+ const seq=nextLoaderSeq("members"),uid=user?.uid,targetFamilyId=familyId;
+ if(!targetFamilyId){members=[];return;}
+ try{
+  const s=await getDocs(collection(db,"families",targetFamilyId,"members"));
+  if(!isCurrentLoader("members",seq)||user?.uid!==uid||familyId!==targetFamilyId)return;
+  members=s.docs.map(d=>({uid:d.id,...d.data()}));
+ }catch(e){console.warn("載入家庭成員名稱失敗",e);}
+}
 function setFamilyOptions(){["noteFamily","assetFamily","vehicleFamily"].forEach(id=>{$(id).replaceChildren(...families.map(f=>new Option(f.name,f.id)));$(id).value=familyId;});}
 async function loadFamilies(){
  const seq=nextLoaderSeq("families"),uid=user.uid;
@@ -18,10 +29,11 @@ async function loadFamilies(){
  families=[];
  for(const ref of snap.docs){const f=await getDoc(doc(db,"families",ref.id));if(!isCurrentLoader("families",seq)||user?.uid!==uid)return;if(f.exists())families.push({id:ref.id,name:f.data().name||"家庭"});}
  familyId=families[0]?.id||"";setFamilyOptions();
+ await loadMembers();
  ["openNotesButton","openAssetsButton","openVehiclesButton"].forEach(id=>$(id).disabled=!familyId);
  const hint=$("lifeModulesFamilyHint");hint.hidden=!!familyId; 
 }
-function chooseFamily(id){familyId=id;setFamilyOptions();}
+function chooseFamily(id){familyId=id;setFamilyOptions();return loadMembers();}
 function updateNotesHomeSummary(){
  $("notesHomeCount").textContent=notes.length+" 則記事";
  $("notesHomePinned").textContent=notes.filter(n=>n.pinned).length+" 則置頂";
@@ -52,7 +64,7 @@ function renderNotes(){
  updateNotesHomeSummary();
  const host=$("notesList");host.replaceChildren();
  if(!notes.length){host.innerHTML='<p class="life-empty">目前沒有記事，新增第一則家庭記事吧。</p>';return;}
- notes.forEach(n=>{const card=document.createElement("article");card.className="life-record";const head=document.createElement("div");head.className="life-record-head";const title=document.createElement("strong");title.textContent=(n.pinned?"📌 ":"")+n.title;const meta=document.createElement("small");meta.textContent=(n.updatedByName||"家庭成員")+"・"+(n.updatedAt?.toDate?n.updatedAt.toDate().toLocaleString("zh-TW"):"剛剛");head.append(title,meta);const body=document.createElement("p");body.textContent=n.content;const actions=recordActions(()=>editNote(n),()=>removeRecord("notes",n.id,"記事"));card.append(head,body,actions);host.append(card);});
+ notes.forEach(n=>{const card=document.createElement("article");card.className="life-record";const head=document.createElement("div");head.className="life-record-head";const title=document.createElement("strong");title.textContent=(n.pinned?"📌 ":"")+n.title;const meta=document.createElement("small");meta.textContent=(memberDisplayName(n.updatedBy,n.updatedByName)||"家庭成員")+"・"+(n.updatedAt?.toDate?n.updatedAt.toDate().toLocaleString("zh-TW"):"剛剛");head.append(title,meta);const body=document.createElement("p");body.textContent=n.content;const actions=recordActions(()=>editNote(n),()=>removeRecord("notes",n.id,"記事"));card.append(head,body,actions);host.append(card);});
 }
 function recordActions(edit,remove){const box=document.createElement("div");box.className="life-record-actions";for(const [label,fn,cls] of [["編輯",edit,""],["刪除",remove,"danger-text"]]){const b=document.createElement("button");b.type="button";b.className="text-button "+cls;b.textContent=label;b.addEventListener("click",fn);box.append(b);}return box;}
 function editNote(n){editIds.note=n.id;$("noteTitle").value=n.title;$("noteContent").value=n.content;$("notePinned").checked=!!n.pinned;$("noteSaveButton").textContent="儲存修改";$("noteCancelButton").hidden=false;}
@@ -88,8 +100,8 @@ async function saveVehicleService(e){e.preventDefault();if(!familyId)return say(
 async function removeRecord(collectionName,id,label){if(!confirm("確定刪除這筆"+label+"？"))return;try{await deleteDoc(doc(db,"families",familyId,collectionName,id));if(collectionName==="notes")await loadNotes();else if(collectionName==="assets")await loadAssets();else await loadVehicles();}catch(err){say(collectionName==="notes"?"notesMessage":collectionName==="assets"?"assetsMessage":collectionName==="vehicles"?"vehiclesMessage":"vehicleServiceMessage","刪除失敗："+(err.code||err.message),true);}}
 function showModal(id){$(id).hidden=false;document.body.classList.add("modal-open");}
 function hideModal(id){$(id).hidden=true;document.body.classList.remove("modal-open");}
-function wireModal(id,closeId,formId,scopeId,loader,refreshId){$(closeId).addEventListener("click",()=>hideModal(id));$(id).addEventListener("click",e=>{if(e.target.matches("[data-life-close]"))hideModal(id);});$(scopeId).addEventListener("change",async()=>{chooseFamily($(scopeId).value);try{await loader();}catch(err){console.error(err);}});$(refreshId).addEventListener("click",()=>loader().catch(err=>say(formId==="noteForm"?"notesMessage":formId==="assetForm"?"assetsMessage":"vehiclesMessage","讀取失敗："+(err.code||err.message),true)));$(formId).addEventListener("submit",formId==="noteForm"?saveNote:formId==="assetForm"?saveAsset:saveVehicle);}
-$("openNotesButton").addEventListener("click",async()=>{showModal("notesModal");try{await loadNotes();}catch(e){say("notesMessage","載入失敗："+(e.code||e.message),true);}});
+function wireModal(id,closeId,formId,scopeId,loader,refreshId){$(closeId).addEventListener("click",()=>hideModal(id));$(id).addEventListener("click",e=>{if(e.target.matches("[data-life-close]"))hideModal(id);});$(scopeId).addEventListener("change",async()=>{try{await chooseFamily($(scopeId).value);await loader();}catch(err){console.error(err);}});$(refreshId).addEventListener("click",async()=>{try{await loadMembers();await loader();}catch(err){say(formId==="noteForm"?"notesMessage":formId==="assetForm"?"assetsMessage":"vehiclesMessage","讀取失敗："+(err.code||err.message),true);}});$(formId).addEventListener("submit",formId==="noteForm"?saveNote:formId==="assetForm"?saveAsset:saveVehicle);}
+$("openNotesButton").addEventListener("click",async()=>{showModal("notesModal");try{await loadMembers();await loadNotes();}catch(e){say("notesMessage","載入失敗："+(e.code||e.message),true);}});
 $("openAssetsButton").addEventListener("click",async()=>{showModal("assetsModal");try{await loadAssets();}catch(e){say("assetsMessage","載入失敗："+(e.code||e.message),true);}});
 $("openVehiclesButton").addEventListener("click",async()=>{showModal("vehiclesModal");try{await loadVehicles();}catch(e){say("vehiclesMessage","載入失敗："+(e.code||e.message),true);}});
 wireModal("notesModal","notesCloseButton","noteForm","noteFamily",loadNotes,"notesRefreshButton");
@@ -98,6 +110,13 @@ wireModal("vehiclesModal","vehiclesCloseButton","vehicleForm","vehicleFamily",lo
 $("noteCancelButton").addEventListener("click",resetNote);$("assetCancelButton").addEventListener("click",resetAsset);$("vehicleCancelButton").addEventListener("click",resetVehicle);
 $("vehicleServiceForm").addEventListener("submit",saveVehicleService);
 document.addEventListener("keydown",e=>{if(e.key==="Escape")["notesModal","assetsModal","vehiclesModal"].forEach(id=>{if(!$(id).hidden)hideModal(id);});});
+window.addEventListener("lifehub:profile-name",event=>{
+ const {uid,displayName}=event.detail||{};
+ if(!user||uid!==user.uid||!displayName)return;
+ profileName=displayName;
+ members=members.map(m=>m.uid===uid?{...m,displayName}:m);
+ renderNotes();
+});
 onAuthStateChanged(auth,async next=>{user=next;if(!user){
  Object.keys(loaderSeq).forEach(key=>loaderSeq[key]++);
  profileName="";families=[];familyId="";members=[];notes=[];assets=[];vehicles=[];vehicleServices=[];

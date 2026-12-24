@@ -527,6 +527,15 @@ service cloud.firestore {
           && request.resource.data.role == 'owner'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
           && getAfter(familyPath(familyId)).data.ownerUid == memberUid
+        ) || (
+          // 成員可改自己的顯示名稱（改名同步到各家庭成員文件用），其他欄位一律不可動。
+          signedIn()
+          && memberUid == request.auth.uid
+          && isFamilyMember(familyId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName'])
+          && request.resource.data.displayName is string
+          && request.resource.data.displayName.size() > 0
+          && request.resource.data.displayName.size() <= 40
         );
 
         allow delete: if (

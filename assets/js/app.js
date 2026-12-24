@@ -3,10 +3,10 @@ import {
   doc, getDoc, setDoc, serverTimestamp, collection,
   getDocs, writeBatch, query, where, deleteDoc, updateDoc, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "../../config/firebase-config.js?v=20261224-styles5";
-import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261224-styles5";
-import { initFoodModule } from "./food.js?v=20261224-styles5";
-import { initWeatherModule } from "./weather.js?v=20261224-styles5";
+import { firebaseConfig } from "../../config/firebase-config.js?v=20261224-styles6";
+import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261224-styles6";
+import { initFoodModule } from "./food.js?v=20261224-styles6";
+import { initWeatherModule } from "./weather.js?v=20261224-styles6";
 
 
 const $ = id => document.getElementById(id);
@@ -15,7 +15,7 @@ const requiredKeys = ["apiKey", "authDomain", "projectId", "appId"];
 const configReady = !!firebaseConfig && requiredKeys.every(key =>
   typeof firebaseConfig[key] === "string" && firebaseConfig[key].trim() && !firebaseConfig[key].includes("YOUR_")
 );
-let auth = null, db = null, activeUser = null, activeFamilyId = null, activeRole = null, families = [], transactions = [], recurringItems = [], currentBudget = null, editingTransactionId = null, editingRecurringId = null;
+let auth = null, db = null, activeUser = null, activeFamilyId = null, activeRole = null, families = [], activeMembers = new Map(), profileDisplayName = "", transactions = [], recurringItems = [], currentBudget = null, editingTransactionId = null, editingRecurringId = null;
 const foodModule = initFoodModule();
 initWeatherModule();
 const defaultCategories={income:["薪資","獎金","投資收益","其他收入"],expense:["餐飲","交通","居住","家庭用品","醫療","教育","娛樂","其他支出"]};
@@ -24,6 +24,20 @@ let budgetCategories=[...defaultCategories.expense];
 const loaderSeq={profile:0,families:0,categories:0,transactions:0,recurring:0,budget:0};
 const nextLoaderSeq=key=>++loaderSeq[key];
 const isCurrentLoader=(key,seq)=>loaderSeq[key]===seq;
+// 建立者／負責人名稱以 uid 對照目前家庭成員的最新名稱顯示，資料裡的 *Name 快照只作
+// 成員已離開家庭時的備援；這樣改名後舊資料不用逐筆改寫也會顯示新名稱。
+function memberDisplayName(uid,fallback=""){const m=uid?activeMembers.get(uid):null;return (m&&typeof m.displayName==="string"&&m.displayName.trim())?m.displayName:(fallback||"");}
+// 把個人資料名稱同步到各家庭的 members/{uid}（成員清單與建立者顯示的來源）。
+// 回傳同步失敗的家庭數；已不是成員的家庭（讀不到成員文件）直接略過不算失敗。
+async function syncOwnMemberName(user,displayName,familyIds){
+  const results=await Promise.allSettled(familyIds.map(async familyId=>{
+    const ref=doc(db,"families",familyId,"members",user.uid);
+    let snap;
+    try{snap=await getDoc(ref);}catch(error){if(error.code==="permission-denied")return;throw error;}
+    if(snap.exists()&&snap.data().displayName!==displayName)await updateDoc(ref,{displayName});
+  }));
+  return results.filter(r=>r.status==="rejected").length;
+}
 
 function categoryField(type){return type==="income"?"incomeCategories":"expenseCategories";}
 function disabledCategoryField(type){return type==="income"?"disabledIncomeCategories":"disabledExpenseCategories";}
@@ -98,7 +112,7 @@ function makeCode() {
 function clearSignedOutDom(){
   Object.keys(loaderSeq).forEach(key=>loaderSeq[key]++);
   familySelectionRequest++;
-  activeFamilyId=null;activeRole=null;families=[];transactions=[];recurringItems=[];currentBudget=null;
+  activeFamilyId=null;activeRole=null;families=[];activeMembers.clear();profileDisplayName="";transactions=[];recurringItems=[];currentBudget=null;
   editingTransactionId=null;editingRecurringId=null;
   categorySettings={incomeCategories:[...defaultCategories.income],expenseCategories:[...defaultCategories.expense],disabledIncomeCategories:[],disabledExpenseCategories:[]};
   budgetCategories=[...defaultCategories.expense];
@@ -149,9 +163,10 @@ async function loadProfile(user) {
     if (!isCurrentLoader("profile",seq) || activeUser?.uid !== user.uid) return;
     if (snapshot.exists()) {
       const profile = snapshot.data();
-      $("profileName").value = typeof profile.displayName === "string" ? profile.displayName : (user.displayName || "");
+      profileDisplayName = typeof profile.displayName === "string" ? profile.displayName : "";
+      $("profileName").value = profileDisplayName || (user.displayName || "");
       setProfileMessage("個人資料已從雲端載入。");
-    } else setProfileMessage("尚未建立 LifeHub 個人資料。確認名稱後，按「儲存個人資料」即可建立。");
+    } else { profileDisplayName = ""; setProfileMessage("尚未建立 LifeHub 個人資料。確認名稱後，按「儲存個人資料」即可建立。"); }
   } catch (error) {
     if (!isCurrentLoader("profile",seq) || activeUser?.uid !== user.uid) return;
     console.error("讀取個人資料失敗", error);
@@ -169,7 +184,10 @@ async function loadFamilies(user) {
     if (!isCurrentLoader("families",seq) || activeUser?.uid !== user.uid) return;
     families = refs.docs.map(d => ({ id: d.id, ...d.data() }));
     renderFamilies();
-    if (!families.length) { activeFamilyId=null; activeRole=null; foodModule.reset(); $("familyList").textContent = "目前尚未加入任何家庭。你可以建立家庭，或輸入邀請碼加入。"; $("financeModal").hidden = true; transactions = []; recurringItems = []; $("homeFinanceIncome").textContent="NT$ 0"; $("homeFinanceExpense").textContent="NT$ 0"; $("homeFinanceBalance").textContent="NT$ 0"; }
+    // 自我修復：舊版改名只更新個人資料、各家庭成員文件仍是舊名，這裡補同步一次。
+    if (profileDisplayName && families.length) await syncOwnMemberName(user, profileDisplayName, families.map(f => f.id));
+    if (!isCurrentLoader("families",seq) || activeUser?.uid !== user.uid) return;
+    if (!families.length) { activeFamilyId=null; activeRole=null; activeMembers.clear(); foodModule.reset(); $("familyList").textContent = "目前尚未加入任何家庭。你可以建立家庭，或輸入邀請碼加入。"; $("financeModal").hidden = true; transactions = []; recurringItems = []; $("homeFinanceIncome").textContent="NT$ 0"; $("homeFinanceExpense").textContent="NT$ 0"; $("homeFinanceBalance").textContent="NT$ 0"; }
     const preferred = localStorage.getItem("lifehub-active-family");
     const selected = families.find(f => f.id === preferred) || families[0];
     if (selected && isCurrentLoader("families",seq)) await selectFamily(selected.id);
@@ -207,6 +225,7 @@ async function selectFamily(familyId) {
     if (!ownMember) throw new Error("找不到目前帳號的家庭成員權限文件。");
     activeFamilyId = familyId;
     activeRole = ownMember.data().role || "member";
+    activeMembers = new Map(membersSnap.docs.map(d => [d.id, d.data()]));
     transactions=[];recurringItems=[];currentBudget=null;
     $("homeFinanceIncome").textContent="NT$ 0";$("homeFinanceExpense").textContent="NT$ 0";$("homeFinanceBalance").textContent="NT$ 0";
     $("transactionList").textContent="正在載入此家庭的收支明細…";$("recurringList").textContent="正在載入固定項目…";
@@ -263,6 +282,16 @@ async function selectFamily(familyId) {
   }
 }
 
+// 其他成員改名後，重新抓成員清單讓建立者顯示跟上（開記帳模組時呼叫）。
+async function refreshActiveMembers() {
+  if (!activeUser || !activeFamilyId) return;
+  const familyId = activeFamilyId, uid = activeUser.uid;
+  try {
+    const snap = await getDocs(collection(db, "families", familyId, "members"));
+    if (activeFamilyId === familyId && activeUser?.uid === uid)
+      activeMembers = new Map(snap.docs.map(d => [d.id, d.data()]));
+  } catch (error) { console.warn("重新載入家庭成員名稱失敗", error); }
+}
 async function refreshCurrentFamily() {
   if (activeUser) await loadFamilies(activeUser);
 }
@@ -552,7 +581,7 @@ function renderTransactions() {
     if(categorySelect.value!=="all"&&(item.category||"未分類")!==categorySelect.value)return false;
     if(minAmount!==null&&amount<minAmount)return false;
     if(maxAmount!==null&&amount>maxAmount)return false;
-    if(searchText&&!((item.category||"").toLocaleLowerCase().includes(searchText)||(item.note||"").toLocaleLowerCase().includes(searchText)||(item.createdByName||"").toLocaleLowerCase().includes(searchText)))return false;
+    if(searchText&&!((item.category||"").toLocaleLowerCase().includes(searchText)||(item.note||"").toLocaleLowerCase().includes(searchText)||(memberDisplayName(item.createdBy,item.createdByName)||"").toLocaleLowerCase().includes(searchText)))return false;
     return true;
   });
   if(invalidDateRange||invalidAmountRange)rows.length=0;
@@ -565,7 +594,7 @@ function renderTransactions() {
   const host=$("transactionList");host.replaceChildren();
   if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent=invalidDateRange?"起始日期不可晚於結束日期。":invalidAmountRange?"請輸入有效的金額區間。":"沒有符合條件的收支記錄。";tr.append(td);host.append(tr);}
   rows.forEach(item=>{
-    const tr=document.createElement("tr"),values=[(item.date||"").slice(0,16).replace("T"," "),item.type==="income"?"收入":"支出",item.category||"未分類",(item.note||"")+(item.createdByName?" · "+item.createdByName:"")];
+    const creatorName=memberDisplayName(item.createdBy,item.createdByName);const tr=document.createElement("tr"),values=[(item.date||"").slice(0,16).replace("T"," "),item.type==="income"?"收入":"支出",item.category||"未分類",(item.note||"")+(creatorName?" · "+creatorName:"")];
     values.forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td);});
     const amount=document.createElement("td");amount.className="numeric "+(item.type==="income"?"income-value":"expense-value");amount.textContent=(item.type==="income"?"+":"−")+formatTwd(item.amount);tr.append(amount);
     const actions=document.createElement("td");actions.className="table-actions";
@@ -900,6 +929,7 @@ async function openFinanceModule(view="add") {
   $("financeMonth").value ||= localMonthValue();
   $("transactionDate").value ||= localDateTimeValue();
   $("closeFinanceButton").focus();
+  await refreshActiveMembers();
   await loadTransactions(activeFamilyId);
   await loadRecurringItems(activeFamilyId);
   await loadBudget(activeFamilyId);
@@ -995,7 +1025,7 @@ if (configReady) {
     if($("authStatus")) $("authStatus").textContent = "連線初始化中";
     if($("accountHint")) $("accountHint").textContent = "Firebase 設定已載入，正在確認登入狀態。";
     onAuthStateChanged(auth, async user => {
-      activeUser = user; activeFamilyId = null; activeRole = null; families = []; currentBudget = null; if(!user)foodModule?.reset();
+      activeUser = user; activeFamilyId = null; activeRole = null; families = []; activeMembers.clear(); profileDisplayName = ""; currentBudget = null; if(!user)foodModule?.reset();
       if($("accountTitle")) $("accountTitle").textContent = user ? (user.displayName || user.email || "已登入") : "尚未登入";
       if($("accountHint")) $("accountHint").textContent = user ? "Google 帳號已驗證，可管理個人資料及家庭空間。" : "Firebase 已完成初始化；請使用 Google 帳號登入。";
       if($("authStatus")) $("authStatus").textContent = user ? "已登入" : "Firebase 已連線";
@@ -1032,9 +1062,23 @@ $("profileForm").addEventListener("submit", async event => {
     const payload = { displayName, updatedAt: serverTimestamp() };
     if (!snapshot.exists()) payload.createdAt = serverTimestamp();
     await setDoc(ref, payload, { merge: true });
+    profileDisplayName = displayName;
+    // 改名要同步到每個家庭的成員文件，成員清單與各筆資料的建立者顯示才會跟著變。
+    let familyIds = families.map(f => f.id);
+    if (!familyIds.length) {
+      const refs = await getDocs(collection(db, "users", user.uid, "familyRefs"));
+      familyIds = refs.docs.map(d => d.id);
+    }
+    const failed = await syncOwnMemberName(user, displayName, familyIds);
     if (activeUser?.uid === user.uid) {
+      const own = activeMembers.get(user.uid);
+      if (own) activeMembers.set(user.uid, { ...own, displayName });
+      window.dispatchEvent(new CustomEvent("lifehub:profile-name", { detail: { uid: user.uid, displayName } }));
       if($("accountTitle")) $("accountTitle").textContent = displayName; $("profileAvatar").textContent = displayName.charAt(0).toUpperCase();
-      setProfileMessage("儲存成功。此資料僅存放在你的個人 UID 空間。");
+      await refreshCurrentFamily();
+      setProfileMessage(failed
+        ? "個人資料已儲存，但有 " + failed + " 個家庭的成員名稱未能同步；請確認最新版 Firestore Rules 已發布，再按一次儲存。"
+        : "儲存成功，家庭成員名稱與各筆資料的建立者顯示已同步為新名稱。", !!failed);
     }
   } catch (error) {
     console.error("儲存個人資料失敗", error);
@@ -1083,7 +1127,7 @@ $("reportYear").innerHTML=Array.from({length:6},(_,i)=>{const y=new Date().getFu
 $("reportYear").addEventListener("change",renderAnnualReport);
 $("exportJsonButton").addEventListener("click",exportJsonBackup);
 $("importJsonInput").addEventListener("change",event=>importJsonBackup(event.target.files?.[0]));
-$("exportXlsxButton").addEventListener("click", () => { if(!window.XLSX){setTransactionMessage("Excel 匯出元件載入失敗，請重新整理後再試。",true);return;} const month=$("financeMonth").value||localMonthValue();const rows=transactions.filter(x=>(x.date||"").startsWith(month)).map(x=>({"日期":x.date,"收支類型":x.type==="income"?"收入":"支出","分類":x.category||"未分類","金額":x.amount,"備註":x.note||"","建立者":x.createdByName||""}));const sheet=XLSX.utils.json_to_sheet(rows);const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,sheet,"收支明細");XLSX.writeFile(book,"LifeHub_家庭收支_"+month+".xlsx"); });
+$("exportXlsxButton").addEventListener("click", () => { if(!window.XLSX){setTransactionMessage("Excel 匯出元件載入失敗，請重新整理後再試。",true);return;} const month=$("financeMonth").value||localMonthValue();const rows=transactions.filter(x=>(x.date||"").startsWith(month)).map(x=>({"日期":x.date,"收支類型":x.type==="income"?"收入":"支出","分類":x.category||"未分類","金額":x.amount,"備註":x.note||"","建立者":memberDisplayName(x.createdBy,x.createdByName)}));const sheet=XLSX.utils.json_to_sheet(rows);const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,sheet,"收支明細");XLSX.writeFile(book,"LifeHub_家庭收支_"+month+".xlsx"); });
 $("recurringNextDate").value = localDateValue();
 $("recurringInlineFields").hidden = true;
 $("transactionDate").value = localDateTimeValue();
