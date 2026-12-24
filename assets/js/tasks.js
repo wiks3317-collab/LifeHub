@@ -54,6 +54,7 @@ function render(){
   const open=tasks.filter(t=>t.status!=="done").length;
   const overdue=tasks.filter(t=>t.status!=="done"&&t.dueDate&&t.dueDate<today()).length;
   const dueToday=tasks.filter(t=>t.status!=="done"&&t.dueDate===today()).length;
+  $("taskScopeSummary").textContent=$("taskScope").value==="family"?"家庭待辦":"個人待辦";
   $("taskOpenCount").textContent=open+" 項未完成";
   $("taskOverdueCount").textContent=!user?"登入後載入待辦":overdue?"逾期 "+overdue+" 項":"目前沒有逾期事項";
   $("taskDueTodayCount").textContent="今日到期 "+dueToday+" 項";
