@@ -1187,3 +1187,57 @@ input[type=file]{color:var(--text)}
 
 /* Family vehicle manager */
 .vehicle-deadlines{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}.vehicle-deadlines span{padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:11px;color:var(--muted)}.vehicle-deadlines .vehicle-deadline-soon{border-color:#e7a34a;color:#a96816;background:rgba(231,163,74,.10)}.vehicle-record>p:empty{display:none}
+
+
+/* LifeHub unified home integration — shared card rhythm and responsive grid */
+.workspace-description{margin:5px 0 0;color:var(--muted);font-size:13px}
+.workspace-count{display:inline-flex;align-items:center;white-space:nowrap;padding:6px 11px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--muted);font-size:11px;font-weight:700}
+.modules{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;align-items:stretch;gap:16px}
+.module{min-width:0;min-height:258px;height:100%;padding:22px;gap:0;border-radius:18px;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.module:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--accent) 35%,var(--line));box-shadow:0 16px 38px rgba(25,40,75,.09)}
+.module-heading,.food-module-heading,.finance-module-heading{display:flex;align-items:flex-start;gap:13px;min-width:0;margin:0 0 16px}
+.module-heading .module-icon,.food-module-heading .module-icon,.finance-module-heading .module-icon{flex:0 0 48px;width:48px;height:48px;margin:0;border-radius:14px;font-size:25px}
+.module-copy{min-width:0;flex:1}
+.module-copy h3,.finance-module-heading h3{margin:2px 0 6px;font-size:17px;line-height:1.4}
+.module-copy p{font-size:12px;line-height:1.65}
+.module-action{display:flex;align-items:center;justify-content:center;align-self:stretch;width:100%;min-height:42px;margin: auto 0 0;padding:10px 14px;border-radius:11px;font-size:13px;font-weight:700;opacity:1;cursor:pointer;transition:background .16s ease,border-color .16s ease,transform .16s ease}
+.module-action:not(:disabled):hover{transform:translateY(-1px);border-color:var(--accent)}
+.module-action:disabled{cursor:not-allowed;opacity:.58}
+.module-finance-summary{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:0 0 14px}
+.finance-module{display:flex;flex-direction:column;align-items:stretch;gap:0;min-height:258px}
+.finance-module-heading{margin-bottom:14px}
+.finance-module-heading .module-copy h3{margin:2px 0 5px}
+.finance-module .module-finance-summary>div{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:30px;padding:5px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
+.finance-module .module-finance-summary span{font-size:11px;color:var(--muted)}
+.finance-module .module-finance-summary strong{font-size:13px;font-variant-numeric:tabular-nums}
+.finance-module>.finance-entry-button{width:100%;min-height:42px;margin:auto 0 0;border-radius:11px;background:var(--accent);border-color:var(--accent);color:#fff;font-size:13px;font-weight:750;opacity:1}
+.food-module-heading{min-height:0}
+.task-home-stats{gap:3px;margin-top:10px}
+.task-home-stats strong{font-size:13px}
+.task-home-stats span{font-size:11px;line-height:1.5}
+@media(min-width:761px) and (max-width:980px){
+ .modules{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+}
+@media(max-width:760px){
+ .section-heading{align-items:flex-start;margin:8px 0 13px}
+ .section-heading h2{font-size:21px}
+ .workspace-description{font-size:12px}
+ .workspace-count{margin-top:20px;font-size:10px;padding:5px 9px}
+ .modules{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto;gap:11px}
+ .module{height:auto;min-height:0;padding:17px;border-radius:15px}
+ .module-heading,.food-module-heading,.finance-module-heading{gap:11px;margin-bottom:13px}
+ .module-heading .module-icon,.food-module-heading .module-icon,.finance-module-heading .module-icon{flex-basis:44px;width:44px;height:44px;font-size:23px;border-radius:12px}
+ .module-copy h3,.finance-module-heading h3{font-size:16px;margin:1px 0 4px}
+ .module-copy p{font-size:12px}
+ .module-action,.finance-module>.finance-entry-button{min-height:42px;margin-top:12px}
+ .finance-module{display:flex;min-height:0;padding:17px}
+ .finance-module-heading{margin-bottom:12px}
+ .finance-module .module-finance-summary{display:grid;grid-template-columns:1fr;gap:5px;margin-bottom:0}
+ .finance-module .module-finance-summary>div{min-height:29px;padding:5px 9px}
+ .finance-module .module-finance-summary span{font-size:11px}
+ .finance-module .module-finance-summary strong{font-size:13px}
+ .finance-module>.finance-entry-button{margin-top:12px}
+ .food-module-heading{align-items:center}
+}
+@media(hover:none){.module:hover{transform:none;box-shadow:var(--shadow)}}
+@media(prefers-reduced-motion:reduce){.module,.module-action{transition:none}}
