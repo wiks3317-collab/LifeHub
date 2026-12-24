@@ -1902,3 +1902,108 @@ button:hover:not(:disabled){border-color:var(--pink);background:var(--accent-sof
    general layered soft-shadow / spacing principles */
 :root[data-style=cute]{--shadow:0 2px 6px rgba(194,37,92,.07),0 12px 28px rgba(194,37,92,.10)}
 :root[data-style=cute][data-theme=dark]{--shadow:0 2px 6px rgba(0,0,0,.25),0 12px 28px rgba(0,0,0,.35)}
+
+/* ============================================================
+   Radius tokens (2026-12-24) — single source of truth for
+   corner radius across the six styles. Earlier layers hard-code
+   radii on specific selectors (ID buttons, chips, nested cards,
+   labels…) that outrank the per-style `button`/panel rules, so
+   those elements kept the cute radius in every style. This layer
+   re-points every interactive / card element at the tokens below;
+   values preserve each style's established look (cute pill/blob,
+   tech small, literary pill, industrial ghost-pill button with
+   square cards/inputs, minimal 8–12, retro 12–18).
+   Decorative circles (food wheel, pie chart, legend dots) and the
+   style-picker swatches intentionally keep their own shapes.
+   ============================================================ */
+:root{ /* cute (default) */
+  --radius-btn:999px;--radius-icon:50%;--radius-input:14px;--radius-tag:999px;
+  --radius-card:24px;--radius-panel:26px;--radius-section:20px;--radius-inner:16px;
+  --radius-menu:18px;--radius-option:12px;--radius-small:8px;
+  --radius-blob:42% 58% 55% 45%/48% 42% 58% 52%}
+:root[data-style=tech]{
+  --radius-btn:6px;--radius-icon:4px;--radius-input:4px;--radius-tag:999px;
+  --radius-card:8px;--radius-panel:8px;--radius-section:6px;--radius-inner:4px;
+  --radius-menu:6px;--radius-option:4px;--radius-small:3px;--radius-blob:4px}
+:root[data-style=literary]{
+  --radius-btn:999px;--radius-icon:50%;--radius-input:8px;--radius-tag:999px;
+  --radius-card:14px;--radius-panel:14px;--radius-section:12px;--radius-inner:12px;
+  --radius-menu:16px;--radius-option:12px;--radius-small:6px;--radius-blob:50%}
+:root[data-style=industrial]{
+  --radius-btn:32px;--radius-icon:0;--radius-input:0;--radius-tag:0;
+  --radius-card:0;--radius-panel:0;--radius-section:0;--radius-inner:0;
+  --radius-menu:0;--radius-option:0;--radius-small:0;--radius-blob:0}
+:root[data-style=minimal]{
+  --radius-btn:8px;--radius-icon:8px;--radius-input:8px;--radius-tag:6px;
+  --radius-card:12px;--radius-panel:12px;--radius-section:10px;--radius-inner:10px;
+  --radius-menu:12px;--radius-option:8px;--radius-small:6px;--radius-blob:10px}
+:root[data-style=retro]{
+  --radius-btn:12px;--radius-icon:12px;--radius-input:12px;--radius-tag:999px;
+  --radius-card:18px;--radius-panel:18px;--radius-section:14px;--radius-inner:14px;
+  --radius-menu:16px;--radius-option:12px;--radius-small:8px;--radius-blob:14px}
+
+/* Buttons & button-like controls (incl. ID-specific and label buttons) */
+:root[data-style] button,:root[data-style] .btn,:root[data-style] .module-action,:root[data-style] .file-import-label,:root[data-style] .food-tab,
+:root[data-style] #openFoodButton,:root[data-style] #saveBudgetButton,:root[data-style] #saveTransactionButton,
+:root[data-style] #foodUseCurrentLocationButton{border-radius:var(--radius-btn)}
+/* Icon buttons keep their own (rounder / squarer) token */
+:root[data-style] .icon-btn,:root[data-style] .weather-refresh{border-radius:var(--radius-icon)}
+:root[data-style] .style-option{border-radius:var(--radius-option)}
+/* Brand / module icons / avatar / account gear share the blob token */
+:root[data-style] .brand-icon,:root[data-style] .module-icon,:root[data-style] .profile-avatar,
+:root[data-style] .top-actions .account-settings-btn{border-radius:var(--radius-blob)}
+
+/* Inputs */
+:root[data-style] input:not([type=hidden]):not([type=checkbox]):not([type=radio]),
+:root[data-style] select,:root[data-style] textarea,:root[data-style] #profileName{border-radius:var(--radius-input)}
+
+/* Tags, chips, badges, progress bars */
+:root[data-style] .tag,:root[data-style] .status,:root[data-style] .family-chip,:root[data-style] .food-candidate-chip,
+:root[data-style] .workspace-count,:root[data-style] .recurring-status,:root[data-style] .task-priority,
+:root[data-style] .budget-progress-track,:root[data-style] .budget-progress-fill,
+:root[data-style] .annual-chart-track,:root[data-style] .annual-chart-bar,:root[data-style] .annual-report-ratio{
+  border-radius:var(--radius-tag)}
+:root[data-style] .xlsx-export-icon,:root[data-style] .xlsx-export-format,
+:root[data-style] .vehicle-deadlines span,
+:root[data-style] .weather-chart-legend i,
+:root[data-style] .weather-chart-temp-label i{border-radius:var(--radius-small)}
+
+/* Cards, panels, menus */
+:root[data-style] .module,:root[data-style] .weather-dashboard,:root[data-style] .welcome{border-radius:var(--radius-card)}
+:root[data-style] .profile-panel,:root[data-style] .family-panel,:root[data-style] .finance-panel,:root[data-style] .task-panel,
+:root[data-style] .life-panel,:root[data-style] .food-panel,:root[data-style] .account-menu,
+:root[data-style] .transaction-edit-panel{border-radius:var(--radius-panel)}
+:root[data-style] .style-menu{border-radius:var(--radius-menu)}
+
+/* Nested sections / forms / toolbars */
+:root[data-style] .transaction-form,:root[data-style] .family-form,:root[data-style] .task-form,:root[data-style] .life-form,
+:root[data-style] .budget-section,:root[data-style] .budget-form,:root[data-style] .category-analysis,
+:root[data-style] .expense-analysis,:root[data-style] .budget-overview-section,
+:root[data-style] .category-manager-section,:root[data-style] .annual-report-section,
+:root[data-style] .finance-backup-section,:root[data-style] .finance-tools-panel,:root[data-style] .food-place-form,
+:root[data-style] .food-filter-bar,:root[data-style] .food-location-picker,:root[data-style] .finance-toolbar,
+:root[data-style] .finance-view-switcher,:root[data-style] .finance-view-nav,:root[data-style] .finance-tools-details,
+:root[data-style] .recurring-inline-fields,:root[data-style] .recurring-inline-list,
+:root[data-style] #financeViewRecurring .recurring-inline-list,:root[data-style] .food-result,
+:root[data-style] .task-empty,:root[data-style] .life-empty,:root[data-style] .annual-report-visual,
+:root[data-style] .annual-report-ratio-wrap,:root[data-style] .account-strip,:root[data-style] .privacy-note{
+  border-radius:var(--radius-section)}
+
+/* Inner rows / summary tiles / list cards */
+:root[data-style] .family-detail,:root[data-style] .member-item,:root[data-style] .task-row,:root[data-style] .life-record,
+:root[data-style] .recurring-item,:root[data-style] .category-manager-row,:root[data-style] .category-summary-item,
+:root[data-style] .budget-progress-row,:root[data-style] .annual-report-card,:root[data-style] .asset-summary>div,
+:root[data-style] .food-place-card,:root[data-style] .food-vote-option,:root[data-style] .home-module-summary,
+:root[data-style] .weather-details>div,:root[data-style] .finance-home-summary>div,
+:root[data-style] .module-finance-summary>div,:root[data-style] .finance-summary article,
+:root[data-style] .transaction-item,:root[data-style] .transaction-table-wrap,:root[data-style] .life-family-hint,
+:root[data-style] .food-poll-winner{border-radius:var(--radius-inner)}
+
+/* Full-screen mobile modals stay square (layout, not style) */
+@media(max-width:760px){
+  :root[data-style] .finance-modal .finance-panel,:root[data-style] .account-modal .account-menu,
+  :root[data-style] .task-panel,:root[data-style] .life-panel{border-radius:0}
+}
+@media(max-width:640px){
+  :root[data-style] .food-modal .food-panel{border-radius:0}
+}
