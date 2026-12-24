@@ -876,7 +876,7 @@ input[type=file]{color:var(--text)}
 .food-module-heading .module-copy{min-width:0}
 .food-module-heading h3{margin:0 0 7px;font-size:19px}
 .food-module-heading p{max-width:34ch;line-height:1.65}
-.food-module #openFoodButton{margin-top:15px}
+.food-module #openFoodButton{margin-top:auto}
 @media(max-width:760px){
   .finance-module{grid-template-columns:72px minmax(0,1fr);column-gap:12px}
   .finance-module-heading{justify-self:start}
@@ -2006,4 +2006,48 @@ button:hover:not(:disabled){border-color:var(--pink);background:var(--accent-sof
 }
 @media(max-width:640px){
   :root[data-style] .food-modal .food-panel{border-radius:0}
+}
+
+/* Desktop home layout fix (2026-12-24): weather card partition + module buttons.
+   Root cause: the dashboard's left column (~375px at the 1160px container) had to
+   hold icon + condition (min 150px) + detail tiles (min 190px) + gaps (~460px),
+   so the tiles overflowed into the forecast chart. On wide screens the left
+   column now stacks [icon | condition] over the 2x2 tiles, and the chart column
+   is a minmax(0,...) track that can never spill back over the tiles.
+   Mobile (<=760px) rules above are untouched. */
+.weather-forecast,.weather-hourly,.weather-chart-wrap{min-width:0;max-width:100%}
+.weather-chart{max-width:100%}
+.module>.module-action,.food-module #openFoodButton{margin-top:auto}
+@media(min-width:901px){
+  .weather-dashboard{grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);gap:24px}
+  .weather-current{min-width:0;overflow:hidden}
+  .weather-title-row .weather-location{white-space:normal}
+  .weather-now{grid-template-columns:auto minmax(0,1fr)!important;column-gap:16px!important;row-gap:14px!important;margin:12px 0 0!important}
+  .weather-now>.weather-main-icon{grid-column:1;grid-row:1;justify-self:center;font-size:clamp(56px,6vw,76px)!important}
+  .weather-now>.weather-condition{grid-column:2;grid-row:1;min-width:0;text-align:left;align-self:center}
+  .weather-condition .weather-temperature{font-size:clamp(44px,5vw,56px)!important}
+  .weather-condition .weather-description{white-space:normal!important}
+  .weather-now>.weather-details{grid-column:1 / -1;grid-row:2;min-width:0}
+  .weather-details>div{min-height:58px}
+  .weather-forecast{overflow:hidden}
+  .weather-chart-wrap{overflow:hidden}
+  .weather-chart{overflow:hidden}
+}
+@media(min-width:761px) and (max-width:900px){
+  .weather-dashboard{grid-template-columns:minmax(0,1fr);gap:16px}
+  .weather-current{min-width:0;overflow:hidden}
+  .weather-now{grid-template-columns:auto minmax(140px,.7fr) minmax(0,1.3fr)!important;gap:16px!important;margin:12px 0 0!important}
+  .weather-now>.weather-main-icon{grid-column:auto;grid-row:auto;font-size:64px!important}
+  .weather-now>.weather-condition{grid-column:auto;grid-row:auto;min-width:0;text-align:left;align-self:center}
+  .weather-condition .weather-temperature{font-size:48px!important}
+  .weather-condition .weather-description{white-space:normal!important}
+  .weather-now>.weather-details{grid-column:auto;grid-row:auto;min-width:0}
+  .weather-forecast{overflow:hidden}
+  .weather-chart-wrap{overflow:hidden}
+  .weather-chart{overflow:hidden}
+}
+/* Food card gets the same summary block as the other modules on desktop;
+   hidden on mobile so the existing phone layout is unchanged. */
+@media(max-width:760px){
+  .food-module>.food-home-summary{display:none}
 }

@@ -43,7 +43,7 @@ function renderHourly(hourly, currentTime) {
     return;
   }
   const width = mobile ? 600 : 720;
-  const height = mobile ? 218 : 190;
+  const height = mobile ? 218 : 214;
   const left = mobile ? 46 : 30, right = mobile ? 570 : 690;
   const top = 24, bottom = 124;
   const temps = values.map(item => item.temperature);

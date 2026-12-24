@@ -7,7 +7,7 @@
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("lifehub-theme")||"light";var st=localStorage.getItem("lifehub-style");document.documentElement.dataset.style=["cute","tech","literary","industrial","minimal","retro"].includes(st)?st:"cute"}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/app.css?v=20261224-styles4">
+<link rel="stylesheet" href="assets/css/app.css?v=20261224-styles5">
 <title>LifeHub｜生活管理中心</title>
 </head>
 <body>
@@ -155,7 +155,7 @@
 <section class="section-heading"><div><p class="eyebrow">YOUR WORKSPACE</p><h2>生活管理模組</h2><p class="workspace-description">整合日常管理與家庭共享，重要資訊一處掌握。</p></div><span class="workspace-count">6 個管理模組</span></section>
 <div class="modules">
 <article class="module finance-module"><div class="module-heading"><div class="module-icon finance" aria-hidden="true">💰</div><div class="module-copy"><h3>家庭記帳</h3><p>掌握每月收支、固定支出與家庭預算。</p></div></div><div class="home-module-summary finance-home-summary"><div><span>本月收入</span><strong id="homeFinanceIncome">NT$ 0</strong></div><div><span>本月支出</span><strong id="homeFinanceExpense">NT$ 0</strong></div><div><span>本月結餘</span><strong id="homeFinanceBalance">NT$ 0</strong></div></div><button type="button" class="module-action finance-launch finance-entry-button" data-open-finance="add">記帳</button></article>
-<article class="module food-module"><div class="module-heading"><div class="module-icon food" aria-hidden="true">🍜</div><div class="module-copy"><h3>今天吃什麼</h3><p>搜尋附近餐廳，依料理類型篩選，隨機決定今天吃什麼。</p></div></div><button class="module-action primary" id="openFoodButton" type="button">開始抽選</button></article>
+<article class="module food-module"><div class="module-heading"><div class="module-icon food" aria-hidden="true">🍜</div><div class="module-copy"><h3>今天吃什麼</h3><p>搜尋附近餐廳，依料理類型篩選，隨機決定今天吃什麼。</p></div></div><div class="home-module-summary food-home-summary"><strong>附近餐廳隨機抽選</strong><span>依料理類型篩選，抽選紀錄只保存在這台裝置。</span></div><button class="module-action primary" id="openFoodButton" type="button">開始抽選</button></article>
 <article class="module tasks-module"><div class="module-heading"><div class="module-icon tasks" aria-hidden="true">✓</div><div class="module-copy"><h3>待辦事項</h3><p>管理個人與家庭任務，設定期限、優先順序及負責人。</p></div></div><div class="home-module-summary task-home-stats"><span id="taskScopeSummary">個人待辦</span><strong id="taskOpenCount">0 項未完成</strong><span id="taskOverdueCount">登入後載入待辦</span><span id="taskDueTodayCount">今日到期 0 項</span></div><button class="module-action primary" id="openTasksButton" type="button" disabled>管理待辦</button></article>
 <article class="module notes-module"><div class="module-heading"><div class="module-icon notes" aria-hidden="true">📝</div><div class="module-copy"><h3>家庭共享記事本</h3><p>集中記錄家庭備忘、重要資訊與共同筆記。</p></div></div><div class="home-module-summary notes-home-summary"><strong id="notesHomeCount">0 則記事</strong><span id="notesHomePinned">0 則置頂</span><span id="notesHomeLatest">最近更新：尚無記事</span></div><button class="module-action primary" id="openNotesButton" type="button" disabled>開啟記事本</button></article>
 <article class="module assets-module"><div class="module-heading"><div class="module-icon assets" aria-hidden="true">🏦</div><div class="module-copy"><h3>家庭資產總覽</h3><p>管理家庭資產與負債，掌握淨資產變化。</p></div></div><div class="home-module-summary assets-home-summary"><div><span>資產</span><strong id="assetsHomeTotal">NT$ 0</strong></div><div><span>負債</span><strong id="assetsHomeLiability">NT$ 0</strong></div><div class="net"><span>淨資產</span><strong id="assetsHomeNet">NT$ 0</strong></div></div><button class="module-action primary" id="openAssetsButton" type="button" disabled>管理資產</button></article>
@@ -232,9 +232,9 @@
 
 </main>
 <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script type="module" src="assets/js/app.js?v=20261224-styles4"></script>
-<script type="module" src="assets/js/tasks.js?v=20261224-styles4"></script>
-<script type="module" src="assets/js/life-modules.js?v=20261224-styles4"></script>
-<script defer src="assets/js/dialog-a11y.js?v=20261224-styles4"></script>
+<script type="module" src="assets/js/app.js?v=20261224-styles5"></script>
+<script type="module" src="assets/js/tasks.js?v=20261224-styles5"></script>
+<script type="module" src="assets/js/life-modules.js?v=20261224-styles5"></script>
+<script defer src="assets/js/dialog-a11y.js?v=20261224-styles5"></script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body></html>
