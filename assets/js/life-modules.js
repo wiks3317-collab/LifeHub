@@ -17,11 +17,31 @@ async function loadFamilies(){
  const hint=$("lifeModulesFamilyHint");hint.hidden=!!familyId; 
 }
 function chooseFamily(id){familyId=id;setFamilyOptions();}
+function updateNotesHomeSummary(){
+ $("notesHomeCount").textContent=notes.length+" 則記事";
+ $("notesHomePinned").textContent=notes.filter(n=>n.pinned).length+" 則置頂";
+ $("notesHomeLatest").textContent=notes.length?"最近："+(notes[0].title||"未命名記事"):"最近更新：尚無記事";
+}
+function updateAssetsHomeSummary(totalAssets,totalLiabilities){
+ $("assetsHomeTotal").textContent=money(totalAssets);
+ $("assetsHomeLiability").textContent=money(totalLiabilities);
+ $("assetsHomeNet").textContent=money(totalAssets-totalLiabilities);
+}
+function updateVehiclesHomeSummary(){
+ const today=new Date();today.setHours(0,0,0,0);
+ const dueSoon=vehicles.reduce((count,v)=>count+[v.insurance,v.inspection,v.licenseTax,v.fuelTax].filter(value=>{
+  if(!value)return false;const date=new Date(value+"T00:00:00");return Math.ceil((date-today)/86400000)<=30;
+ }).length,0);
+ $("vehiclesHomeCount").textContent=vehicles.length+" 輛車輛";
+ $("vehiclesHomeDeadlines").textContent=dueSoon+" 項期限需留意";
+ $("vehiclesHomeServices").textContent="保養／維修紀錄 "+vehicleServices.length+" 筆";
+}
 async function loadNotes(){
  if(!familyId){notes=[];return renderNotes();}
  const s=await getDocs(query(familyCol("notes"),orderBy("updatedAt","desc")));notes=s.docs.map(d=>({id:d.id,...d.data()}));renderNotes();
 }
 function renderNotes(){
+ updateNotesHomeSummary();
  const host=$("notesList");host.replaceChildren();
  if(!notes.length){host.innerHTML='<p class="life-empty">目前沒有記事，新增第一則家庭記事吧。</p>';return;}
  notes.forEach(n=>{const card=document.createElement("article");card.className="life-record";const head=document.createElement("div");head.className="life-record-head";const title=document.createElement("strong");title.textContent=(n.pinned?"📌 ":"")+n.title;const meta=document.createElement("small");meta.textContent=(n.updatedByName||"家庭成員")+"・"+(n.updatedAt?.toDate?n.updatedAt.toDate().toLocaleString("zh-TW"):"剛剛");head.append(title,meta);const body=document.createElement("p");body.textContent=n.content;const actions=recordActions(()=>editNote(n),()=>removeRecord("notes",n.id,"記事"));card.append(head,body,actions);host.append(card);});
@@ -34,7 +54,7 @@ function resetNote(){editIds.note="";$("noteForm").reset();$("noteSaveButton").t
 async function loadAssets(){if(!familyId){assets=[];return renderAssets();}const s=await getDocs(query(familyCol("assets"),orderBy("updatedAt","desc")));assets=s.docs.map(d=>({id:d.id,...d.data()}));renderAssets();}
 function renderAssets(){
  const host=$("assetsList");host.replaceChildren();let a=0,l=0;assets.forEach(x=>{if(x.kind==="liability")l+=Number(x.amount)||0;else a+=Number(x.amount)||0;const card=document.createElement("article");card.className="life-record";const top=document.createElement("div");top.className="life-record-head";const title=document.createElement("strong");title.textContent=x.name;const amount=document.createElement("strong");amount.textContent=(x.kind==="liability"?"負債 ":"資產 ")+money(x.amount);top.append(title,amount);const meta=document.createElement("small");meta.textContent=(x.category||"未分類")+(x.institution?"・"+x.institution:"")+(x.note?"・"+x.note:"");card.append(top,meta,recordActions(()=>editAsset(x),()=>removeRecord("assets",x.id,"資產紀錄")));host.append(card);});
- $("assetTotal").textContent=money(a);$("liabilityTotal").textContent=money(l);$("netWorthTotal").textContent=money(a-l);
+ $("assetTotal").textContent=money(a);$("liabilityTotal").textContent=money(l);$("netWorthTotal").textContent=money(a-l);updateAssetsHomeSummary(a,l);
  if(!assets.length)host.innerHTML='<p class="life-empty">尚未建立家庭資產或負債紀錄。</p>';
 }
 function editAsset(x){editIds.asset=x.id;$("assetName").value=x.name;$("assetKind").value=x.kind;$("assetCategory").value=x.category||"其他";$("assetAmount").value=x.amount;$("assetInstitution").value=x.institution||"";$("assetNote").value=x.note||"";$("assetSaveButton").textContent="儲存修改";$("assetCancelButton").hidden=false;}
@@ -44,6 +64,7 @@ function resetAsset(){editIds.asset="";$("assetForm").reset();$("assetKind").val
 
 async function loadVehicles(){if(!familyId){vehicles=[];vehicleServices=[];return renderVehicles();}const s=await getDocs(query(familyCol("vehicles"),orderBy("updatedAt","desc")));vehicles=s.docs.map(d=>({id:d.id,...d.data()}));const logs=await getDocs(query(familyCol("vehicleMaintenance"),orderBy("serviceDate","desc")));vehicleServices=logs.docs.map(d=>({id:d.id,...d.data()}));renderVehicles();}
 function renderVehicles(){
+ updateVehiclesHomeSummary();
  const host=$("vehiclesList");host.replaceChildren();const serviceHost=$("vehicleServicesList");serviceHost.replaceChildren();
  $("serviceVehicle").replaceChildren(...vehicles.map(v=>new Option(v.name+"（"+v.plate+"）",v.id)));
  if(!vehicles.length)host.innerHTML='<p class="life-empty">尚未新增家庭車輛，請先建立車輛資料。</p>';
@@ -69,4 +90,4 @@ wireModal("vehiclesModal","vehiclesCloseButton","vehicleForm","vehicleFamily",lo
 $("noteCancelButton").addEventListener("click",resetNote);$("assetCancelButton").addEventListener("click",resetAsset);$("vehicleCancelButton").addEventListener("click",resetVehicle);
 $("vehicleServiceForm").addEventListener("submit",saveVehicleService);
 document.addEventListener("keydown",e=>{if(e.key==="Escape")["notesModal","assetsModal","vehiclesModal"].forEach(id=>{if(!$(id).hidden)hideModal(id);});});
-onAuthStateChanged(auth,async next=>{user=next;if(!user){families=[];familyId="";["openNotesButton","openAssetsButton","openVehiclesButton"].forEach(id=>$(id).disabled=true);$("lifeModulesFamilyHint").hidden=false;return;}try{const p=await getDoc(doc(db,"users",user.uid));profileName=p.exists()?p.data().displayName||"" : "";await loadFamilies();}catch(e){console.error("生活模組初始化失敗",e);$("lifeModulesFamilyHint").textContent="家庭資料載入失敗："+(e.code||e.message);}});
+onAuthStateChanged(auth,async next=>{user=next;if(!user){families=[];familyId="";notes=[];assets=[];vehicles=[];vehicleServices=[];["openNotesButton","openAssetsButton","openVehiclesButton"].forEach(id=>$(id).disabled=true);$("lifeModulesFamilyHint").hidden=false;renderNotes();renderAssets();renderVehicles();return;}try{const p=await getDoc(doc(db,"users",user.uid));profileName=p.exists()?p.data().displayName||"" : "";await loadFamilies();await Promise.all([loadNotes(),loadAssets(),loadVehicles()]);}catch(e){console.error("生活模組初始化失敗",e);$("lifeModulesFamilyHint").textContent="家庭資料載入失敗："+(e.code||e.message);}});
