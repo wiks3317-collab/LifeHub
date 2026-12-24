@@ -1740,3 +1740,127 @@ button:hover:not(:disabled){border-color:var(--pink);background:var(--accent-sof
 :root[data-style=retro] .style-option{border-radius:12px}
 :root[data-style=retro] ::selection{background:#f7d9a8;color:#4d3421}
 @media(max-width:560px){.brand>span:last-child{display:none}.top-actions{gap:6px}.top-actions #loginButton{padding:8px 10px;white-space:nowrap}}
+
+/* ============================================================
+   Style refinement (2026-12-24) — tokens borrowed from
+   VoltAgent/awesome-design-md brand DESIGN.md specs.
+   Only color/spacing/radius/shadow/border/tracking tokens;
+   font stays Noto Sans TC, no brand fonts or logos.
+   ============================================================ */
+/* 科技風 ← Linear: near-black canvas #010102, charcoal panels,
+   hairline #23252a, single lavender accent #5e6ad2, negative tracking */
+:root[data-style=tech]{--bg:#010102;--panel:#0f1011;--surface-soft:#141516;--surface-alt:#18191a;--control-bg:#0f1011;
+  --text:#f7f8f8;--muted:#9ba1ab;--line:#23252a;--accent:#828fff;--accent-soft:#1b1e33;--pink:#828fff;
+  --welcome-start:#141516;--welcome-mid:#0f1011;--welcome-end:#191a1b;
+  --shadow:0 0 0 1px rgba(255,255,255,.04),0 12px 32px rgba(0,0,0,.55)}
+:root[data-style=tech][data-theme=dark]{--bg:#000000;--panel:#0a0a0b;--surface-soft:#101012;--control-bg:#0a0a0b;--line:#1c1d21}
+:root[data-style=tech] body{background:
+  linear-gradient(rgba(130,143,255,.045) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(130,143,255,.045) 1px,transparent 1px),var(--bg);background-size:36px 36px}
+:root[data-style=tech] .topbar{background:rgba(1,1,2,.86);box-shadow:none}
+:root[data-style=tech] .module,:root[data-style=tech] .weather-dashboard,:root[data-style=tech] .profile-panel,
+:root[data-style=tech] .family-panel,:root[data-style=tech] .finance-panel,:root[data-style=tech] .task-panel,
+:root[data-style=tech] .life-panel,:root[data-style=tech] .food-panel,:root[data-style=tech] .account-menu{border-radius:8px}
+:root[data-style=tech] .module:hover{border-color:#34343a;box-shadow:0 0 0 1px rgba(94,106,210,.35),0 14px 36px rgba(0,0,0,.5)}
+:root[data-style=tech] h1,:root[data-style=tech] h2{letter-spacing:-.02em}
+:root[data-style=tech] .eyebrow{letter-spacing:.18em;text-shadow:none;color:var(--accent)}
+:root[data-style=tech] button,:root[data-style=tech] .module-action{border-radius:6px;letter-spacing:0}
+:root[data-style=tech] .primary,:root[data-style=tech] .top-actions .primary,:root[data-style=tech] .module-action.primary,
+:root[data-style=tech] .finance-module>.finance-entry-button,:root[data-style=tech] .food-module #openFoodButton,
+:root[data-style=tech] .profile-actions button,:root[data-style=tech] .family-form button,
+:root[data-style=tech] .transaction-actions #saveTransactionButton{
+  background:#5e6ad2!important;border-color:#5e6ad2!important;color:#fff!important;box-shadow:none}
+:root[data-style=tech] .primary:hover{background:#828fff!important}
+:root[data-style=tech] .tag,:root[data-style=tech] .status{border-radius:999px}
+:root[data-style=tech] .sw-tech{border-color:#5e6ad2;box-shadow:0 0 8px rgba(94,106,210,.7)}
+:root[data-style=tech] ::selection{background:#5e6ad2;color:#fff}
+
+/* 文青風 ← Airbnb + Pinterest: ink #222/#211922, hairline #ddd,
+   radius 14 cards, pill buttons, single warm-red accent used sparingly */
+:root[data-style=literary]{--bg:#fbf9f4;--panel:#ffffff;--surface-soft:#f7f7f7;--surface-alt:#f2f2f2;--control-bg:#ffffff;
+  --text:#222222;--muted:#6a6a6a;--line:#dddddd;--accent:#c13515;--accent-soft:#fdeee9;--pink:#c13515;
+  --welcome-start:#f7f2e7;--welcome-mid:#fbf9f4;--welcome-end:#f3ecdc;
+  --shadow:0 2px 8px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.05)}
+:root[data-style=literary][data-theme=dark]{--bg:#262622;--panel:#2e2e2a;--surface-soft:#33332e;--surface-alt:#3a3a35;
+  --control-bg:#2a2a26;--text:#f6f6f3;--muted:#b8b8b0;--line:#45453f;--accent:#ff8a70;--accent-soft:#453029;--pink:#ff8a70;
+  --welcome-start:#33332e;--welcome-mid:#2e2e2a;--welcome-end:#2c3326;--shadow:0 2px 8px rgba(0,0,0,.35)}
+:root[data-style=literary] .module,:root[data-style=literary] .weather-dashboard,:root[data-style=literary] .profile-panel,
+:root[data-style=literary] .family-panel,:root[data-style=literary] .finance-panel,:root[data-style=literary] .task-panel,
+:root[data-style=literary] .life-panel,:root[data-style=literary] .food-panel,:root[data-style=literary] .account-menu{
+  border-radius:14px;box-shadow:var(--shadow)}
+:root[data-style=literary] .module{padding:24px}
+:root[data-style=literary] button,:root[data-style=literary] .module-action{border-radius:999px;letter-spacing:.02em}
+:root[data-style=literary] .primary,:root[data-style=literary] .top-actions .primary,:root[data-style=literary] .module-action.primary,
+:root[data-style=literary] .finance-module>.finance-entry-button,:root[data-style=literary] .food-module #openFoodButton,
+:root[data-style=literary] .profile-actions button,:root[data-style=literary] .family-form button,
+:root[data-style=literary] .transaction-actions #saveTransactionButton{
+  background:#211922!important;border-color:#211922!important;color:#fff!important}
+:root[data-style=literary][data-theme=dark] .primary,:root[data-style=literary][data-theme=dark] .module-action.primary{
+  background:#f6f6f3!important;border-color:#f6f6f3!important;color:#211922!important}
+:root[data-style=literary] :where(input:not([type=hidden]),select,textarea){border-radius:8px}
+:root[data-style=literary] .tag,:root[data-style=literary] .status{border-radius:999px}
+:root[data-style=literary] .home-module-summary,:root[data-style=literary] .weather-details>div{border-radius:12px}
+:root[data-style=literary] .eyebrow{letter-spacing:.32em;color:var(--accent)}
+:root[data-style=literary] .style-menu{border-radius:16px}
+
+/* 工業風 ← SpaceX: pure black/white, no accent color, hairline
+   #3a3a3f on dark / #e0e0e8 on light, uppercase wide-tracked labels,
+   ghost pill CTA; hazard stripe kept as the one industrial signature */
+:root[data-style=industrial]{--bg:#f0f0fa;--panel:#ffffff;--surface-soft:#f0f0fa;--surface-alt:#e6e6f2;--control-bg:#ffffff;
+  --text:#000000;--muted:#5a5a5f;--line:#000000;--accent:#000000;--accent-soft:#e6e6f2;--pink:#000000;
+  --welcome-start:#ffffff;--welcome-mid:#f0f0fa;--welcome-end:#e6e6f2;--shadow:5px 5px 0 #000}
+:root[data-style=industrial][data-theme=dark]{--bg:#000000;--panel:#0a0a0a;--surface-soft:#141416;--surface-alt:#1a1a1d;
+  --control-bg:#0a0a0a;--text:#ffffff;--muted:#b8b8c0;--line:#ffffff;--accent:#ffffff;--accent-soft:#232327;--pink:#ffffff;
+  --welcome-start:#141416;--welcome-mid:#0a0a0a;--welcome-end:#101014;--shadow:5px 5px 0 rgba(255,255,255,.85)}
+:root[data-style=industrial] body{background:var(--bg)}
+:root[data-style=industrial] .module::before{background:repeating-linear-gradient(45deg,var(--line) 0 10px,#f59e0b 10px 20px)}
+:root[data-style=industrial] button,:root[data-style=industrial] .module-action{border-radius:32px;letter-spacing:.08em;text-transform:uppercase}
+:root[data-style=industrial] .primary,:root[data-style=industrial] .top-actions .primary,:root[data-style=industrial] .module-action.primary,
+:root[data-style=industrial] .finance-module>.finance-entry-button,:root[data-style=industrial] .food-module #openFoodButton,
+:root[data-style=industrial] .profile-actions button,:root[data-style=industrial] .family-form button,
+:root[data-style=industrial] .transaction-actions #saveTransactionButton{
+  background:#000!important;border-color:#000!important;color:#fff!important}
+:root[data-style=industrial][data-theme=dark] .primary,:root[data-style=industrial][data-theme=dark] .module-action.primary{
+  background:#fff!important;border-color:#fff!important;color:#000!important}
+:root[data-style=industrial] .eyebrow{letter-spacing:.34em}
+:root[data-style=industrial] .section-heading h2{letter-spacing:.14em;text-transform:uppercase}
+:root[data-style=industrial] .brand-icon,:root[data-style=industrial] .module>.module-heading .module-icon,
+:root[data-style=industrial] .profile-avatar,:root[data-style=industrial] .top-actions .account-settings-btn{background:var(--accent-soft)}
+
+/* 極簡風 ← Notion spec check: primary #5645d4 / pressed #4534b3,
+   radius lg 12 cards / md 8 buttons, pastel card tints for summary */
+:root[data-style=minimal] .primary:hover,:root[data-style=minimal] .module-action.primary:hover{background:#4534b3!important}
+:root[data-style=minimal][data-theme=dark] .primary:hover{background:#b3a6f5!important}
+:root[data-style=minimal] .home-module-summary{background:#fde0ec;border-color:#f3c6da}
+:root[data-style=minimal][data-theme=dark] .home-module-summary{background:#2e2a45;border-color:#453d6b}
+:root[data-style=minimal] .eyebrow{letter-spacing:.08em;color:var(--accent)}
+:root[data-style=minimal] h1,:root[data-style=minimal] h2{letter-spacing:-.01em}
+
+/* 復古風 ← Starbucks: warm cream #f2f0eb / ceramic #edebe9,
+   signature green #006241, gold #cba258 used sparingly */
+:root[data-style=retro]{--bg:#f2f0eb;--panel:#fffdf8;--surface-soft:#edebe9;--surface-alt:#e6e1d5;--control-bg:#fffdf8;
+  --text:#2e2a24;--muted:#6b6252;--line:#c9bfa8;--accent:#006241;--accent-soft:#e2efe7;--pink:#a07c2c;
+  --success:#006241;--success-soft:#e2efe7;
+  --welcome-start:#e2efe7;--welcome-mid:#f2f0eb;--welcome-end:#f7ecd2;
+  --shadow:4px 4px 0 rgba(0,98,65,.30)}
+:root[data-style=retro][data-theme=dark]{--bg:#1e2420;--panel:#28302a;--surface-soft:#313b33;--surface-alt:#2c352e;
+  --control-bg:#232b26;--text:#f2f0eb;--muted:#b8bfae;--line:#4d5a4f;--accent:#8fd0ae;--accent-soft:#2c4436;--pink:#cba258;
+  --welcome-start:#2c4436;--welcome-mid:#28302a;--welcome-end:#3a3524;--shadow:4px 4px 0 rgba(0,0,0,.5)}
+:root[data-style=retro] body{background:
+  radial-gradient(circle,rgba(203,162,88,.22) 2px,transparent 2.6px) 0 0/22px 22px,var(--bg)}
+:root[data-style=retro] button,:root[data-style=retro] .module-action{box-shadow:3px 3px 0 rgba(0,98,65,.35)}
+:root[data-style=retro] .primary,:root[data-style=retro] .top-actions .primary,:root[data-style=retro] .module-action.primary,
+:root[data-style=retro] .finance-module>.finance-entry-button,:root[data-style=retro] .food-module #openFoodButton,
+:root[data-style=retro] .profile-actions button,:root[data-style=retro] .family-form button,
+:root[data-style=retro] .transaction-actions #saveTransactionButton{
+  background:#006241!important;border-color:#004d33!important;color:#fff!important}
+:root[data-style=retro][data-theme=dark] .primary,:root[data-style=retro][data-theme=dark] .module-action.primary{
+  background:#8fd0ae!important;border-color:#8fd0ae!important;color:#1e2420!important}
+:root[data-style=retro] .eyebrow{color:#a07c2c}
+:root[data-style=retro][data-theme=dark] .eyebrow{color:#cba258}
+:root[data-style=retro] ::selection{background:#cba258;color:#2e2a24}
+
+/* 可愛風: no brand counterpart — keep pastel deco, borrow only
+   general layered soft-shadow / spacing principles */
+:root[data-style=cute]{--shadow:0 2px 6px rgba(194,37,92,.07),0 12px 28px rgba(194,37,92,.10)}
+:root[data-style=cute][data-theme=dark]{--shadow:0 2px 6px rgba(0,0,0,.25),0 12px 28px rgba(0,0,0,.35)}
