@@ -1,16 +1,22 @@
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {collection,doc,getDoc,getDocs,addDoc,updateDoc,deleteDoc,serverTimestamp,query,orderBy} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import {auth,db} from "./firebase-init.js?v=20261224-notion1";
+import {auth,db} from "./firebase-init.js?v=20261224-module1";
 const $=id=>document.getElementById(id);
 let user=null,profileName="",families=[],familyId="",members=[],notes=[],assets=[],vehicles=[],vehicleServices=[],editIds={note:"",asset:"",vehicle:""};
+const loaderSeq={families:0,notes:0,assets:0,vehicles:0};
+const nextLoaderSeq=key=>++loaderSeq[key];
+const isCurrentLoader=(key,seq)=>loaderSeq[key]===seq;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=n=>new Intl.NumberFormat("zh-TW",{style:"currency",currency:"TWD",maximumFractionDigits:0}).format(Number(n)||0);
 const say=(id,msg,bad=false)=>{const el=$(id);el.textContent=msg;el.classList.toggle("error",bad);};
 const familyCol=name=>collection(db,"families",familyId,name);
 function setFamilyOptions(){["noteFamily","assetFamily","vehicleFamily"].forEach(id=>{$(id).replaceChildren(...families.map(f=>new Option(f.name,f.id)));$(id).value=familyId;});}
 async function loadFamilies(){
- const snap=await getDocs(collection(db,"users",user.uid,"familyRefs"));families=[];
- for(const ref of snap.docs){const f=await getDoc(doc(db,"families",ref.id));if(f.exists())families.push({id:ref.id,name:f.data().name||"家庭"});}
+ const seq=nextLoaderSeq("families"),uid=user.uid;
+ const snap=await getDocs(collection(db,"users",uid,"familyRefs"));
+ if(!isCurrentLoader("families",seq)||user?.uid!==uid)return;
+ families=[];
+ for(const ref of snap.docs){const f=await getDoc(doc(db,"families",ref.id));if(!isCurrentLoader("families",seq)||user?.uid!==uid)return;if(f.exists())families.push({id:ref.id,name:f.data().name||"家庭"});}
  familyId=families[0]?.id||"";setFamilyOptions();
  ["openNotesButton","openAssetsButton","openVehiclesButton"].forEach(id=>$(id).disabled=!familyId);
  const hint=$("lifeModulesFamilyHint");hint.hidden=!!familyId; 
@@ -36,8 +42,11 @@ function updateVehiclesHomeSummary(){
  $("vehiclesHomeServices").textContent="保養／維修紀錄 "+vehicleServices.length+" 筆";
 }
 async function loadNotes(){
- if(!familyId){notes=[];return renderNotes();}
- const s=await getDocs(query(familyCol("notes"),orderBy("updatedAt","desc")));notes=s.docs.map(d=>({id:d.id,...d.data()}));renderNotes();
+ const seq=nextLoaderSeq("notes"),uid=user?.uid,targetFamilyId=familyId;
+ if(!targetFamilyId){notes=[];return renderNotes();}
+ const s=await getDocs(query(collection(db,"families",targetFamilyId,"notes"),orderBy("updatedAt","desc")));
+ if(!isCurrentLoader("notes",seq)||user?.uid!==uid||familyId!==targetFamilyId)return;
+ notes=s.docs.map(d=>({id:d.id,...d.data()}));renderNotes();
 }
 function renderNotes(){
  updateNotesHomeSummary();
@@ -50,7 +59,7 @@ function editNote(n){editIds.note=n.id;$("noteTitle").value=n.title;$("noteConte
 async function saveNote(e){e.preventDefault();if(!familyId)return say("notesMessage","請先建立或加入家庭空間。",true);const payload={title:$("noteTitle").value.trim(),content:$("noteContent").value.trim(),pinned:$("notePinned").checked,createdBy:user.uid,createdByName:profileName||user.displayName||"家庭成員",updatedBy:user.uid,updatedByName:profileName||user.displayName||"家庭成員",updatedAt:serverTimestamp()};if(!payload.title||!payload.content)return;
  try{if(editIds.note){const old=notes.find(n=>n.id===editIds.note);await updateDoc(doc(db,"families",familyId,"notes",editIds.note),{...payload,createdBy:old.createdBy,createdByName:old.createdByName,createdAt:old.createdAt});}else await addDoc(familyCol("notes"),{...payload,createdAt:serverTimestamp()});resetNote();await loadNotes();say("notesMessage","記事已儲存。");}catch(err){say("notesMessage","儲存失敗："+(err.code||err.message),true);}}
 function resetNote(){editIds.note="";$("noteForm").reset();$("noteSaveButton").textContent="新增記事";$("noteCancelButton").hidden=true;}
-async function loadAssets(){if(!familyId){assets=[];return renderAssets();}const s=await getDocs(query(familyCol("assets"),orderBy("updatedAt","desc")));assets=s.docs.map(d=>({id:d.id,...d.data()}));renderAssets();}
+async function loadAssets(){const seq=nextLoaderSeq("assets"),uid=user?.uid,targetFamilyId=familyId;if(!targetFamilyId){assets=[];return renderAssets();}const s=await getDocs(query(collection(db,"families",targetFamilyId,"assets"),orderBy("updatedAt","desc")));if(!isCurrentLoader("assets",seq)||user?.uid!==uid||familyId!==targetFamilyId)return;assets=s.docs.map(d=>({id:d.id,...d.data()}));renderAssets();}
 function renderAssets(){
  const host=$("assetsList");host.replaceChildren();let a=0,l=0;assets.forEach(x=>{if(x.kind==="liability")l+=Number(x.amount)||0;else a+=Number(x.amount)||0;const card=document.createElement("article");card.className="life-record";const top=document.createElement("div");top.className="life-record-head";const title=document.createElement("strong");title.textContent=x.name;const amount=document.createElement("strong");amount.textContent=(x.kind==="liability"?"負債 ":"資產 ")+money(x.amount);top.append(title,amount);const meta=document.createElement("small");meta.textContent=(x.category||"未分類")+(x.institution?"・"+x.institution:"")+(x.note?"・"+x.note:"");card.append(top,meta,recordActions(()=>editAsset(x),()=>removeRecord("assets",x.id,"資產紀錄")));host.append(card);});
  $("assetTotal").textContent=money(a);$("liabilityTotal").textContent=money(l);$("netWorthTotal").textContent=money(a-l);updateAssetsHomeSummary(a,l);
@@ -61,7 +70,7 @@ async function saveAsset(e){e.preventDefault();if(!familyId)return say("assetsMe
  try{if(editIds.asset)await updateDoc(doc(db,"families",familyId,"assets",editIds.asset),payload);else await addDoc(familyCol("assets"),{...payload,createdBy:user.uid,createdAt:serverTimestamp()});resetAsset();await loadAssets();say("assetsMessage","資產資料已儲存。");}catch(err){say("assetsMessage","儲存失敗："+(err.code||err.message),true);}}
 function resetAsset(){editIds.asset="";$("assetForm").reset();$("assetKind").value="asset";$("assetSaveButton").textContent="新增紀錄";$("assetCancelButton").hidden=true;}
 
-async function loadVehicles(){if(!familyId){vehicles=[];vehicleServices=[];return renderVehicles();}const s=await getDocs(query(familyCol("vehicles"),orderBy("updatedAt","desc")));vehicles=s.docs.map(d=>({id:d.id,...d.data()}));const logs=await getDocs(query(familyCol("vehicleMaintenance"),orderBy("serviceDate","desc")));vehicleServices=logs.docs.map(d=>({id:d.id,...d.data()}));renderVehicles();}
+async function loadVehicles(){const seq=nextLoaderSeq("vehicles"),uid=user?.uid,targetFamilyId=familyId;if(!targetFamilyId){vehicles=[];vehicleServices=[];return renderVehicles();}const s=await getDocs(query(collection(db,"families",targetFamilyId,"vehicles"),orderBy("updatedAt","desc")));if(!isCurrentLoader("vehicles",seq)||user?.uid!==uid||familyId!==targetFamilyId)return;vehicles=s.docs.map(d=>({id:d.id,...d.data()}));const logs=await getDocs(query(collection(db,"families",targetFamilyId,"vehicleMaintenance"),orderBy("serviceDate","desc")));if(!isCurrentLoader("vehicles",seq)||user?.uid!==uid||familyId!==targetFamilyId)return;vehicleServices=logs.docs.map(d=>({id:d.id,...d.data()}));renderVehicles();}
 function renderVehicles(){
  updateVehiclesHomeSummary();
  const host=$("vehiclesList");host.replaceChildren();const serviceHost=$("vehicleServicesList");serviceHost.replaceChildren();
@@ -89,4 +98,16 @@ wireModal("vehiclesModal","vehiclesCloseButton","vehicleForm","vehicleFamily",lo
 $("noteCancelButton").addEventListener("click",resetNote);$("assetCancelButton").addEventListener("click",resetAsset);$("vehicleCancelButton").addEventListener("click",resetVehicle);
 $("vehicleServiceForm").addEventListener("submit",saveVehicleService);
 document.addEventListener("keydown",e=>{if(e.key==="Escape")["notesModal","assetsModal","vehiclesModal"].forEach(id=>{if(!$(id).hidden)hideModal(id);});});
-onAuthStateChanged(auth,async next=>{user=next;if(!user){families=[];familyId="";notes=[];assets=[];vehicles=[];vehicleServices=[];["openNotesButton","openAssetsButton","openVehiclesButton"].forEach(id=>$(id).disabled=true);$("lifeModulesFamilyHint").hidden=false;renderNotes();renderAssets();renderVehicles();return;}try{const p=await getDoc(doc(db,"users",user.uid));profileName=p.exists()?p.data().displayName||"" : "";await loadFamilies();await Promise.all([loadNotes(),loadAssets(),loadVehicles()]);}catch(e){console.error("生活模組初始化失敗",e);$("lifeModulesFamilyHint").textContent="家庭資料載入失敗："+(e.code||e.message);}});
+onAuthStateChanged(auth,async next=>{user=next;if(!user){
+ Object.keys(loaderSeq).forEach(key=>loaderSeq[key]++);
+ profileName="";families=[];familyId="";members=[];notes=[];assets=[];vehicles=[];vehicleServices=[];
+ ["openNotesButton","openAssetsButton","openVehiclesButton"].forEach(id=>$(id).disabled=true);
+ $("lifeModulesFamilyHint").hidden=false;
+ ["notesModal","assetsModal","vehiclesModal"].forEach(id=>{$(id).hidden=true;});
+ document.body.classList.remove("modal-open");
+ resetNote();resetAsset();resetVehicle();
+ $("vehicleServiceForm").reset();delete $("vehicleServiceForm").dataset.editId;
+ $("vehicleServiceForm").querySelector("button[type=submit]").textContent="新增費用紀錄";
+ setFamilyOptions();
+ ["notesMessage","assetsMessage","vehiclesMessage","vehicleServiceMessage"].forEach(id=>say(id,""));
+ renderNotes();renderAssets();renderVehicles();return;}try{const p=await getDoc(doc(db,"users",user.uid));profileName=p.exists()?p.data().displayName||"" : "";await loadFamilies();await Promise.all([loadNotes(),loadAssets(),loadVehicles()]);}catch(e){console.error("生活模組初始化失敗",e);$("lifeModulesFamilyHint").textContent="家庭資料載入失敗："+(e.code||e.message);}});

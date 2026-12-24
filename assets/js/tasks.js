@@ -1,8 +1,11 @@
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { collection, doc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, serverTimestamp, query, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { auth, db } from "./firebase-init.js?v=20261224-notion1";
+import { auth, db } from "./firebase-init.js?v=20261224-module1";
 const $ = id => document.getElementById(id);
 let user = null, profileName = "", families = [], familyId = "", familyMembers = [], tasks = [], editingId = "";
+const loaderSeq={families:0,members:0,tasks:0};
+const nextLoaderSeq=key=>++loaderSeq[key];
+const isCurrentLoader=(key,seq)=>loaderSeq[key]===seq;
 
 const escapeText = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 const today = () => { const d = new Date(); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-"); };
@@ -19,10 +22,13 @@ function updateScopeUI(){
   familyMembers.forEach(member=>$("taskAssignee").add(new Option(member.displayName || member.email || "家庭成員",member.uid)));
 }
 async function loadFamilies(){
-  const refs=await getDocs(collection(db,"users",user.uid,"familyRefs"));
+  const seq=nextLoaderSeq("families"),uid=user.uid;
+  const refs=await getDocs(collection(db,"users",uid,"familyRefs"));
+  if(!isCurrentLoader("families",seq)||user?.uid!==uid)return;
   families=[];
   for(const ref of refs.docs){
     const snap=await getDoc(doc(db,"families",ref.id));
+    if(!isCurrentLoader("families",seq)||user?.uid!==uid)return;
     if(snap.exists())families.push({id:ref.id,name:snap.data().name||"家庭"});
   }
   $("taskFamily").replaceChildren(...families.map(f=>new Option(f.name,f.id)));
@@ -33,9 +39,11 @@ async function loadFamilies(){
   updateScopeUI();
 }
 async function loadMembers(){
+  const seq=nextLoaderSeq("members"),uid=user?.uid,targetFamilyId=familyId;
   familyMembers=[];
-  if(!familyId)return;
-  const snap=await getDocs(collection(db,"families",familyId,"members"));
+  if(!targetFamilyId)return;
+  const snap=await getDocs(collection(db,"families",targetFamilyId,"members"));
+  if(!isCurrentLoader("members",seq)||user?.uid!==uid||familyId!==targetFamilyId)return;
   familyMembers=snap.docs.map(d=>({uid:d.id,...d.data()}));
   updateScopeUI();
 }
@@ -76,8 +84,10 @@ function render(){
 }
 async function loadTasks(){
   if(!user)return;
-  if($("taskScope").value==="family"&&!familyId){tasks=[];render();return;}
+  const seq=nextLoaderSeq("tasks"),uid=user.uid,scope=$("taskScope").value,targetFamilyId=familyId;
+  if(scope==="family"&&!targetFamilyId){tasks=[];render();return;}
   const snap=await getDocs(query(currentCollection(),orderBy("createdAt","desc")));
+  if(!isCurrentLoader("tasks",seq)||user?.uid!==uid||$("taskScope").value!==scope||familyId!==targetFamilyId)return;
   tasks=snap.docs.map(d=>({id:d.id,...d.data()}));
   render();
 }
@@ -128,7 +138,14 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("taskMod
 
 onAuthStateChanged(auth,async nextUser=>{
   user=nextUser;
-  if(!user){$("openTasksButton").disabled=true;$("taskSignInHint").hidden=false;tasks=[];render();return;}
+  if(!user){
+    Object.keys(loaderSeq).forEach(key=>loaderSeq[key]++);
+    profileName="";families=[];familyId="";familyMembers=[];tasks=[];editingId="";
+    $("openTasksButton").disabled=true;$("taskSignInHint").hidden=false;
+    $("taskModal").hidden=true;document.body.classList.remove("modal-open");
+    resetForm();$("taskScope").value="personal";
+    $("taskFamily").replaceChildren();updateScopeUI();notify("登入後載入待辦事項。");render();return;
+  }
   $("openTasksButton").disabled=false;$("taskSignInHint").hidden=true;
   try{
     const profile=await getDoc(doc(db,"users",user.uid));profileName=profile.exists()?profile.data().displayName||"": "";

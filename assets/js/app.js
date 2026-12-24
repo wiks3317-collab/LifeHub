@@ -3,10 +3,10 @@ import {
   doc, getDoc, setDoc, serverTimestamp, collection,
   getDocs, writeBatch, query, where, deleteDoc, updateDoc, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "../../config/firebase-config.js?v=20261224-notion1";
-import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261224-notion1";
-import { initFoodModule } from "./food.js?v=20261224-notion1";
-import { initWeatherModule } from "./weather.js?v=20261224-notion1";
+import { firebaseConfig } from "../../config/firebase-config.js?v=20261224-module1";
+import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261224-module1";
+import { initFoodModule } from "./food.js?v=20261224-module1";
+import { initWeatherModule } from "./weather.js?v=20261224-module1";
 
 
 const $ = id => document.getElementById(id);
@@ -21,6 +21,9 @@ initWeatherModule();
 const defaultCategories={income:["薪資","獎金","投資收益","其他收入"],expense:["餐飲","交通","居住","家庭用品","醫療","教育","娛樂","其他支出"]};
 let categorySettings={incomeCategories:[...defaultCategories.income],expenseCategories:[...defaultCategories.expense],disabledIncomeCategories:[],disabledExpenseCategories:[]};
 let budgetCategories=[...defaultCategories.expense];
+const loaderSeq={profile:0,families:0,categories:0,transactions:0,recurring:0,budget:0};
+const nextLoaderSeq=key=>++loaderSeq[key];
+const isCurrentLoader=(key,seq)=>loaderSeq[key]===seq;
 
 function categoryField(type){return type==="income"?"incomeCategories":"expenseCategories";}
 function disabledCategoryField(type){return type==="income"?"disabledIncomeCategories":"disabledExpenseCategories";}
@@ -33,18 +36,19 @@ function renderTransactionCategoryOptions(preferred){
  if(!select.value&&available.length)select.value=available[0];
 }
 async function loadCategorySettings(familyId){
+  const seq=nextLoaderSeq("categories"),user=activeUser;
   const defaults={incomeCategories:[...defaultCategories.income],expenseCategories:[...defaultCategories.expense],disabledIncomeCategories:[],disabledExpenseCategories:[]};
   const ref=doc(db,"families",familyId,"settings","finance");
   try{
     const snap=await getDoc(ref);
-    if(activeFamilyId!==familyId)return;
+    if(!isCurrentLoader("categories",seq)||activeFamilyId!==familyId||activeUser?.uid!==user?.uid)return;
     if(snap.exists()){const data=snap.data();for(const key of Object.keys(defaults))if(Array.isArray(data[key]))defaults[key]=data[key].filter(x=>typeof x==="string").slice(0,30);}
     else if(["owner","admin"].includes(activeRole))await setDoc(ref,{...defaults,updatedBy:activeUser.uid,updatedAt:serverTimestamp()});
   }catch(error){
-    if(activeFamilyId!==familyId)return;
+    if(!isCurrentLoader("categories",seq)||activeFamilyId!==familyId||activeUser?.uid!==user?.uid)return;
     console.error("讀取家庭分類設定失敗",error);$("categoryManagerMessage").textContent="分類設定讀取失敗，暫時使用預設分類："+(error.code||error.message||"未知錯誤");
   }
-  if(activeFamilyId!==familyId)return;
+  if(!isCurrentLoader("categories",seq)||activeFamilyId!==familyId||activeUser?.uid!==user?.uid)return;
   categorySettings=defaults;budgetCategories=[...categorySettings.expenseCategories];
   renderTransactionCategoryOptions();renderBudgetCategoryInputs();renderCategoryManager();
 }
@@ -91,7 +95,42 @@ function makeCode() {
   return Array.from(bytes, b => alphabet[b % alphabet.length]).join("");
 }
 
+function clearSignedOutDom(){
+  Object.keys(loaderSeq).forEach(key=>loaderSeq[key]++);
+  familySelectionRequest++;
+  activeFamilyId=null;activeRole=null;families=[];transactions=[];recurringItems=[];currentBudget=null;
+  editingTransactionId=null;editingRecurringId=null;
+  categorySettings={incomeCategories:[...defaultCategories.income],expenseCategories:[...defaultCategories.expense],disabledIncomeCategories:[],disabledExpenseCategories:[]};
+  budgetCategories=[...defaultCategories.expense];
+  ["accountModal","financeModal","transactionEditModal"].forEach(id=>{$(id).hidden=true;});
+  document.body.classList.remove("modal-open");
+  $("accountMenuToggle").setAttribute("aria-expanded","false");
+  $("profileName").value="";$("profileEmail").textContent="—";$("profileUid").textContent="";$("profileAvatar").textContent="U";
+  setProfileMessage("登入後載入個人資料。");
+  $("familyList").replaceChildren();$("familyDetail").hidden=true;$("memberList").replaceChildren();
+  $("activeFamilyName").textContent="—";$("activeFamilyRole").textContent="—";$("financeFamilyName").textContent="—";
+  $("familyNameInput").value="";$("inviteCodeInput").value="";$("inviteResult").replaceChildren();
+  setFamilyMessage("登入後可建立或加入家庭。");
+  ["homeFinanceIncome","homeFinanceExpense","homeFinanceBalance"].forEach(id=>$(id).textContent="NT$ 0");
+  resetTransactionForm();
+  $("transactionSearch").value="";$("transactionFilterType").value="all";$("transactionFilterCategory").value="all";
+  ["transactionDateFrom","transactionDateTo","transactionAmountMin","transactionAmountMax"].forEach(id=>$(id).value="");
+  $("filterResultCount").textContent="";$("transactionCount").textContent="0 筆";
+  $("transactionList").innerHTML='<tr><td colspan="6">請先選取家庭。</td></tr>';
+  $("recurringList").textContent="尚無固定支出項目。";$("recurringCount").textContent="0 項";
+  $("incomeCategoryList").textContent="尚無收入資料。";$("expenseLegend").textContent="尚無支出資料。";
+  $("expensePieChart").style.background="var(--line)";$("expensePieChart").style.backgroundImage="none";
+  $("expensePieChart").setAttribute("aria-label","尚無支出資料");
+  $("monthlyBudgetInput").value="";$("budgetMessage").textContent="";
+  $("budgetOverview").innerHTML='<p class="muted">選取家庭後載入預算。</p>';
+  $("annualReportSummary").replaceChildren();$("annualReportChart").replaceChildren();
+  $("annualReportRatio").replaceChildren();$("annualReportRatioText").textContent="";$("annualReportMonths").replaceChildren();
+  renderTransactionCategoryOptions();renderBudgetCategoryInputs();renderCategoryManager();
+  foodModule.reset();
+}
+
 async function loadProfile(user) {
+  const seq=nextLoaderSeq("profile");
   $("accountMenuToggle").hidden = !user;
   $("accountModal").hidden = true;
   $("accountMenu").hidden = false;
@@ -99,7 +138,7 @@ async function loadProfile(user) {
   $("profileSection").hidden = !user;
   $("familySection").hidden = !user;
   $("saveProfileButton").disabled = !user;
-  if (!user) { $("familyList").replaceChildren(); $("familyDetail").hidden = true; $("financeModal").hidden = true;  transactions = []; recurringItems = []; $("homeFinanceIncome").textContent="NT$ 0"; $("homeFinanceExpense").textContent="NT$ 0"; $("homeFinanceBalance").textContent="NT$ 0"; return; }
+  if (!user) { clearSignedOutDom(); return; }
   $("profileName").value = user.displayName || "";
   $("profileEmail").textContent = user.email || "未提供電子郵件";
   $("profileUid").textContent = user.uid;
@@ -107,32 +146,35 @@ async function loadProfile(user) {
   message("profileMessage", "正在讀取個人資料…");
   try {
     const snapshot = await getDoc(doc(db, "users", user.uid));
-    if (activeUser?.uid !== user.uid) return;
+    if (!isCurrentLoader("profile",seq) || activeUser?.uid !== user.uid) return;
     if (snapshot.exists()) {
       const profile = snapshot.data();
       $("profileName").value = typeof profile.displayName === "string" ? profile.displayName : (user.displayName || "");
       setProfileMessage("個人資料已從雲端載入。");
     } else setProfileMessage("尚未建立 LifeHub 個人資料。確認名稱後，按「儲存個人資料」即可建立。");
   } catch (error) {
+    if (!isCurrentLoader("profile",seq) || activeUser?.uid !== user.uid) return;
     console.error("讀取個人資料失敗", error);
     setProfileMessage("讀取失敗：" + (error.code || error.message || "未知錯誤") + "。請確認 Firestore Rules。", true);
   }
-  await loadFamilies(user);
+  if (isCurrentLoader("profile",seq) && activeUser?.uid === user.uid) await loadFamilies(user);
 }
 
 async function loadFamilies(user) {
+  const seq=nextLoaderSeq("families");
   $("familyList").textContent = "正在載入家庭清單…";
   $("familyDetail").hidden = true;
   try {
     const refs = await getDocs(collection(db, "users", user.uid, "familyRefs"));
-    if (activeUser?.uid !== user.uid) return;
+    if (!isCurrentLoader("families",seq) || activeUser?.uid !== user.uid) return;
     families = refs.docs.map(d => ({ id: d.id, ...d.data() }));
     renderFamilies();
     if (!families.length) { activeFamilyId=null; activeRole=null; foodModule.reset(); $("familyList").textContent = "目前尚未加入任何家庭。你可以建立家庭，或輸入邀請碼加入。"; $("financeModal").hidden = true; transactions = []; recurringItems = []; $("homeFinanceIncome").textContent="NT$ 0"; $("homeFinanceExpense").textContent="NT$ 0"; $("homeFinanceBalance").textContent="NT$ 0"; }
     const preferred = localStorage.getItem("lifehub-active-family");
     const selected = families.find(f => f.id === preferred) || families[0];
-    if (selected) await selectFamily(selected.id);
+    if (selected && isCurrentLoader("families",seq)) await selectFamily(selected.id);
   } catch (error) {
+    if (!isCurrentLoader("families",seq) || activeUser?.uid !== user.uid) return;
     console.error("載入家庭清單失敗", error);
     $("familyList").textContent = "家庭清單載入失敗：" + (error.code || error.message || "未知錯誤");
   }
@@ -414,6 +456,9 @@ async function joinFamily(event) {
     batch.update(inviteRef, { used: true, usedBy: user.uid, usedAt: serverTimestamp() });
     await batch.commit();
     $("inviteCodeInput").value = "";
+    handledInviteCode="";
+    const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete("invite");
+    history.replaceState(null,"",cleanUrl);
     setFamilyMessage("加入成功，已將家庭加入你的共享清單。");
     await loadFamilies(user);
   } catch (error) {
@@ -464,14 +509,16 @@ function setTransactionMessage(text, error = false) { message("transactionMessag
 
 async function loadTransactions(familyId) {
   if (!familyId || !activeUser) return;
+  const seq=nextLoaderSeq("transactions"),user=activeUser;
   $("transactionList").textContent = "正在載入收支明細…";
   try {
     const snapshot = await getDocs(collection(db, "families", familyId, "transactions"));
-    if (activeFamilyId !== familyId || !activeUser) return;
+    if (!isCurrentLoader("transactions",seq) || activeFamilyId !== familyId || activeUser?.uid !== user.uid) return;
     transactions = snapshot.docs.map(item => ({ id: item.id, ...item.data() }))
       .sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
     renderTransactions();
   } catch (error) {
+    if (!isCurrentLoader("transactions",seq) || activeFamilyId !== familyId || activeUser?.uid !== user.uid) return;
     console.error("載入收支明細失敗", error);
     $("transactionList").textContent = "收支明細載入失敗：" + (error.code || error.message || "未知錯誤");
   }
@@ -653,18 +700,20 @@ function renderBudgetCategoryInputs(){
 }
 async function loadBudget(familyId){
  if(!familyId||!activeUser)return;
+ const seq=nextLoaderSeq("budget"),user=activeUser;
  const month=$("financeMonth").value||localMonthValue();
  $("budgetMonthLabel").textContent=month;$("budgetMonthSettingsLabel").textContent=month;
  $("budgetOverview").textContent="正在載入預算…";
  try{
   const snap=await getDoc(budgetDocRef(familyId,month));
-  if(activeFamilyId!==familyId||!activeUser)return;
+  if(!isCurrentLoader("budget",seq)||activeFamilyId!==familyId||activeUser?.uid!==user.uid)return;
   currentBudget=snap.exists()?snap.data():null;
   $("monthlyBudgetInput").value=currentBudget?.totalLimit??"";
   $("budgetCategoryInputs").querySelectorAll("input").forEach(input=>input.value=currentBudget?.categoryLimits?.[input.dataset.budgetCategory]??"");
   renderBudget(month,transactions.filter(item=>(item.date||"").startsWith(month)&&item.type!=="income"));
   $("budgetMessage").textContent=snap.exists()?"已載入本月預算。":"尚未設定本月預算。";
  }catch(error){
+  if(!isCurrentLoader("budget",seq)||activeFamilyId!==familyId||activeUser?.uid!==user.uid)return;
   console.error("載入家庭預算失敗",error);$("budgetOverview").textContent="預算載入失敗："+(error.code||error.message||"未知錯誤");
  }
 }
@@ -864,9 +913,9 @@ function addRecurringCycle(dateValue,cycle){
 }
 function recurringMessage(text,error=false){message("transactionMessage",text,error);}
 async function loadRecurringItems(familyId){
- if(!familyId||!activeUser)return;$("recurringList").textContent="正在載入固定項目…";
- try{const snap=await getDocs(collection(db,"families",familyId,"recurringItems"));if(activeFamilyId!==familyId||!activeUser)return;recurringItems=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.nextDueDate||"").localeCompare(b.nextDueDate||""));renderRecurringItems();}
- catch(error){console.error("載入固定項目失敗",error);$("recurringList").textContent="固定項目載入失敗："+(error.code||error.message||"未知錯誤");}
+ if(!familyId||!activeUser)return;const seq=nextLoaderSeq("recurring"),user=activeUser;$("recurringList").textContent="正在載入固定項目…";
+ try{const snap=await getDocs(collection(db,"families",familyId,"recurringItems"));if(!isCurrentLoader("recurring",seq)||activeFamilyId!==familyId||activeUser?.uid!==user.uid)return;recurringItems=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.nextDueDate||"").localeCompare(b.nextDueDate||""));renderRecurringItems();}
+ catch(error){if(!isCurrentLoader("recurring",seq)||activeFamilyId!==familyId||activeUser?.uid!==user.uid)return;console.error("載入固定項目失敗",error);$("recurringList").textContent="固定項目載入失敗："+(error.code||error.message||"未知錯誤");}
 }
 function renderRecurringItems(){
  const host=$("recurringList");host.replaceChildren();$("recurringCount").textContent=recurringItems.length+" 項";
@@ -925,6 +974,21 @@ async function generateRecurringTransactions(item){
  }catch(error){console.error("產生週期帳目失敗",error);recurringMessage("產生帳目失敗："+(error.code||error.message||"未知錯誤")+"。請確認第七階段 Firestore Rules 已發布。",true);}
 }
 
+let handledInviteCode="";
+function openInviteFromUrl(){
+  const invite=(new URLSearchParams(location.search).get("invite")||"").trim().toUpperCase();
+  if(!invite||invite===handledInviteCode)return;
+  handledInviteCode=invite;
+  $("inviteCodeInput").value=invite;
+  $("accountModal").hidden=false;
+  $("accountMenuToggle").setAttribute("aria-expanded","true");
+  setFamilyMessage("已帶入邀請碼，確認後按「驗證並加入」。");
+  requestAnimationFrame(()=>{
+    $("joinFamilyForm").scrollIntoView({behavior:"smooth",block:"center"});
+    $("joinFamilyButton").focus({preventScroll:true});
+  });
+}
+
 if (configReady) {
   try {
     auth = sharedAuth; db = sharedDb;
@@ -937,8 +1001,7 @@ if (configReady) {
       if($("authStatus")) $("authStatus").textContent = user ? "已登入" : "Firebase 已連線";
       $("loginButton").textContent = user ? "登出" : "Google 登入";
       await loadProfile(user);
-      const invite = new URLSearchParams(location.search).get("invite");
-      if (user && invite) { $("inviteCodeInput").value = invite.toUpperCase(); $("joinFamilyForm").scrollIntoView({behavior:"smooth",block:"center"}); }
+      if (user && activeUser?.uid === user.uid) openInviteFromUrl();
     }, error => {
       console.error("Firebase Auth 狀態監聽失敗", error);
       if($("authStatus")) $("authStatus").textContent = "登入服務異常";
@@ -1009,9 +1072,13 @@ $("addCategoryButton").addEventListener("click",addCategory);
 $("newCategoryName").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();addCategory();}});
 renderTransactionCategoryOptions();
 $("financeViewSelect").addEventListener("change",event=>showFinanceView(event.target.value));
-$("transactionSearch").addEventListener("input",renderTransactions);
+let transactionSearchTimer=0;
+$("transactionSearch").addEventListener("input",()=>{
+  clearTimeout(transactionSearchTimer);
+  transactionSearchTimer=setTimeout(renderTransactions,180);
+});
 ["transactionFilterType","transactionFilterCategory","transactionDateFrom","transactionDateTo","transactionAmountMin","transactionAmountMax"].forEach(id=>$(id).addEventListener("input",renderTransactions));
-$("clearTransactionFilters").addEventListener("click",()=>{$("transactionSearch").value="";$("transactionFilterType").value="all";$("transactionFilterCategory").value="all";$("transactionDateFrom").value="";$("transactionDateTo").value="";$("transactionAmountMin").value="";$("transactionAmountMax").value="";renderTransactions();});
+$("clearTransactionFilters").addEventListener("click",()=>{clearTimeout(transactionSearchTimer);$("transactionSearch").value="";$("transactionFilterType").value="all";$("transactionFilterCategory").value="all";$("transactionDateFrom").value="";$("transactionDateTo").value="";$("transactionAmountMin").value="";$("transactionAmountMax").value="";renderTransactions();});
 $("reportYear").innerHTML=Array.from({length:6},(_,i)=>{const y=new Date().getFullYear()-i;return '<option value="'+y+'">'+y+'</option>';}).join("");
 $("reportYear").addEventListener("change",renderAnnualReport);
 $("exportJsonButton").addEventListener("click",exportJsonBackup);

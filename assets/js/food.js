@@ -173,7 +173,15 @@ export function initFoodModule() {
   function clearHistory(){if(!confirm("確定清除這台裝置上的抽選紀錄？"))return;history=[];saveHistory();renderHistory();render();message("抽選紀錄已清除。");}
   function open(){ $("foodModal").hidden=false;renderHistory();$("foodCloseButton").focus();if(!restaurants.length)search();}
   function close(){$("foodModal").hidden=true;}
-  function reset(){close();}
+  function reset(){
+    close();restaurants=[];drawn=null;
+    $("foodCandidateList").replaceChildren();
+    $("foodCandidateCount").textContent="尚未搜尋";
+    $("foodResult").textContent="搜尋餐廳後，按下「幫我決定」。";
+    $("foodWheel").style.background="var(--line)";
+    $("foodSpinButton").disabled=true;
+    message("準備搜尋附近餐廳。");
+  }
   $("foodSearchButton").addEventListener("click",search);
   $("foodUseCurrentLocationButton").addEventListener("click",()=>{$("foodCustomLocation").value="";search();});
   $("foodCustomLocation").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();search();}});

@@ -1292,3 +1292,29 @@ body.modal-open{overflow:hidden}
 .primary,.top-actions .primary,.profile-actions button,.family-form button,.invite-tools button,.task-form-actions .primary{background:#5645d4!important;border-color:#5645d4!important;color:#fff!important}
 .danger{background:#b42318!important;border-color:#b42318!important;color:#fff!important}
 @media(max-width:480px){.brand small{display:none}.topbar{height:auto;min-height:64px;padding:8px 12px}.account-menu-toggle{font-size:12px;padding:8px}}
+
+
+/* Module cards: one shared layout logic (2026-12-24)
+   Every module = left-aligned [icon | title + description], then a full-width
+   summary block, then a full-width action. No per-module centering. */
+.module{align-items:stretch;text-align:left}
+.module>.module-heading{align-self:stretch;width:100%;display:flex;align-items:flex-start;justify-content:flex-start;gap:13px;margin:0 0 14px;text-align:left}
+.module>.module-heading .module-icon{flex:0 0 48px;width:48px;height:48px;margin:0;border-radius:14px;display:grid;place-items:center;font-size:25px;line-height:1}
+.module>.module-heading .module-copy{flex:1 1 auto;min-width:0;text-align:left}
+.module>.module-heading .module-copy h3{margin:2px 0 5px;font-size:17px;line-height:1.4;text-align:left}
+.module>.module-heading .module-copy p{margin:0;font-size:12px;line-height:1.65;text-align:left}
+.module>.home-module-summary{align-self:stretch;width:100%;margin:0 0 14px;padding:11px 12px;text-align:left}
+.module>.module-action{align-self:stretch;width:100%;margin:auto 0 0}
+.finance-module>.module-heading{align-self:stretch;justify-self:start}
+.finance-home-summary{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.finance-home-summary>div{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:30px;padding:5px 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
+.finance-home-summary span{font-size:11px;color:var(--muted)}
+.finance-home-summary strong{font-size:13px;font-variant-numeric:tabular-nums}
+@media(max-width:760px){
+ .module>.module-heading{gap:11px;margin-bottom:12px}
+ .module>.module-heading .module-icon{flex-basis:44px;width:44px;height:44px;border-radius:12px;font-size:23px}
+ .module>.module-heading .module-copy h3{margin:1px 0 4px;font-size:16px}
+ .module>.home-module-summary{margin-bottom:12px;padding:9px 11px}
+ .module>.module-action{margin-top:auto}
+ .finance-home-summary>div{min-height:29px;padding:5px 9px}
+}
