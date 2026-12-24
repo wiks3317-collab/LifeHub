@@ -371,7 +371,7 @@ service cloud.firestore {
             && data.name is string && data.name.size() > 0 && data.name.size() <= 80
             && data.kind in ['asset','liability']
             && data.category is string && data.category.size() <= 30
-            && data.amount is number && data.amount >= 0 && data.amount <= 100000000000
+            && (data.amount is int || data.amount is float) && data.amount >= 0 && data.amount <= 100000000000
             && data.institution is string && data.institution.size() <= 80
             && data.note is string && data.note.size() <= 200
             && data.createdBy is string
@@ -956,8 +956,8 @@ service cloud.firestore {
   }
 }
 ))
-            && data.budget is number && data.budget >= 0 && data.budget <= 100000000000
-            && data.actual is number && data.actual >= 0 && data.actual <= 100000000000
+            && (data.budget is int || data.budget is float) && data.budget >= 0 && data.budget <= 100000000000
+            && (data.actual is int || data.actual is float) && data.actual >= 0 && data.actual <= 100000000000
             && data.note is string && data.note.size() <= 500
             && data.itinerary is list && data.itinerary.size() <= 80
             && data.createdBy is string
