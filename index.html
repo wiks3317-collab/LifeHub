@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f5f7fb">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏡%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/css/app.css?v=20261224-family-modules-r1">
+<link rel="stylesheet" href="assets/css/app.css?v=20261224-vehicle-manager-r1">
 <title>LifeHub｜生活管理中心</title>
 </head>
 <body>
@@ -158,7 +158,7 @@
 <article class="module tasks-module"><div class="module-icon tasks" aria-hidden="true">✓</div><div class="module-copy"><h3>待辦事項</h3><p>管理個人與家庭任務，設定期限、優先順序及負責人。</p><div class="task-home-stats"><strong id="taskOpenCount">0 項未完成</strong><span id="taskOverdueCount">登入後載入待辦</span></div></div><button class="module-action primary" id="openTasksButton" type="button" disabled>管理待辦</button></article>
 <article class="module notes-module"><div class="module-icon notes" aria-hidden="true">📝</div><div class="module-copy"><h3>家庭共享記事本</h3><p>集中記錄家庭備忘、重要資訊與共同筆記。</p></div><button class="module-action primary" id="openNotesButton" type="button" disabled>開啟記事本</button></article>
 <article class="module assets-module"><div class="module-icon assets" aria-hidden="true">🏦</div><div class="module-copy"><h3>家庭資產總覽</h3><p>管理家庭資產與負債，掌握淨資產變化。</p></div><button class="module-action primary" id="openAssetsButton" type="button" disabled>管理資產</button></article>
-<article class="module trips-module"><div class="module-icon trips" aria-hidden="true">✈️</div><div class="module-copy"><h3>家庭旅遊規劃</h3><p>整理旅遊日期、目的地、每日行程及旅費。</p></div><button class="module-action primary" id="openTripsButton" type="button" disabled>規劃旅遊</button></article>
+<article class="module vehicles-module"><div class="module-icon vehicles" aria-hidden="true">🚗</div><div class="module-copy"><h3>車輛管理</h3><p>管理家庭車輛資料、保險與定檢期限、保養維修及用車費用。</p></div><button class="module-action primary" id="openVehiclesButton" type="button" disabled>管理車輛</button></article>
 
 </div>
 <div class="task-modal" id="taskModal" hidden>
@@ -179,7 +179,7 @@
   </section>
 </div>
 
-<p id="lifeModulesFamilyHint" class="field-hint life-family-hint" hidden>請先登入並建立或加入家庭空間，才能使用這三個家庭共享模組。</p>
+<p id="lifeModulesFamilyHint" class="field-hint life-family-hint" hidden>請先登入並建立或加入家庭空間，才能使用家庭共享記事本、家庭資產總覽及車輛管理。</p>
 <div class="life-modal" id="notesModal" hidden><div class="life-modal-backdrop" data-life-close></div><section class="life-panel" role="dialog" aria-modal="true" aria-labelledby="notesHeading">
 <header class="life-header"><div><p class="eyebrow">FAMILY SHARED NOTES</p><h2 id="notesHeading">家庭共享記事本</h2></div><button id="notesCloseButton" class="icon-btn" type="button" aria-label="關閉">✕</button></header>
 <label class="life-family-select">家庭空間<select id="noteFamily"></select></label>
@@ -193,11 +193,18 @@
 <form id="assetForm" class="life-form"><h3>新增資產／負債</h3><div class="life-form-grid"><label>紀錄類型<select id="assetKind"><option value="asset">資產</option><option value="liability">負債</option></select></label><label>分類<select id="assetCategory"><option>銀行存款</option><option>現金</option><option>股票／基金</option><option>房屋</option><option>汽車</option><option>貸款</option><option>信用卡未繳</option><option>其他</option></select></label></div><label>名稱<input id="assetName" maxlength="80" required placeholder="例如：家庭活存帳戶"></label><div class="life-form-grid"><label>金額（新台幣）<input id="assetAmount" type="number" min="0" step="1" required inputmode="numeric"></label><label>金融機構／持有單位<input id="assetInstitution" maxlength="80" placeholder="選填"></label></div><label>備註<input id="assetNote" maxlength="200" placeholder="選填"></label><div class="life-form-actions"><button id="assetSaveButton" class="primary" type="submit">新增紀錄</button><button id="assetCancelButton" class="secondary" type="button" hidden>取消編輯</button></div><p id="assetsMessage" class="field-hint" role="status"></p></form>
 <div class="life-list-heading"><h3>資產與負債明細</h3><button id="assetsRefreshButton" class="secondary" type="button">重新整理</button></div><div id="assetsList" class="life-list"></div>
 </section></div>
-<div class="life-modal" id="tripsModal" hidden><div class="life-modal-backdrop" data-life-close></div><section class="life-panel" role="dialog" aria-modal="true" aria-labelledby="tripsHeading">
-<header class="life-header"><div><p class="eyebrow">FAMILY TRAVEL PLANNER</p><h2 id="tripsHeading">家庭旅遊規劃</h2></div><button id="tripsCloseButton" class="icon-btn" type="button" aria-label="關閉">✕</button></header>
-<label class="life-family-select">家庭空間<select id="tripFamily"></select></label>
-<form id="tripForm" class="life-form"><h3>新增旅遊計畫</h3><label>旅遊名稱<input id="tripName" maxlength="80" required placeholder="例如：台南兩天一夜"></label><label>目的地<input id="tripDestination" maxlength="100" placeholder="例如：台南"></label><div class="life-form-grid"><label>出發日期<input id="tripStart" type="date"></label><label>結束日期<input id="tripEnd" type="date"></label></div><div class="life-form-grid"><label>預算（新台幣）<input id="tripBudget" type="number" min="0" step="1" inputmode="numeric"></label><label>目前實際花費<input id="tripActual" type="number" min="0" step="1" inputmode="numeric"></label></div><label>每日行程（每行一項）<textarea id="tripItinerary" rows="4" maxlength="5000" placeholder="例如：第一天 09:00｜奇美博物館｜預約參觀&#10;第一天 12:00｜午餐｜國華街"></textarea></label><label>備註<textarea id="tripNote" rows="2" maxlength="500" placeholder="住宿、交通或其他資訊"></textarea></label><div class="life-form-actions"><button id="tripSaveButton" class="primary" type="submit">新增旅遊計畫</button><button id="tripCancelButton" class="secondary" type="button" hidden>取消編輯</button></div><p id="tripsMessage" class="field-hint" role="status"></p></form>
-<div class="life-list-heading"><h3>家庭旅遊清單</h3><button id="tripsRefreshButton" class="secondary" type="button">重新整理</button></div><div id="tripsList" class="life-list"></div>
+<div class="life-modal" id="vehiclesModal" hidden><div class="life-modal-backdrop" data-life-close></div><section class="life-panel" role="dialog" aria-modal="true" aria-labelledby="vehiclesHeading">
+<header class="life-header"><div><p class="eyebrow">FAMILY VEHICLE MANAGER</p><h2 id="vehiclesHeading">車輛管理</h2></div><button id="vehiclesCloseButton" class="icon-btn" type="button" aria-label="關閉">✕</button></header>
+<label class="life-family-select">家庭空間<select id="vehicleFamily"></select></label>
+<form id="vehicleForm" class="life-form"><h3>新增家庭車輛</h3><div class="life-form-grid"><label>車輛名稱<input id="vehicleName" maxlength="60" required placeholder="例如：家庭休旅車"></label><label>車牌號碼<input id="vehiclePlate" maxlength="12" required placeholder="例如：ABC-1234"></label></div>
+<div class="life-form-grid"><label>廠牌／車型<input id="vehicleModel" maxlength="80" placeholder="例如：Toyota RAV4"></label><label>出廠年份<input id="vehicleYear" type="number" min="1950" max="2100" step="1" inputmode="numeric" placeholder="例如：2024"></label></div>
+<div class="life-form-grid"><label>燃料類型<select id="vehicleFuel"><option value="汽油">汽油</option><option value="柴油">柴油</option><option value="油電混合">油電混合</option><option value="純電動">純電動</option><option value="其他">其他</option></select></label><label>目前里程（公里）<input id="vehicleMileage" type="number" min="0" max="10000000" step="1" inputmode="numeric" placeholder="選填"></label></div>
+<div class="life-form-grid"><label>強制／任意險到期日<input id="vehicleInsurance" type="date"></label><label>定期檢驗期限<input id="vehicleInspection" type="date"></label></div>
+<div class="life-form-grid"><label>牌照稅繳納／到期日<input id="vehicleLicenseTax" type="date"></label><label>燃料費繳納／到期日<input id="vehicleFuelTax" type="date"></label></div>
+<label>備註<textarea id="vehicleNote" rows="2" maxlength="500" placeholder="車位、保險公司或其他提醒"></textarea></label><div class="life-form-actions"><button id="vehicleSaveButton" class="primary" type="submit">新增車輛</button><button id="vehicleCancelButton" class="secondary" type="button" hidden>取消編輯</button></div><p id="vehiclesMessage" class="field-hint" role="status"></p></form>
+<form id="vehicleServiceForm" class="life-form"><h3>新增保養／維修紀錄</h3><label>所屬車輛<select id="serviceVehicle" required></select></label><div class="life-form-grid"><label>日期<input id="serviceDate" type="date" required></label><label>紀錄類型<select id="serviceType"><option value="定期保養">定期保養</option><option value="維修">維修</option><option value="更換耗材">更換耗材</option><option value="加油／充電">加油／充電</option><option value="其他費用">其他費用</option></select></label></div>
+<div class="life-form-grid"><label>當時里程（公里）<input id="serviceMileage" type="number" min="0" max="10000000" step="1" inputmode="numeric"></label><label>費用（新台幣）<input id="serviceCost" type="number" min="0" max="100000000" step="1" inputmode="numeric" required></label></div><label>內容說明<input id="serviceDescription" maxlength="200" required placeholder="例如：更換機油、輪胎定位"></label><div class="life-form-actions"><button class="primary" type="submit">新增費用紀錄</button></div><p id="vehicleServiceMessage" class="field-hint" role="status"></p></form>
+<div class="life-list-heading"><h3>家庭車輛清單</h3><button id="vehiclesRefreshButton" class="secondary" type="button">重新整理</button></div><div id="vehiclesList" class="life-list"></div><div class="life-list-heading"><h3>保養與費用紀錄</h3><span id="vehicleServiceCount" class="muted">0 筆</span></div><div id="vehicleServicesList" class="life-list"></div>
 </section></div>
 <div class="food-modal" id="foodModal" hidden>
   <div class="food-modal-backdrop" data-close-food></div>
@@ -226,5 +233,5 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script type="module" src="assets/js/app.js?v=20261223-weather-compact-r18"></script>
 <script type="module" src="assets/js/tasks.js?v=20261223-phase13-r1"></script>
-<script type="module" src="assets/js/life-modules.js?v=20261224-family-modules-r1"></script>
+<script type="module" src="assets/js/life-modules.js?v=20261224-vehicle-manager-r1"></script>
 </body></html>
