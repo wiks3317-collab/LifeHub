@@ -1388,7 +1388,7 @@ button:hover:not(:disabled){border-color:var(--pink);background:var(--accent-sof
 /* Weather dashboard: pastel sky card with clouds & sparkles */
 .weather-dashboard{position:relative;overflow:hidden;border:1.5px solid var(--line);border-radius:26px;
   background:linear-gradient(125deg,var(--welcome-start),var(--welcome-mid) 55%,var(--welcome-end));box-shadow:var(--shadow)}
-.weather-dashboard::before{content:"";position:absolute;top:10px;right:14px;width:74px;height:44px;opacity:.85;
+.weather-dashboard::before{content:"";position:absolute;top:12px;right:88px;width:64px;height:38px;z-index:0;opacity:.85;
   background:var(--deco-cloud) center/contain no-repeat;pointer-events:none}
 .weather-dashboard::after{content:"";position:absolute;bottom:12px;right:96px;width:20px;height:20px;opacity:.9;
   background:var(--deco-star) center/contain no-repeat;pointer-events:none}
@@ -1397,7 +1397,7 @@ button:hover:not(:disabled){border-color:var(--pink);background:var(--accent-sof
 .weather-details>div:nth-child(2){background:color-mix(in srgb,var(--sky) 32%,var(--panel))}
 .weather-details>div:nth-child(3){background:color-mix(in srgb,var(--mint) 34%,var(--panel))}
 .weather-details>div:nth-child(4){background:color-mix(in srgb,var(--lav) 30%,var(--panel))}
-.weather-refresh{border-radius:50%;background:var(--panel);color:var(--accent);border-color:transparent;box-shadow:var(--shadow)}
+.weather-refresh{position:relative;z-index:2;width:44px;height:44px;flex:0 0 44px;border-radius:50%;background:var(--panel);color:var(--accent);border-color:transparent;box-shadow:var(--shadow)}
 .weather-chart-line{stroke:var(--accent)}
 .weather-chart-dot{stroke:var(--accent)}
 
@@ -1479,7 +1479,7 @@ button:hover:not(:disabled){border-color:var(--pink);background:var(--accent-sof
   .brand{font-size:18px;gap:9px}
   .brand-icon{width:40px;height:40px;font-size:22px}
   .weather-dashboard{border-radius:22px;margin-bottom:20px}
-  .weather-dashboard::before{width:56px;height:34px;top:8px;right:10px}
+  .weather-dashboard::before{width:48px;height:30px;top:10px;right:74px}
   .weather-dashboard::after{display:none}
   .section-heading{margin:4px 0 12px}
   .modules{gap:13px}
