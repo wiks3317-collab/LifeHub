@@ -950,8 +950,6 @@ input[type=file]{color:var(--text)}
  .weather-chart-temp{font-size:10px}
  .weather-chart-time{font-size:9px}
  .weather-chart-rain{font-size:8px}
-} .weather-dashboard{padding:14px;border-radius:17px}
- .weather-main-icon{font-size:54px}
 }
 
 
@@ -1318,3 +1316,179 @@ body.modal-open{overflow:hidden}
  .module>.module-action{margin-top:auto}
  .finance-home-summary>div{min-height:29px;padding:5px 9px}
 }
+
+/* ============================================================
+   Cute pastel theme (2026-12-24)
+   Cream/pink base, rose primary, mint/butter/lavender accents,
+   big radii, pill buttons, SVG deco (heart/star/flower/cloud/bow/paw).
+   Font stays Noto Sans TC. Module layout logic unchanged.
+   ============================================================ */
+:root{
+  --bg:#fff7f3;--panel:#ffffff;--surface-soft:#fff1f5;--surface-alt:#fff6ec;--control-bg:#fffdfb;
+  --text:#59404f;--muted:#7d5f70;--line:#f3d9e2;
+  --accent:#c2255c;--accent-soft:#ffe3ee;
+  --pink:#f78fb3;--mint:#8fd8c2;--butter:#ffd98a;--lav:#c3a6e8;--sky:#9fd3e8;--peach:#ffb59e;
+  --success:#1f6f4a;--success-soft:#e2f6ec;--danger:#b42318;--danger-soft:#ffe9e9;
+  --welcome-start:#ffe3ee;--welcome-mid:#fff3e4;--welcome-end:#e9f7f1;
+  --shadow:0 2px 6px rgba(214,90,130,.08),0 10px 24px rgba(214,90,130,.10);
+  --deco-heart:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23f78fb3' d='M12 21s-8-5.5-10-10C.5 7 3 4 6.5 4c2 0 3.5 1 5.5 3 2-2 3.5-3 5.5-3C21 4 23.5 7 22 11c-2 4.5-10 10-10 10z'/%3E%3C/svg%3E");
+  --deco-star:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffc94d' d='M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z'/%3E%3C/svg%3E");
+  --deco-flower:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23f9a8c9'%3E%3Ccircle cx='12' cy='6.5' r='4'/%3E%3Ccircle cx='17.2' cy='10.3' r='4'/%3E%3Ccircle cx='15.2' cy='16.2' r='4'/%3E%3Ccircle cx='8.8' cy='16.2' r='4'/%3E%3Ccircle cx='6.8' cy='10.3' r='4'/%3E%3C/g%3E%3Ccircle cx='12' cy='11.5' r='2.8' fill='%23ffd98a'/%3E%3C/svg%3E");
+  --deco-cloud:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffffff' d='M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19.4 9.6 4.6 4.6 0 0 1 18 18z'/%3E%3C/svg%3E");
+  --deco-bow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23f78fb3'%3E%3Cellipse cx='6.5' cy='12' rx='5.5' ry='4' transform='rotate(-18 6.5 12)'/%3E%3Cellipse cx='17.5' cy='12' rx='5.5' ry='4' transform='rotate(18 17.5 12)'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.6' fill='%23d6336c'/%3E%3C/svg%3E");
+  --deco-paw:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23f4a7c3'%3E%3Cellipse cx='12' cy='15.5' rx='5' ry='4.2'/%3E%3Ccircle cx='5.2' cy='10.5' r='2.2'/%3E%3Ccircle cx='9' cy='7.2' r='2.4'/%3E%3Ccircle cx='15' cy='7.2' r='2.4'/%3E%3Ccircle cx='18.8' cy='10.5' r='2.2'/%3E%3C/g%3E%3C/svg%3E");
+}
+:root[data-theme=dark]{
+  --bg:#2b2430;--panel:#372f3d;--surface-soft:#3e3547;--surface-alt:#3a3142;--control-bg:#332b3a;
+  --text:#f6e8ef;--muted:#c9aec0;--line:#4d4056;
+  --accent:#f28bb4;--accent-soft:#4a3049;
+  --success:#7fe0b2;--success-soft:#27473a;--danger:#ff9d9d;--danger-soft:#4d2c36;
+  --welcome-start:#4a3049;--welcome-mid:#3d3145;--welcome-end:#2c4038;
+  --shadow:0 2px 6px rgba(0,0,0,.22),0 10px 24px rgba(0,0,0,.28);
+}
+::selection{background:#ffd6e7;color:#59404f}
+body{background:
+  radial-gradient(circle at 12% 0%,color-mix(in srgb,var(--pink) 16%,transparent),transparent 34rem),
+  radial-gradient(circle at 95% 8%,color-mix(in srgb,var(--lav) 15%,transparent),transparent 30rem),
+  radial-gradient(circle at 50% 110%,color-mix(in srgb,var(--mint) 13%,transparent),transparent 34rem),
+  var(--bg)}
+h1,h2,h3{letter-spacing:-.01em}
+.eyebrow{color:var(--accent)}
+.eyebrow::before{content:"";display:inline-block;width:13px;height:13px;margin-right:5px;vertical-align:-2px;background:var(--deco-flower) center/contain no-repeat}
+
+/* Topbar: sticky pastel glass, blob logo */
+.topbar{position:sticky;top:0;z-index:60;height:68px;background:color-mix(in srgb,var(--panel) 86%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.brand-icon{display:grid;place-items:center;width:44px;height:44px;font-size:24px;background:linear-gradient(140deg,#ffe3ee,#fff0d9);border-radius:42% 58% 55% 45%/48% 42% 58% 52%}
+:root[data-theme=dark] .brand-icon{background:linear-gradient(140deg,#4a3049,#453a2e)}
+.brand small{color:var(--muted)}
+
+/* Buttons & controls: pills, rose gradient primary */
+button{border-radius:999px}
+.primary,.top-actions .primary,.profile-actions button,.family-form button,.invite-tools button,
+.task-form-actions .primary,.life-form-actions .primary,.food-module #openFoodButton,
+.module-action.primary,.finance-module>.finance-entry-button,.xlsx-export-button,
+.budget-form-actions #saveBudgetButton,.transaction-actions #saveTransactionButton{
+  background:linear-gradient(135deg,#d6336c,#c2255c)!important;border-color:#c2255c!important;color:#fff!important;
+  box-shadow:0 6px 16px rgba(214,51,108,.28)}
+.primary:hover:not(:disabled),.module-action.primary:hover:not(:disabled),
+.finance-module>.finance-entry-button:hover:not(:disabled),.food-module #openFoodButton:hover{
+  background:linear-gradient(135deg,#c2255c,#a61e4d)!important;border-color:#a61e4d!important;color:#fff!important}
+button.secondary,.family-form .secondary,.invite-tools .secondary{background:var(--panel);color:var(--accent);border:1.5px solid color-mix(in srgb,var(--pink) 55%,var(--line))}
+button:hover:not(:disabled){border-color:var(--pink);background:var(--accent-soft);color:var(--accent)}
+.module-action{border-radius:999px;min-height:44px;font-weight:750}
+.module-action:disabled{background:color-mix(in srgb,var(--surface-alt) 80%,var(--panel));color:var(--muted);border-color:var(--line);box-shadow:none}
+.icon-btn{border-radius:50%;background:var(--accent-soft);color:var(--accent);border-color:transparent}
+:where(input:not([type=hidden]),select,textarea){border-radius:14px;border:1.5px solid var(--line);background:var(--control-bg)}
+:where(input:not([type=hidden]),select,textarea):focus{border-color:var(--pink)}
+:focus-visible{outline:2.5px solid var(--pink);outline-offset:2px}
+.tag,.status,.workspace-count,.recurring-status,.task-priority{border-radius:999px}
+.tag,.status{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.tag.active{background:var(--success-soft);color:var(--success)}
+
+/* Weather dashboard: pastel sky card with clouds & sparkles */
+.weather-dashboard{position:relative;overflow:hidden;border:1.5px solid var(--line);border-radius:26px;
+  background:linear-gradient(125deg,var(--welcome-start),var(--welcome-mid) 55%,var(--welcome-end));box-shadow:var(--shadow)}
+.weather-dashboard::before{content:"";position:absolute;top:10px;right:14px;width:74px;height:44px;opacity:.85;
+  background:var(--deco-cloud) center/contain no-repeat;pointer-events:none}
+.weather-dashboard::after{content:"";position:absolute;bottom:12px;right:96px;width:20px;height:20px;opacity:.9;
+  background:var(--deco-star) center/contain no-repeat;pointer-events:none}
+.weather-details>div{border-radius:16px;border:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.weather-details>div:nth-child(1){background:color-mix(in srgb,var(--butter) 34%,var(--panel))}
+.weather-details>div:nth-child(2){background:color-mix(in srgb,var(--sky) 32%,var(--panel))}
+.weather-details>div:nth-child(3){background:color-mix(in srgb,var(--mint) 34%,var(--panel))}
+.weather-details>div:nth-child(4){background:color-mix(in srgb,var(--lav) 30%,var(--panel))}
+.weather-refresh{border-radius:50%;background:var(--panel);color:var(--accent);border-color:transparent;box-shadow:var(--shadow)}
+.weather-chart-line{stroke:var(--accent)}
+.weather-chart-dot{stroke:var(--accent)}
+
+/* Section heading */
+.section-heading h2::before{content:"";display:inline-block;width:20px;height:20px;margin-right:7px;vertical-align:-3px;background:var(--deco-bow) center/contain no-repeat}
+.workspace-count{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+
+/* Module cards: pastel tint per module, blob icon, corner deco.
+   Layout logic untouched: left [icon|title+desc] -> summary -> button. */
+.modules{gap:16px}
+.module{position:relative;overflow:hidden;border:1.5px solid var(--line);border-radius:24px;padding:20px;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--tint,#ffd6e7) 26%,var(--panel)),var(--panel) 62%);
+  box-shadow:var(--shadow)}
+.module::after{content:"";position:absolute;top:12px;right:12px;width:30px;height:30px;opacity:.55;pointer-events:none;
+  background:var(--deco,var(--deco-heart)) center/contain no-repeat}
+.module:hover{border-color:color-mix(in srgb,var(--pink) 55%,var(--line));box-shadow:0 14px 30px rgba(214,90,130,.16)}
+.finance-module{--tint:#ffd98a;--deco:var(--deco-star)}
+.food-module{--tint:#ffb3c9;--deco:var(--deco-heart)}
+.tasks-module{--tint:#c3a6e8;--deco:var(--deco-flower)}
+.notes-module{--tint:#8fd8c2;--deco:var(--deco-paw)}
+.assets-module{--tint:#9fd3e8;--deco:var(--deco-cloud)}
+.vehicles-module{--tint:#ffb59e;--deco:var(--deco-bow)}
+.module>.module-heading .module-icon{border-radius:42% 58% 55% 45%/48% 42% 58% 52%;
+  background:color-mix(in srgb,var(--tint,#ffd6e7) 58%,var(--panel));
+  box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--tint,#ffd6e7) 45%,transparent)}
+.home-module-summary{border:1.5px dashed color-mix(in srgb,var(--pink) 45%,var(--line));border-radius:16px;
+  background:color-mix(in srgb,var(--panel) 72%,transparent)}
+.finance-home-summary>div{border-radius:12px;border-color:var(--line);background:var(--panel)}
+
+/* Panels, modals, forms */
+.profile-panel,.family-panel,.finance-panel,.task-panel,.life-panel,.food-panel,.account-menu,.transaction-edit-panel{
+  border:1.5px solid var(--line);border-radius:26px;box-shadow:var(--shadow)}
+.account-modal-backdrop,.finance-modal-backdrop,.task-modal-backdrop,.life-modal-backdrop,
+.food-modal-backdrop,.transaction-edit-backdrop{background:rgba(89,64,79,.45);backdrop-filter:blur(4px)}
+.finance-modal-header h2::after,.task-header h2::after,.life-header h2::after,.food-header h2::after,
+.account-modal-header h2::after{content:"";display:inline-block;width:18px;height:18px;margin-left:8px;vertical-align:-2px;
+  background:var(--deco-heart) center/contain no-repeat}
+.transaction-form,.family-form,.task-form,.life-form,.budget-section,.category-analysis,.expense-analysis,
+.budget-overview-section,.category-manager-section,.annual-report-section,.finance-backup-section,
+.finance-tools-panel,.food-place-form,.food-filter-bar,.food-location-picker{
+  border:1.5px solid var(--line);border-radius:20px;background:var(--surface-soft)}
+.family-detail,.member-item,.task-row,.life-record,.recurring-item,.category-manager-row,
+.category-summary-item,.budget-progress-row,.annual-report-card,.asset-summary>div,.food-place-card,.food-vote-option{
+  border-radius:16px;border-color:var(--line)}
+.family-chip{border-radius:999px;background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.profile-avatar{background:linear-gradient(140deg,#ffd6e7,#ffe9c9);color:#a61e4d;border-radius:42% 58% 55% 45%/48% 42% 58% 52%}
+:root[data-theme=dark] .profile-avatar{background:linear-gradient(140deg,#4a3049,#453a2e);color:#f6c9dc}
+.recurring-inline-fields{border:1.5px dashed var(--pink);border-radius:18px;background:var(--accent-soft)}
+.finance-view-switcher,.finance-tools-details{border:1.5px solid var(--line);border-radius:18px;background:var(--surface-soft)}
+.transaction-table-wrap{border:1.5px solid var(--line);border-radius:16px}
+.transaction-table th{background:var(--accent-soft);color:var(--accent)}
+.budget-progress-track{background:var(--accent-soft)}
+.budget-progress-fill{background:linear-gradient(90deg,var(--pink),#d6336c)}
+.budget-progress-fill.near{background:linear-gradient(90deg,#ffd98a,#f0a13c)}
+.budget-progress-fill.over{background:var(--danger)}
+.annual-chart-bar.income{background:var(--mint)}
+.annual-chart-bar.expense{background:var(--pink)}
+.annual-report-ratio .income-part{background:var(--mint)}
+.annual-report-ratio .expense-part{background:var(--pink)}
+.expense-swatch{border-radius:50%}
+.food-wheel{border:8px solid #ffd6e7;box-shadow:0 10px 28px rgba(214,90,130,.22)}
+:root[data-theme=dark] .food-wheel{border-color:#4a3049}
+.food-result{border:1.5px dashed var(--pink);border-radius:18px;background:var(--accent-soft)}
+.food-candidate-chip{border-radius:999px;background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.task-priority.high{background:#ffe0e0;color:#b42318}
+:root[data-theme=dark] .task-priority.high{background:#4d2c36;color:#ff9d9d}
+.task-row>input,.life-inline-check input{accent-color:#d6336c}
+
+/* Empty states with a little paw/flower */
+.task-empty,.life-empty{border:1.5px dashed color-mix(in srgb,var(--pink) 55%,var(--line));border-radius:18px;background:var(--surface-soft)}
+.task-empty::before,.life-empty::before{content:"";display:block;width:34px;height:34px;margin:0 auto 8px;
+  background:var(--deco-paw) center/contain no-repeat;opacity:.8}
+.life-family-hint{border:1.5px dashed color-mix(in srgb,var(--pink) 55%,var(--line));border-radius:16px;background:var(--surface-soft)}
+
+/* Mobile layout polish (390px first) */
+@media(max-width:760px){
+  .container{padding:18px 14px 28px}
+  .topbar{height:60px;padding:0 12px}
+  .brand{font-size:18px;gap:9px}
+  .brand-icon{width:40px;height:40px;font-size:22px}
+  .weather-dashboard{border-radius:22px;margin-bottom:20px}
+  .weather-dashboard::before{width:56px;height:34px;top:8px;right:10px}
+  .weather-dashboard::after{display:none}
+  .section-heading{margin:4px 0 12px}
+  .modules{gap:13px}
+  .module{border-radius:22px;padding:17px}
+  .module::after{width:25px;height:25px;top:10px;right:10px}
+  .finance-modal .finance-panel,.account-modal .account-menu,.task-panel,.life-panel,.food-modal .food-panel{border-radius:0}
+}
+@media(max-width:480px){
+  .top-actions{gap:7px}
+  .top-actions button{padding:8px 12px}
+}
+.finance-module>.finance-entry-button,.food-module #openFoodButton{border-radius:999px;min-height:44px}
