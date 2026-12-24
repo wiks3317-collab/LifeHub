@@ -2,7 +2,7 @@ import { initializeApp, getApp, getApps } from "https://www.gstatic.com/firebase
 import { getAuth } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check.js";
-import { firebaseConfig, appCheckSiteKey } from "../../config/firebase-config.js?v=20261224-cute1";
+import { firebaseConfig, appCheckSiteKey } from "../../config/firebase-config.js?v=20261224-cute2";
 
 // 唯一 Firebase 初始化入口：App Check 必須在 getAuth/getFirestore 前完成。
 const existing = getApps().some(x => x.name === "[DEFAULT]");

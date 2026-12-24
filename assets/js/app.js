@@ -3,10 +3,10 @@ import {
   doc, getDoc, setDoc, serverTimestamp, collection,
   getDocs, writeBatch, query, where, deleteDoc, updateDoc, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "../../config/firebase-config.js?v=20261224-cute1";
-import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261224-cute1";
-import { initFoodModule } from "./food.js?v=20261224-cute1";
-import { initWeatherModule } from "./weather.js?v=20261224-cute1";
+import { firebaseConfig } from "../../config/firebase-config.js?v=20261224-cute2";
+import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261224-cute2";
+import { initFoodModule } from "./food.js?v=20261224-cute2";
+import { initWeatherModule } from "./weather.js?v=20261224-cute2";
 
 
 const $ = id => document.getElementById(id);

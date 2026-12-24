@@ -1492,3 +1492,16 @@ button:hover:not(:disabled){border-color:var(--pink);background:var(--accent-sof
   .top-actions button{padding:8px 12px}
 }
 .finance-module>.finance-entry-button,.food-module #openFoodButton{border-radius:999px;min-height:44px}
+
+/* Account settings: cute gear icon button (replaces text label) */
+.top-actions .account-settings-btn{position:relative;width:44px;height:44px;min-width:44px;min-height:44px;padding:0!important;
+  display:grid;place-items:center;border-radius:42% 58% 55% 45%/48% 42% 58% 52%;
+  background:linear-gradient(140deg,#ffe3ee,#fff0d9);color:var(--accent);
+  border:1.5px solid color-mix(in srgb,var(--pink) 55%,var(--line));box-shadow:var(--shadow)}
+:root[data-theme=dark] .account-settings-btn{background:linear-gradient(140deg,#4a3049,#453a2e)}
+.account-settings-btn::after{content:"";position:absolute;top:-4px;right:-4px;width:14px;height:14px;pointer-events:none;
+  background:var(--deco-star) center/contain no-repeat}
+.account-settings-btn .settings-gear{display:block;transition:transform .35s ease}
+.account-settings-btn:hover .settings-gear,.account-settings-btn:focus-visible .settings-gear{transform:rotate(40deg)}
+.account-settings-btn:active .settings-gear{transform:rotate(80deg) scale(.94)}
+@media(max-width:480px){.top-actions .account-settings-btn{padding:0!important}}

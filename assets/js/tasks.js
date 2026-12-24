@@ -1,6 +1,6 @@
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { collection, doc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, serverTimestamp, query, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { auth, db } from "./firebase-init.js?v=20261224-cute1";
+import { auth, db } from "./firebase-init.js?v=20261224-cute2";
 const $ = id => document.getElementById(id);
 let user = null, profileName = "", families = [], familyId = "", familyMembers = [], tasks = [], editingId = "";
 const loaderSeq={families:0,members:0,tasks:0};
