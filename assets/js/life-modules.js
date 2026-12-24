@@ -1,0 +1,62 @@
+import {getApp,getApps,initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,collection,doc,getDoc,getDocs,addDoc,updateDoc,deleteDoc,serverTimestamp,query,orderBy} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {firebaseConfig} from "../../config/firebase-config.js";
+const app=getApps().some(x=>x.name==="[DEFAULT]")?getApp():initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
+let user=null,profileName="",families=[],familyId="",members=[],notes=[],assets=[],trips=[],editIds={note:"",asset:"",trip:""};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>new Intl.NumberFormat("zh-TW",{style:"currency",currency:"TWD",maximumFractionDigits:0}).format(Number(n)||0);
+const say=(id,msg,bad=false)=>{const el=$(id);el.textContent=msg;el.classList.toggle("error",bad);};
+const familyCol=name=>collection(db,"families",familyId,name);
+function setFamilyOptions(){["noteFamily","assetFamily","tripFamily"].forEach(id=>{$(id).replaceChildren(...families.map(f=>new Option(f.name,f.id)));$(id).value=familyId;});}
+async function loadFamilies(){
+ const snap=await getDocs(collection(db,"users",user.uid,"familyRefs"));families=[];
+ for(const ref of snap.docs){const f=await getDoc(doc(db,"families",ref.id));if(f.exists())families.push({id:ref.id,name:f.data().name||"家庭"});}
+ familyId=families[0]?.id||"";setFamilyOptions();
+ ["openNotesButton","openAssetsButton","openTripsButton"].forEach(id=>$(id).disabled=!familyId);
+ const hint=$("lifeModulesFamilyHint");hint.hidden=!!familyId; 
+}
+function chooseFamily(id){familyId=id;setFamilyOptions();}
+async function loadNotes(){
+ if(!familyId){notes=[];return renderNotes();}
+ const s=await getDocs(query(familyCol("notes"),orderBy("updatedAt","desc")));notes=s.docs.map(d=>({id:d.id,...d.data()}));renderNotes();
+}
+function renderNotes(){
+ const host=$("notesList");host.replaceChildren();
+ if(!notes.length){host.innerHTML='<p class="life-empty">目前沒有記事，新增第一則家庭記事吧。</p>';return;}
+ notes.forEach(n=>{const card=document.createElement("article");card.className="life-record";const head=document.createElement("div");head.className="life-record-head";const title=document.createElement("strong");title.textContent=(n.pinned?"📌 ":"")+n.title;const meta=document.createElement("small");meta.textContent=(n.updatedByName||"家庭成員")+"・"+(n.updatedAt?.toDate?n.updatedAt.toDate().toLocaleString("zh-TW"):"剛剛");head.append(title,meta);const body=document.createElement("p");body.textContent=n.content;const actions=recordActions(()=>editNote(n),()=>removeRecord("notes",n.id,"記事"));card.append(head,body,actions);host.append(card);});
+}
+function recordActions(edit,remove){const box=document.createElement("div");box.className="life-record-actions";for(const [label,fn,cls] of [["編輯",edit,""],["刪除",remove,"danger-text"]]){const b=document.createElement("button");b.type="button";b.className="text-button "+cls;b.textContent=label;b.addEventListener("click",fn);box.append(b);}return box;}
+function editNote(n){editIds.note=n.id;$("noteTitle").value=n.title;$("noteContent").value=n.content;$("notePinned").checked=!!n.pinned;$("noteSaveButton").textContent="儲存修改";$("noteCancelButton").hidden=false;}
+async function saveNote(e){e.preventDefault();if(!familyId)return say("notesMessage","請先建立或加入家庭空間。",true);const payload={title:$("noteTitle").value.trim(),content:$("noteContent").value.trim(),pinned:$("notePinned").checked,createdBy:user.uid,createdByName:profileName||user.displayName||"家庭成員",updatedBy:user.uid,updatedByName:profileName||user.displayName||"家庭成員",updatedAt:serverTimestamp()};if(!payload.title||!payload.content)return;
+ try{if(editIds.note){const old=notes.find(n=>n.id===editIds.note);await updateDoc(doc(db,"families",familyId,"notes",editIds.note),{...payload,createdBy:old.createdBy,createdByName:old.createdByName,createdAt:old.createdAt});}else await addDoc(familyCol("notes"),{...payload,createdAt:serverTimestamp()});resetNote();await loadNotes();say("notesMessage","記事已儲存。");}catch(err){say("notesMessage","儲存失敗："+(err.code||err.message),true);}}
+function resetNote(){editIds.note="";$("noteForm").reset();$("noteSaveButton").textContent="新增記事";$("noteCancelButton").hidden=true;}
+async function loadAssets(){if(!familyId){assets=[];return renderAssets();}const s=await getDocs(query(familyCol("assets"),orderBy("updatedAt","desc")));assets=s.docs.map(d=>({id:d.id,...d.data()}));renderAssets();}
+function renderAssets(){
+ const host=$("assetsList");host.replaceChildren();let a=0,l=0;assets.forEach(x=>{if(x.kind==="liability")l+=Number(x.amount)||0;else a+=Number(x.amount)||0;const card=document.createElement("article");card.className="life-record";const top=document.createElement("div");top.className="life-record-head";const title=document.createElement("strong");title.textContent=x.name;const amount=document.createElement("strong");amount.textContent=(x.kind==="liability"?"負債 ":"資產 ")+money(x.amount);top.append(title,amount);const meta=document.createElement("small");meta.textContent=(x.category||"未分類")+(x.institution?"・"+x.institution:"")+(x.note?"・"+x.note:"");card.append(top,meta,recordActions(()=>editAsset(x),()=>removeRecord("assets",x.id,"資產紀錄")));host.append(card);});
+ $("assetTotal").textContent=money(a);$("liabilityTotal").textContent=money(l);$("netWorthTotal").textContent=money(a-l);
+ if(!assets.length)host.innerHTML='<p class="life-empty">尚未建立家庭資產或負債紀錄。</p>';
+}
+function editAsset(x){editIds.asset=x.id;$("assetName").value=x.name;$("assetKind").value=x.kind;$("assetCategory").value=x.category||"其他";$("assetAmount").value=x.amount;$("assetInstitution").value=x.institution||"";$("assetNote").value=x.note||"";$("assetSaveButton").textContent="儲存修改";$("assetCancelButton").hidden=false;}
+async function saveAsset(e){e.preventDefault();if(!familyId)return say("assetsMessage","請先建立或加入家庭空間。",true);const amount=Number($("assetAmount").value);if(!Number.isFinite(amount)||amount<0)return say("assetsMessage","請輸入有效金額。",true);const payload={name:$("assetName").value.trim(),kind:$("assetKind").value,category:$("assetCategory").value,amount,institution:$("assetInstitution").value.trim(),note:$("assetNote").value.trim(),updatedBy:user.uid,updatedAt:serverTimestamp()};if(!payload.name)return;
+ try{if(editIds.asset)await updateDoc(doc(db,"families",familyId,"assets",editIds.asset),payload);else await addDoc(familyCol("assets"),{...payload,createdBy:user.uid,createdAt:serverTimestamp()});resetAsset();await loadAssets();say("assetsMessage","資產資料已儲存。");}catch(err){say("assetsMessage","儲存失敗："+(err.code||err.message),true);}}
+function resetAsset(){editIds.asset="";$("assetForm").reset();$("assetKind").value="asset";$("assetSaveButton").textContent="新增紀錄";$("assetCancelButton").hidden=true;}
+async function loadTrips(){if(!familyId){trips=[];return renderTrips();}const s=await getDocs(query(familyCol("trips"),orderBy("updatedAt","desc")));trips=s.docs.map(d=>({id:d.id,...d.data()}));renderTrips();}
+function renderTrips(){const host=$("tripsList");host.replaceChildren();trips.forEach(t=>{const card=document.createElement("article");card.className="life-record";const top=document.createElement("div");top.className="life-record-head";const title=document.createElement("strong");title.textContent=t.name+"・"+(t.destination||"尚未設定目的地");const date=document.createElement("small");date.textContent=(t.startDate||"未定")+" ～ "+(t.endDate||"未定");top.append(title,date);const details=document.createElement("p");details.textContent="預算 "+money(t.budget)+"｜實際花費 "+money(t.actual)+"｜"+(t.itinerary?.length||0)+" 個行程項目";const itinerary=document.createElement("ul");itinerary.className="trip-itinerary-preview";(t.itinerary||[]).slice(0,4).forEach(line=>{const li=document.createElement("li");li.textContent=line;itinerary.append(li);});card.append(top,details,itinerary,recordActions(()=>editTrip(t),()=>removeRecord("trips",t.id,"旅遊計畫")));host.append(card);});if(!trips.length)host.innerHTML='<p class="life-empty">目前沒有家庭旅遊計畫。</p>';}
+function editTrip(t){editIds.trip=t.id;$("tripName").value=t.name;$("tripDestination").value=t.destination||"";$("tripStart").value=t.startDate||"";$("tripEnd").value=t.endDate||"";$("tripBudget").value=t.budget||0;$("tripActual").value=t.actual||0;$("tripNote").value=t.note||"";$("tripItinerary").value=(t.itinerary||[]).join("\n");$("tripSaveButton").textContent="儲存修改";$("tripCancelButton").hidden=false;}
+async function saveTrip(e){e.preventDefault();if(!familyId)return say("tripsMessage","請先建立或加入家庭空間。",true);const budget=Number($("tripBudget").value)||0,actual=Number($("tripActual").value)||0;const payload={name:$("tripName").value.trim(),destination:$("tripDestination").value.trim(),startDate:$("tripStart").value,endDate:$("tripEnd").value,budget,actual,note:$("tripNote").value.trim(),itinerary:$("tripItinerary").value.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,80),updatedBy:user.uid,updatedAt:serverTimestamp()};if(!payload.name)return;
+ try{if(editIds.trip)await updateDoc(doc(db,"families",familyId,"trips",editIds.trip),payload);else await addDoc(familyCol("trips"),{...payload,createdBy:user.uid,createdAt:serverTimestamp()});resetTrip();await loadTrips();say("tripsMessage","旅遊計畫已儲存。");}catch(err){say("tripsMessage","儲存失敗："+(err.code||err.message),true);}}
+function resetTrip(){editIds.trip="";$("tripForm").reset();$("tripSaveButton").textContent="新增旅遊計畫";$("tripCancelButton").hidden=true;}
+async function removeRecord(collectionName,id,label){if(!confirm("確定刪除這筆"+label+"？"))return;try{await deleteDoc(doc(db,"families",familyId,collectionName,id));({notes:loadNotes,assets:loadAssets,trips:loadTrips})[collectionName]();}catch(err){say(collectionName==="notes"?"notesMessage":collectionName==="assets"?"assetsMessage":"tripsMessage","刪除失敗："+(err.code||err.message),true);}}
+function showModal(id){$(id).hidden=false;document.body.classList.add("modal-open");}
+function hideModal(id){$(id).hidden=true;document.body.classList.remove("modal-open");}
+function wireModal(id,closeId,formId,scopeId,loader,refreshId){$(closeId).addEventListener("click",()=>hideModal(id));$(id).addEventListener("click",e=>{if(e.target.matches("[data-life-close]"))hideModal(id);});$(scopeId).addEventListener("change",async()=>{chooseFamily($(scopeId).value);try{await loader();}catch(err){console.error(err);}});$(refreshId).addEventListener("click",()=>loader().catch(err=>say(formId+"Message","讀取失敗："+(err.code||err.message),true)));$(formId).addEventListener("submit",formId==="noteForm"?saveNote:formId==="assetForm"?saveAsset:saveTrip);}
+$("openNotesButton").addEventListener("click",async()=>{showModal("notesModal");try{await loadNotes();}catch(e){say("notesMessage","載入失敗："+(e.code||e.message),true);}});
+$("openAssetsButton").addEventListener("click",async()=>{showModal("assetsModal");try{await loadAssets();}catch(e){say("assetsMessage","載入失敗："+(e.code||e.message),true);}});
+$("openTripsButton").addEventListener("click",async()=>{showModal("tripsModal");try{await loadTrips();}catch(e){say("tripsMessage","載入失敗："+(e.code||e.message),true);}});
+wireModal("notesModal","notesCloseButton","noteForm","noteFamily",loadNotes,"notesRefreshButton");
+wireModal("assetsModal","assetsCloseButton","assetForm","assetFamily",loadAssets,"assetsRefreshButton");
+wireModal("tripsModal","tripsCloseButton","tripForm","tripFamily",loadTrips,"tripsRefreshButton");
+$("noteCancelButton").addEventListener("click",resetNote);$("assetCancelButton").addEventListener("click",resetAsset);$("tripCancelButton").addEventListener("click",resetTrip);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")["notesModal","assetsModal","tripsModal"].forEach(id=>{if(!$(id).hidden)hideModal(id);});});
+onAuthStateChanged(auth,async next=>{user=next;if(!user){families=[];familyId="";["openNotesButton","openAssetsButton","openTripsButton"].forEach(id=>$(id).disabled=true);$("lifeModulesFamilyHint").hidden=false;return;}try{const p=await getDoc(doc(db,"users",user.uid));profileName=p.exists()?p.data().displayName||"":"";await loadFamilies();}catch(e){console.error("生活模組初始化失敗",e);$("lifeModulesFamilyHint").textContent="家庭資料載入失敗："+(e.code||e.message);}});
