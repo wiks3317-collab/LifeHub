@@ -1505,3 +1505,238 @@ button:hover:not(:disabled){border-color:var(--pink);background:var(--accent-sof
 .account-settings-btn:hover .settings-gear,.account-settings-btn:focus-visible .settings-gear{transform:rotate(40deg)}
 .account-settings-btn:active .settings-gear{transform:rotate(80deg) scale(.94)}
 @media(max-width:480px){.top-actions .account-settings-btn{padding:0!important}}
+
+/* ============================================================
+   Style switcher (2026-12-24) — portable architecture:
+   html[data-style] + html[data-theme]; cute = base theme above.
+   Each style overrides tokens AND shape/decoration/texture.
+   ============================================================ */
+/* Switcher UI */
+.style-switcher{position:relative}
+.top-actions .style-toggle-btn{width:44px;height:44px;min-width:44px;min-height:44px;padding:0!important;display:grid;place-items:center}
+.style-menu{position:absolute;top:calc(100% + 10px);right:0;z-index:80;width:216px;padding:8px;background:var(--panel);
+  border:1.5px solid var(--line);border-radius:18px;box-shadow:0 18px 44px rgba(0,0,0,.18)}
+.style-menu[hidden]{display:none!important}
+.style-option{display:flex;align-items:center;gap:11px;width:100%;min-height:48px;padding:7px 10px;border:1.5px solid transparent;
+  background:transparent;color:var(--text);font:inherit;font-size:14px;font-weight:700;text-align:left;cursor:pointer;border-radius:12px}
+.style-option:hover{background:var(--surface-soft)}
+.style-option[aria-checked=true]{border-color:var(--accent);background:var(--accent-soft)}
+.style-swatch{flex:0 0 34px;width:34px;height:34px;display:grid;place-items:center;font-size:16px}
+.sw-cute{background:linear-gradient(140deg,#ffe3ee,#fff0d9);border-radius:42% 58% 55% 45%/48% 42% 58% 52%}
+.sw-tech{background:#0b1220;border:1px solid #22d3ee;border-radius:3px;box-shadow:0 0 8px rgba(34,211,238,.7)}
+.sw-literary{background:#f7f2e7;border:1px solid #cbbfa5;border-radius:2px}
+.sw-industrial{background:repeating-linear-gradient(45deg,#3f3f46 0 6px,#f59e0b 6px 12px);border:2px solid #27272a;border-radius:0}
+.sw-minimal{background:#f6f5f4;border:1px solid #e5e3df;border-radius:8px}
+.sw-retro{background:radial-gradient(circle,#e07856 2.2px,transparent 2.6px) 0 0/11px 11px,#fdf3d8;border:2px solid #b4552d;border-radius:10px}
+
+/* Shared neutralizer: non-cute styles drop cute deco & shapes */
+:root:not([data-style=cute]) .eyebrow::before,
+:root:not([data-style=cute]) .section-heading h2::before,
+:root:not([data-style=cute]) .module::after,
+:root:not([data-style=cute]) .finance-modal-header h2::after,
+:root:not([data-style=cute]) .task-header h2::after,
+:root:not([data-style=cute]) .life-header h2::after,
+:root:not([data-style=cute]) .food-header h2::after,
+:root:not([data-style=cute]) .account-modal-header h2::after,
+:root:not([data-style=cute]) .task-empty::before,
+:root:not([data-style=cute]) .life-empty::before,
+:root:not([data-style=cute]) .weather-dashboard::before,
+:root:not([data-style=cute]) .weather-dashboard::after,
+:root:not([data-style=cute]) .account-settings-btn::after{content:none;background:none}
+:root:not([data-style=cute]) .module{background:var(--panel)}
+:root:not([data-style=cute]) .module>.module-heading .module-icon{background:var(--surface-soft);box-shadow:none}
+:root:not([data-style=cute]) .weather-details>div{background:var(--surface-soft)}
+:root:not([data-style=cute]) .home-module-summary{border-style:solid;background:var(--surface-soft)}
+:root:not([data-style=cute]) .brand-icon,:root:not([data-style=cute]) .profile-avatar,
+:root:not([data-style=cute]) .top-actions .account-settings-btn{background:var(--accent-soft);color:var(--accent)}
+:root:not([data-style=cute]) .food-wheel{border-color:var(--line);box-shadow:var(--shadow)}
+:root:not([data-style=cute]) .food-result,:root:not([data-style=cute]) .recurring-inline-fields{border-style:solid}
+
+/* ---------- 科技風 tech (always dark; theme toggle = deep/abyss) ---------- */
+:root[data-style=tech]{color-scheme:dark;
+  --bg:#0a0f1c;--panel:#101827;--surface-soft:#0d1524;--surface-alt:#131e30;--control-bg:#0b1322;
+  --text:#e2f3ff;--muted:#93b4cc;--line:#1e3a52;--accent:#22d3ee;--accent-soft:#0e2a3d;
+  --pink:#22d3ee;--success:#34d399;--success-soft:#0c2b22;--danger:#fb7185;--danger-soft:#33141f;
+  --welcome-start:#0d1b30;--welcome-mid:#0a1424;--welcome-end:#0c2436;
+  --shadow:0 0 0 1px rgba(34,211,238,.08),0 8px 28px rgba(0,0,0,.5)}
+:root[data-style=tech][data-theme=dark]{--bg:#05080f;--panel:#0a101d;--surface-soft:#080e18;--control-bg:#060b14;--line:#17344d}
+:root[data-style=tech] body{background:
+  linear-gradient(rgba(34,211,238,.05) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(34,211,238,.05) 1px,transparent 1px),var(--bg);
+  background-size:34px 34px}
+:root[data-style=tech] .topbar{background:rgba(10,15,28,.88);border-bottom:1px solid var(--line);box-shadow:0 1px 18px rgba(34,211,238,.15)}
+:root[data-style=tech] .brand-icon,:root[data-style=tech] .module>.module-heading .module-icon,
+:root[data-style=tech] .profile-avatar,:root[data-style=tech] .top-actions .account-settings-btn{border-radius:4px;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
+:root[data-style=tech] .module,:root[data-style=tech] .weather-dashboard,:root[data-style=tech] .profile-panel,
+:root[data-style=tech] .family-panel,:root[data-style=tech] .finance-panel,:root[data-style=tech] .task-panel,
+:root[data-style=tech] .life-panel,:root[data-style=tech] .food-panel,:root[data-style=tech] .account-menu{
+  border:1px solid var(--line);border-radius:6px;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%)}
+:root[data-style=tech] .module:hover{border-color:var(--accent);box-shadow:0 0 18px rgba(34,211,238,.35)}
+:root[data-style=tech] button,:root[data-style=tech] .module-action{border-radius:4px;letter-spacing:.04em}
+:root[data-style=tech] .primary,:root[data-style=tech] .top-actions .primary,:root[data-style=tech] .module-action.primary,
+:root[data-style=tech] .finance-module>.finance-entry-button,:root[data-style=tech] .food-module #openFoodButton,
+:root[data-style=tech] .profile-actions button,:root[data-style=tech] .family-form button,
+:root[data-style=tech] .transaction-actions #saveTransactionButton{
+  background:linear-gradient(90deg,#0891b2,#22d3ee)!important;border-color:#22d3ee!important;color:#04222e!important;
+  box-shadow:0 0 16px rgba(34,211,238,.45)}
+:root[data-style=tech] :where(input:not([type=hidden]),select,textarea){border-radius:4px;border:1px solid var(--line)}
+:root[data-style=tech] .tag,:root[data-style=tech] .status{border-radius:3px;border:1px solid var(--line)}
+:root[data-style=tech] .eyebrow{letter-spacing:.32em;text-shadow:0 0 10px rgba(34,211,238,.8)}
+:root[data-style=tech] h1,:root[data-style=tech] h2{letter-spacing:.06em}
+:root[data-style=tech] .home-module-summary,:root[data-style=tech] .weather-details>div{border-radius:4px;border:1px solid var(--line)}
+:root[data-style=tech] .icon-btn{border-radius:4px}
+:root[data-style=tech] .style-menu{border-radius:6px}
+:root[data-style=tech] ::selection{background:#164e63;color:#e2f3ff}
+
+/* ---------- 文青風 literary ---------- */
+:root[data-style=literary]{--bg:#f7f2e7;--panel:#fdfaf2;--surface-soft:#f3ecdc;--surface-alt:#efe6d2;--control-bg:#fffdf6;
+  --text:#4a4234;--muted:#6e604a;--line:#ddd2ba;--accent:#7c6a4f;--accent-soft:#efe6d2;--pink:#a08b62;
+  --success:#5c7350;--success-soft:#e9ecdd;--danger:#a34a3a;--danger-soft:#f3e2da;
+  --welcome-start:#f3ecdc;--welcome-mid:#f7f2e7;--welcome-end:#ece4d0;
+  --shadow:0 1px 3px rgba(122,111,92,.10)}
+:root[data-style=literary][data-theme=dark]{color-scheme:dark;--bg:#26221b;--panel:#2f2a21;--surface-soft:#383126;
+  --surface-alt:#332c22;--control-bg:#2a251d;--text:#ece3d0;--muted:#b3a68d;--line:#4a4232;}
+:root[data-style=literary][data-theme=dark]{--accent:#c9b184;--accent-soft:#3d3527;--pink:#c9b184;
+  --success:#a9c39a;--success-soft:#2f3a2a;--danger:#e0a08e;--danger-soft:#453029;
+  --welcome-start:#383126;--welcome-mid:#2f2a21;--welcome-end:#2c3326;--shadow:0 1px 3px rgba(0,0,0,.3)}
+:root[data-style=literary] body{background:var(--bg);line-height:1.75}
+:root[data-style=literary] .topbar{background:var(--bg);backdrop-filter:none;border-bottom:1px solid var(--line)}
+:root[data-style=literary] .brand-icon,:root[data-style=literary] .module>.module-heading .module-icon,
+:root[data-style=literary] .profile-avatar,:root[data-style=literary] .top-actions .account-settings-btn{border-radius:50%;border:1px solid var(--line)}
+:root[data-style=literary] .module,:root[data-style=literary] .weather-dashboard,:root[data-style=literary] .profile-panel,
+:root[data-style=literary] .family-panel,:root[data-style=literary] .finance-panel,:root[data-style=literary] .task-panel,
+:root[data-style=literary] .life-panel,:root[data-style=literary] .food-panel,:root[data-style=literary] .account-menu{
+  border:1px solid var(--line);border-radius:3px;box-shadow:none}
+:root[data-style=literary] .module{padding:26px}
+:root[data-style=literary] .section-heading h2{font-weight:600;letter-spacing:.14em}
+:root[data-style=literary] .section-heading{border-bottom:1px solid var(--line);padding-bottom:10px}
+:root[data-style=literary] .eyebrow{letter-spacing:.4em;font-weight:600}
+:root[data-style=literary] button,:root[data-style=literary] .module-action{border-radius:2px;letter-spacing:.1em}
+:root[data-style=literary] .primary,:root[data-style=literary] .top-actions .primary,:root[data-style=literary] .module-action.primary,
+:root[data-style=literary] .finance-module>.finance-entry-button,:root[data-style=literary] .food-module #openFoodButton,
+:root[data-style=literary] .profile-actions button,:root[data-style=literary] .family-form button,
+:root[data-style=literary] .transaction-actions #saveTransactionButton{
+  background:var(--accent)!important;border-color:var(--accent)!important;color:#fdfaf2!important;box-shadow:none}
+:root[data-style=literary][data-theme=dark] .primary,:root[data-style=literary][data-theme=dark] .module-action.primary{color:#26221b!important}
+:root[data-style=literary] :where(input:not([type=hidden]),select,textarea){border-radius:2px;border:1px solid var(--line)}
+:root[data-style=literary] .tag,:root[data-style=literary] .status{border-radius:2px;border:1px solid var(--line);background:transparent}
+:root[data-style=literary] .home-module-summary,:root[data-style=literary] .weather-details>div{border-radius:2px;border:1px solid var(--line)}
+:root[data-style=literary] .icon-btn{border-radius:50%}
+:root[data-style=literary] .style-menu{border-radius:3px}
+:root[data-style=literary] ::selection{background:#e7dcc0;color:#4a4234}
+
+/* ---------- 工業風 industrial ---------- */
+:root[data-style=industrial]{--bg:#d8d8d4;--panel:#ececea;--surface-soft:#dededa;--surface-alt:#d2d2ce;--control-bg:#f4f4f1;
+  --text:#26262a;--muted:#55555c;--line:#3f3f46;--accent:#b45309;--accent-soft:#fde8cf;--pink:#b45309;
+  --success:#3f6212;--success-soft:#e3ebcf;--danger:#b91c1c;--danger-soft:#f6d9d9;
+  --welcome-start:#e4e4e0;--welcome-mid:#dcdcd8;--welcome-end:#d2d2ce;
+  --shadow:5px 5px 0 rgba(38,38,42,.85)}
+:root[data-style=industrial][data-theme=dark]{color-scheme:dark;--bg:#232326;--panel:#2e2e32;--surface-soft:#38383e;
+  --surface-alt:#333338;--control-bg:#28282c;--text:#f0f0ec;--muted:#b8b8b0;--line:#8a8a92;--accent:#f59e0b;
+  --accent-soft:#453410;--pink:#f59e0b;--success:#a3c96b;--success-soft:#2c3a1c;--danger:#f08a8a;--danger-soft:#472626;
+  --welcome-start:#333338;--welcome-mid:#2e2e32;--welcome-end:#2a2a2e;--shadow:5px 5px 0 rgba(0,0,0,.7)}
+:root[data-style=industrial] body{background:
+  repeating-linear-gradient(0deg,transparent 0 46px,rgba(63,63,70,.07) 46px 47px),var(--bg)}
+:root[data-style=industrial] .topbar{background:var(--panel);backdrop-filter:none;border-bottom:3px solid var(--line)}
+:root[data-style=industrial] .brand{letter-spacing:.08em;text-transform:uppercase}
+:root[data-style=industrial] .brand-icon,:root[data-style=industrial] .module>.module-heading .module-icon,
+:root[data-style=industrial] .profile-avatar,:root[data-style=industrial] .top-actions .account-settings-btn{
+  border-radius:0;border:2.5px solid var(--line);background:var(--accent-soft)}
+:root[data-style=industrial] .module,:root[data-style=industrial] .weather-dashboard,:root[data-style=industrial] .profile-panel,
+:root[data-style=industrial] .family-panel,:root[data-style=industrial] .finance-panel,:root[data-style=industrial] .task-panel,
+:root[data-style=industrial] .life-panel,:root[data-style=industrial] .food-panel,:root[data-style=industrial] .account-menu{
+  border:2.5px solid var(--line);border-radius:0}
+:root[data-style=industrial] .module::before{content:"";position:absolute;top:0;left:0;right:0;height:9px;
+  background:repeating-linear-gradient(45deg,var(--line) 0 10px,#f59e0b 10px 20px)}
+:root[data-style=industrial] .module{padding-top:30px}
+:root[data-style=industrial] button,:root[data-style=industrial] .module-action{border-radius:0;border:2px solid var(--line);
+  font-weight:800;letter-spacing:.06em;box-shadow:3px 3px 0 rgba(38,38,42,.8)}
+:root[data-style=industrial] button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(38,38,42,.8)}
+:root[data-style=industrial] .primary,:root[data-style=industrial] .top-actions .primary,:root[data-style=industrial] .module-action.primary,
+:root[data-style=industrial] .finance-module>.finance-entry-button,:root[data-style=industrial] .food-module #openFoodButton,
+:root[data-style=industrial] .profile-actions button,:root[data-style=industrial] .family-form button,
+:root[data-style=industrial] .transaction-actions #saveTransactionButton{
+  background:#f59e0b!important;border-color:var(--line)!important;color:#26262a!important}
+:root[data-style=industrial] :where(input:not([type=hidden]),select,textarea){border-radius:0;border:2px solid var(--line)}
+:root[data-style=industrial] .tag,:root[data-style=industrial] .status{border-radius:0;border:1.5px solid var(--line);
+  text-transform:uppercase;letter-spacing:.08em}
+:root[data-style=industrial] .eyebrow{letter-spacing:.3em}
+:root[data-style=industrial] .section-heading h2{letter-spacing:.1em}
+:root[data-style=industrial] .home-module-summary,:root[data-style=industrial] .weather-details>div{border-radius:0;border:2px solid var(--line)}
+:root[data-style=industrial] .icon-btn{border-radius:0}
+:root[data-style=industrial] .style-menu{border-radius:0;border:2.5px solid var(--line)}
+:root[data-style=industrial] .style-option{border-radius:0}
+:root[data-style=industrial] ::selection{background:#f59e0b;color:#26262a}
+
+/* ---------- 極簡風 minimal (Notion) ---------- */
+:root[data-style=minimal]{--bg:#f6f5f4;--panel:#ffffff;--surface-soft:#fafaf9;--surface-alt:#f1efec;--control-bg:#ffffff;
+  --text:#37352f;--muted:#5d5b54;--line:#e5e3df;--accent:#5645d4;--accent-soft:#eeebfa;--pink:#5645d4;
+  --success:#1f6f4a;--success-soft:#e5f5ed;--danger:#b42318;--danger-soft:#fdeceb;
+  --welcome-start:#f6f5f4;--welcome-mid:#eeebfa;--welcome-end:#f3efe9;
+  --shadow:0 1px 2px rgba(55,53,47,.05),0 4px 12px rgba(55,53,47,.05)}
+:root[data-style=minimal][data-theme=dark]{color-scheme:dark;--bg:#191919;--panel:#202020;--surface-soft:#232323;
+  --surface-alt:#262626;--control-bg:#1e1e1e;--text:#e8e6e3;--muted:#a8a29e;--line:#37352f;--accent:#9b8cf0;
+  --accent-soft:#2e2a45;--pink:#9b8cf0;--success:#7fe0b2;--success-soft:#1e3329;--danger:#ff9d9d;--danger-soft:#3d2323;
+  --welcome-start:#232323;--welcome-mid:#2e2a45;--welcome-end:#26221e;--shadow:0 1px 2px rgba(0,0,0,.3)}
+:root[data-style=minimal] body{background:var(--bg)}
+:root[data-style=minimal] .topbar{background:var(--panel);backdrop-filter:none;border-bottom:1px solid var(--line)}
+:root[data-style=minimal] .brand-icon,:root[data-style=minimal] .module>.module-heading .module-icon,
+:root[data-style=minimal] .profile-avatar,:root[data-style=minimal] .top-actions .account-settings-btn{border-radius:10px}
+:root[data-style=minimal] .module,:root[data-style=minimal] .weather-dashboard,:root[data-style=minimal] .profile-panel,
+:root[data-style=minimal] .family-panel,:root[data-style=minimal] .finance-panel,:root[data-style=minimal] .task-panel,
+:root[data-style=minimal] .life-panel,:root[data-style=minimal] .food-panel,:root[data-style=minimal] .account-menu{
+  border:1px solid var(--line);border-radius:12px}
+:root[data-style=minimal] button,:root[data-style=minimal] .module-action{border-radius:8px}
+:root[data-style=minimal] .primary,:root[data-style=minimal] .top-actions .primary,:root[data-style=minimal] .module-action.primary,
+:root[data-style=minimal] .finance-module>.finance-entry-button,:root[data-style=minimal] .food-module #openFoodButton,
+:root[data-style=minimal] .profile-actions button,:root[data-style=minimal] .family-form button,
+:root[data-style=minimal] .transaction-actions #saveTransactionButton{
+  background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important;box-shadow:none}
+:root[data-style=minimal][data-theme=dark] .primary,:root[data-style=minimal][data-theme=dark] .module-action.primary{color:#191919!important}
+:root[data-style=minimal] :where(input:not([type=hidden]),select,textarea){border-radius:8px;border:1px solid var(--line)}
+:root[data-style=minimal] .tag,:root[data-style=minimal] .status{border-radius:6px}
+:root[data-style=minimal] .home-module-summary,:root[data-style=minimal] .weather-details>div{border-radius:10px;border:1px solid var(--line)}
+:root[data-style=minimal] .icon-btn{border-radius:8px}
+:root[data-style=minimal] .style-menu{border-radius:12px;border-width:1px}
+:root[data-style=minimal] .style-option{border-radius:8px}
+:root[data-style=minimal] ::selection{background:#d9d2f7;color:#37352f}
+
+/* ---------- 復古風 retro ---------- */
+:root[data-style=retro]{--bg:#fdf3d8;--panel:#fffaf0;--surface-soft:#fbeecd;--surface-alt:#f7e3b8;--control-bg:#fffdf4;
+  --text:#4d3421;--muted:#7d5f45;--line:#d9b98a;--accent:#b4552d;--accent-soft:#f9e2c8;--pink:#c96f4a;
+  --success:#5f7434;--success-soft:#ecefcf;--danger:#a83226;--danger-soft:#f7ddd2;
+  --welcome-start:#f9e2c8;--welcome-mid:#fdf3d8;--welcome-end:#eef0d2;
+  --shadow:4px 4px 0 rgba(180,85,45,.35)}
+:root[data-style=retro][data-theme=dark]{color-scheme:dark;--bg:#2e2118;--panel:#3a2b1f;--surface-soft:#443322;
+  --surface-alt:#3f2f20;--control-bg:#33261a;--text:#f5e6cf;--muted:#c8ab8a;--line:#6b4f33;--accent:#e8956d;
+  --accent-soft:#4d3421;--pink:#e8956d;--success:#b5c97e;--success-soft:#39401f;--danger:#f0a08e;--danger-soft:#4d2a20;
+  --welcome-start:#4d3421;--welcome-mid:#3a2b1f;--welcome-end:#39401f;--shadow:4px 4px 0 rgba(0,0,0,.45)}
+:root[data-style=retro] body{background:
+  radial-gradient(circle,rgba(180,85,45,.16) 2px,transparent 2.6px) 0 0/22px 22px,var(--bg)}
+:root[data-style=retro] .topbar{background:var(--panel);backdrop-filter:none;border-bottom:2.5px solid var(--line)}
+:root[data-style=retro] .brand-icon,:root[data-style=retro] .module>.module-heading .module-icon,
+:root[data-style=retro] .profile-avatar,:root[data-style=retro] .top-actions .account-settings-btn{
+  border-radius:14px;border:2px solid var(--line);background:var(--accent-soft)}
+:root[data-style=retro] .module,:root[data-style=retro] .weather-dashboard,:root[data-style=retro] .profile-panel,
+:root[data-style=retro] .family-panel,:root[data-style=retro] .finance-panel,:root[data-style=retro] .task-panel,
+:root[data-style=retro] .life-panel,:root[data-style=retro] .food-panel,:root[data-style=retro] .account-menu{
+  border:2px solid var(--line);border-radius:18px}
+:root[data-style=retro] .module:nth-child(odd){background:linear-gradient(165deg,var(--surface-soft),var(--panel) 65%)}
+:root[data-style=retro] button,:root[data-style=retro] .module-action{border-radius:12px;border:2px solid var(--line);
+  font-weight:750;box-shadow:3px 3px 0 rgba(180,85,45,.4)}
+:root[data-style=retro] button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(180,85,45,.4)}
+:root[data-style=retro] .primary,:root[data-style=retro] .top-actions .primary,:root[data-style=retro] .module-action.primary,
+:root[data-style=retro] .finance-module>.finance-entry-button,:root[data-style=retro] .food-module #openFoodButton,
+:root[data-style=retro] .profile-actions button,:root[data-style=retro] .family-form button,
+:root[data-style=retro] .transaction-actions #saveTransactionButton{
+  background:#b4552d!important;border-color:#8a3f1f!important;color:#fff8ec!important}
+:root[data-style=retro][data-theme=dark] .primary,:root[data-style=retro][data-theme=dark] .module-action.primary{background:#c96f4a!important;color:#2e2118!important}
+:root[data-style=retro] :where(input:not([type=hidden]),select,textarea){border-radius:12px;border:2px solid var(--line)}
+:root[data-style=retro] .tag,:root[data-style=retro] .status{border-radius:999px;border:1.5px solid var(--line)}
+:root[data-style=retro] .eyebrow{letter-spacing:.26em}
+:root[data-style=retro] .home-module-summary,:root[data-style=retro] .weather-details>div{border-radius:14px;border:2px solid var(--line)}
+:root[data-style=retro] .icon-btn{border-radius:12px}
+:root[data-style=retro] .style-menu{border-radius:16px;border-width:2px}
+:root[data-style=retro] .style-option{border-radius:12px}
+:root[data-style=retro] ::selection{background:#f7d9a8;color:#4d3421}
+@media(max-width:560px){.brand>span:last-child{display:none}.top-actions{gap:6px}.top-actions #loginButton{padding:8px 10px;white-space:nowrap}}

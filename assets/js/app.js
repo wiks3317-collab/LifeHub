@@ -3,10 +3,10 @@ import {
   doc, getDoc, setDoc, serverTimestamp, collection,
   getDocs, writeBatch, query, where, deleteDoc, updateDoc, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "../../config/firebase-config.js?v=20261224-cute3";
-import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261224-cute3";
-import { initFoodModule } from "./food.js?v=20261224-cute3";
-import { initWeatherModule } from "./weather.js?v=20261224-cute3";
+import { firebaseConfig } from "../../config/firebase-config.js?v=20261224-styles1";
+import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261224-styles1";
+import { initFoodModule } from "./food.js?v=20261224-styles1";
+import { initWeatherModule } from "./weather.js?v=20261224-styles1";
 
 
 const $ = id => document.getElementById(id);
@@ -1096,3 +1096,34 @@ $("themeToggle").addEventListener("click", () => {
 });
 const savedTheme = localStorage.getItem("lifehub-theme") || "light";
 document.documentElement.dataset.theme = savedTheme; $("themeToggle").textContent = savedTheme === "dark" ? "☀" : "☾";
+
+// Style switcher: 6 styles x light/dark, persisted, anti-flash in head.
+const STYLE_NAMES={cute:"可愛風",tech:"科技風",literary:"文青風",industrial:"工業風",minimal:"極簡風",retro:"復古風"};
+const STYLE_THEME_COLOR={cute:"#fff7f3",tech:"#0a0f1c",literary:"#f7f2e7",industrial:"#d8d8d4",minimal:"#f6f5f4",retro:"#fdf3d8"};
+function applyStyle(style){
+  if(!STYLE_NAMES[style])style="cute";
+  document.documentElement.dataset.style=style;
+  localStorage.setItem("lifehub-style",style);
+  document.querySelectorAll("[data-style-option]").forEach(b=>b.setAttribute("aria-checked",String(b.dataset.styleOption===style)));
+  const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute("content",STYLE_THEME_COLOR[style]);
+}
+applyStyle(localStorage.getItem("lifehub-style")||"cute");
+$("styleToggle").addEventListener("click",e=>{
+  e.stopPropagation();
+  const menu=$("styleMenu");const open=menu.hidden;
+  menu.hidden=!open;$("styleToggle").setAttribute("aria-expanded",String(open));
+});
+document.querySelectorAll("[data-style-option]").forEach(b=>b.addEventListener("click",()=>{
+  applyStyle(b.dataset.styleOption);
+  $("styleMenu").hidden=true;$("styleToggle").setAttribute("aria-expanded","false");
+}));
+document.addEventListener("click",e=>{
+  if(!$("styleMenu").hidden&&!e.target.closest(".style-switcher")){
+    $("styleMenu").hidden=true;$("styleToggle").setAttribute("aria-expanded","false");
+  }
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&!$("styleMenu").hidden){
+    $("styleMenu").hidden=true;$("styleToggle").setAttribute("aria-expanded","false");$("styleToggle").focus();
+  }
+});
