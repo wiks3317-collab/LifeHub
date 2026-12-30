@@ -90,3 +90,29 @@ if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches
   });
   render();
 })();
+
+// 離線提示橫幅
+(function(){
+  const bar=document.createElement("div");
+  bar.className="offline-bar";bar.setAttribute("role","status");
+  document.body.append(bar);
+  let pending=Number(localStorage.getItem("lifehub-pending-writes")||0);
+  const render=()=>{
+    if(!navigator.onLine){
+      bar.textContent="📴 目前離線，顯示上次同步資料"+(pending?"，"+pending+" 筆待同步":"");
+      bar.classList.add("show");
+    }else if(pending){
+      bar.textContent="🔄 已連線，正在同步 "+pending+" 筆紀錄…";
+      bar.classList.add("show");
+    }else bar.classList.remove("show");
+  };
+  document.addEventListener("lifehub-offline-write",()=>{
+    pending++;localStorage.setItem("lifehub-pending-writes",String(pending));render();
+  });
+  document.addEventListener("lifehub-writes-synced",()=>{
+    pending=0;localStorage.removeItem("lifehub-pending-writes");render();
+  });
+  addEventListener("offline",render);
+  addEventListener("online",render);
+  render();
+})();

@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="LifeHub">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="assets/css/app.css?v=20261230ab">
+<link rel="stylesheet" href="assets/css/app.css?v=20261230ac">
 <title>LifeHub｜生活管理中心</title>
 </head>
 <body>
@@ -261,11 +261,11 @@
 
 </main>
 <script>document.getElementById("todayDateLabel").textContent=new Date().toLocaleDateString("zh-TW",{month:"long",day:"numeric",weekday:"long"})</script>
-<script type="module">import{initWeatherModule}from"./assets/js/weather.js?v=20261230ab";initWeatherModule();</script>
-<script type="module" src="assets/js/app.js?v=20261230ab"></script>
-<script type="module" src="assets/js/tasks.js?v=20261230ab"></script>
-<script type="module" src="assets/js/life-modules.js?v=20261230ab"></script>
-<script type="module" src="assets/js/push.js?v=20261230ab"></script>
-<script defer src="assets/js/dialog-a11y.js?v=20261230ab"></script>
+<script type="module">import{initWeatherModule}from"./assets/js/weather.js?v=20261230ac";initWeatherModule();</script>
+<script type="module" src="assets/js/app.js?v=20261230ac"></script>
+<script type="module" src="assets/js/tasks.js?v=20261230ac"></script>
+<script type="module" src="assets/js/life-modules.js?v=20261230ac"></script>
+<script type="module" src="assets/js/push.js?v=20261230ac"></script>
+<script defer src="assets/js/dialog-a11y.js?v=20261230ac"></script>
 <script>if("serviceWorker" in navigator){const hadController=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(hadController&&!sessionStorage.getItem("lifehub-sw-reloaded")){sessionStorage.setItem("lifehub-sw-reloaded","1");location.reload();}});addEventListener("load",async()=>{try{const reg=await navigator.serviceWorker.register("sw.js");reg.update();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")reg.update();});}catch{}});}</script>
 </body></html>

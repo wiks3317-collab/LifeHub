@@ -2207,3 +2207,6 @@ body.modal-open .pwa-reload-btn{display:none}
 
 .pwa-reload-btn{display:grid;place-items:center;padding:0}
 .pwa-reload-btn svg{display:block}
+
+.offline-bar{position:fixed;top:0;left:0;right:0;z-index:200;background:#8a5a00;color:#fff;text-align:center;font-size:13px;padding:calc(6px + env(safe-area-inset-top)) 12px 6px;transform:translateY(-110%);transition:transform .25s}
+.offline-bar.show{transform:none}

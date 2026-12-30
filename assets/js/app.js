@@ -3,14 +3,14 @@ import {
   doc, getDoc, setDoc, serverTimestamp, collection,
   getDocs, getDocsFromCache, writeBatch, query, where, deleteDoc, updateDoc, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "../../config/firebase-config.js?v=20261230ab";
-import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261230ab";
-import { initFoodModule } from "./food.js?v=20261230ab";
+import { firebaseConfig } from "../../config/firebase-config.js?v=20261230ac";
+import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261230ac";
+import { initFoodModule } from "./food.js?v=20261230ac";
 import {
   loadSharedProfile, loadSharedFamilies, loadSharedMembers,
   clearSharedCache, invalidateFamilies, invalidateMembers, updateCachedProfileName,
-} from "./shared-data.js?v=20261230ab";
-import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20261230ab";
+} from "./shared-data.js?v=20261230ac";
+import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20261230ac";
 
 
 const $ = id => document.getElementById(id);
@@ -956,18 +956,23 @@ async function saveTransaction(event) {
   };
   const button = $("saveTransactionButton"); setBusy(button, true, "儲存中…");
   try {
-    if (editingTransactionId) {
-      await updateDoc(doc(db, "families", activeFamilyId, "transactions", editingTransactionId), payload);
-      setTransactionMessage("收支記錄已更新。");showToast("✅ 更新成功");
+    const write = editingTransactionId
+      ? updateDoc(doc(db, "families", activeFamilyId, "transactions", editingTransactionId), payload)
+      : setDoc(doc(collection(db, "families", activeFamilyId, "transactions")), {
+          ...payload,
+          createdBy: activeUser.uid,
+          createdByName: ($("profileName").value.trim() || activeUser.displayName || activeUser.email || "家庭成員").slice(0, 40),
+          createdAt: serverTimestamp()
+        });
+    if (!navigator.onLine) {
+      // 離線：Firestore 會排隊同步，不等伺服器確認，畫面不卡住
+      write.catch(error => console.error("離線暫存同步失敗", error));
+      document.dispatchEvent(new CustomEvent("lifehub-offline-write"));
+      setTransactionMessage("已暫存，連上網路自動同步。");showToast("📴 已暫存，連線後同步");
     } else {
-      const ref = doc(collection(db, "families", activeFamilyId, "transactions"));
-      await setDoc(ref, {
-        ...payload,
-        createdBy: activeUser.uid,
-        createdByName: ($("profileName").value.trim() || activeUser.displayName || activeUser.email || "家庭成員").slice(0, 40),
-        createdAt: serverTimestamp()
-      });
-      setTransactionMessage("收支記錄已新增。");showToast("✅ 新增成功");
+      await write;
+      setTransactionMessage(editingTransactionId ? "收支記錄已更新。" : "收支記錄已新增。");
+      showToast(editingTransactionId ? "✅ 更新成功" : "✅ 新增成功");
     }
     resetTransactionForm();
     invalidateTransactions();
@@ -1271,6 +1276,11 @@ $("exportXlsxButton").addEventListener("click", async () => {
 $("recurringNextDate").value = localDateValue();
 $("recurringInlineFields").hidden = true;
 setTxDateTime(localDateTimeValue());
+addEventListener("online", async () => {
+  try { const { waitForPendingWrites } = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js"); await waitForPendingWrites(db); } catch {}
+  document.dispatchEvent(new CustomEvent("lifehub-writes-synced"));
+  if (activeFamilyId) { invalidateTransactions(); loadTransactions(activeFamilyId); }
+});
 showFinanceView("add");
 $("financeMonth").value = localMonthValue();
 $("themeToggle").addEventListener("click", () => {
