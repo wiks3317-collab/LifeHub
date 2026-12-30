@@ -2171,3 +2171,12 @@ button:hover:not(:disabled){border-color:var(--pink);background:var(--accent-sof
 .push-time-row input{max-width:160px}
 .pwa-reload-btn{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--accent);font-size:24px;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.18);cursor:pointer}
 body.modal-open .pwa-reload-btn{display:none}
+/* 收摺天氣：標題左、圖示＋溫度置中、收摺／重新整理按鈕最右 */
+.weather-collapsed .weather-topline{display:contents}
+.weather-collapsed .weather-title-group{order:1;min-width:0}
+.weather-collapsed .weather-now{order:2;flex:1 1 auto;justify-content:center}
+.weather-collapsed #weatherCollapseButton{order:3;margin-left:0}
+.weather-collapsed #weatherRefreshButton{order:4}
+.weather-collapsed .weather-current{display:grid!important;grid-template-columns:auto 1fr auto auto;align-items:center}
+@media(max-width:640px){.weather-collapsed .eyebrow{display:none!important}}
+.weather-collapsed .weather-now{justify-self:center!important}
