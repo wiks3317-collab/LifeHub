@@ -49,3 +49,41 @@ if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches
   reloadBtn.addEventListener('click',()=>location.reload());
   document.body.append(reloadBtn);
 }
+
+// 記帳提醒時間 UI（獨立於推播模組，模組載入失敗也能設定時間）
+(function(){
+  const KEY="lifehub-push-times";
+  const load=()=>{try{const t=JSON.parse(localStorage.getItem(KEY)||"[]");if(Array.isArray(t)&&t.length)return t.slice(0,6);}catch{}return ["21:30"];};
+  let times=load();
+  const host=document.getElementById("pushTimesList");
+  const addBtn=document.getElementById("pushAddTimeButton");
+  if(!host||!addBtn)return;
+  const save=()=>{localStorage.setItem(KEY,JSON.stringify(times));document.dispatchEvent(new CustomEvent("lifehub-push-times-changed"));};
+  const render=()=>{
+    host.replaceChildren();
+    times.forEach((time,index)=>{
+      const row=document.createElement("div");row.className="push-time-row";
+      const input=document.createElement("input");input.type="time";input.step="1800";input.value=time;input.setAttribute("aria-label","提醒時間");
+      input.addEventListener("change",()=>{
+        const [h0,m0]=input.value.split(":").map(Number);
+        if(Number.isNaN(h0))return;
+        let h=h0,m=m0<15?0:m0<45?30:0;
+        if(m===0&&m0>=45)h=(h+1)%24;
+        times[index]=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
+        times=[...new Set(times)].sort();save();render();
+      });
+      const remove=document.createElement("button");remove.type="button";remove.className="text-button danger-text";remove.textContent="刪除";
+      remove.disabled=times.length<=1;
+      remove.addEventListener("click",()=>{times.splice(index,1);save();render();});
+      row.append(input,remove);host.append(row);
+    });
+    addBtn.disabled=times.length>=6;
+  };
+  addBtn.addEventListener("click",()=>{
+    if(times.length>=6)return;
+    const candidates=["12:30","18:30","09:00","15:00","20:00","22:30","08:00","13:00"];
+    const next=candidates.find(t=>!times.includes(t))||"07:30";
+    times.push(next);times=[...new Set(times)].sort();save();render();
+  });
+  render();
+})();

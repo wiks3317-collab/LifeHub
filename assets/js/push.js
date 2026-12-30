@@ -1,6 +1,6 @@
 // 記帳提醒推播訂閱：取得 FCM token 並存到目前家庭的 pushTokens。
-import { app, auth, db } from "./firebase-init.js?v=20261230s";
-import { vapidKey } from "../../config/push-config.js?v=20261230s";
+import { app, auth, db } from "./firebase-init.js?v=20261230t";
+import { vapidKey } from "../../config/push-config.js?v=20261230t";
 import { getMessaging, getToken, deleteToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js";
 import { doc, setDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
@@ -24,34 +24,6 @@ function tokenDocId(uid, token) {
   let hash = 0;
   for (let i = 0; i < token.length; i++) hash = (hash * 31 + token.charCodeAt(i)) >>> 0;
   return uid + "_" + hash.toString(36);
-}
-function renderTimes(){
-  const host=$("pushTimesList");if(!host)return;host.replaceChildren();
-  pushTimes.forEach((time,index)=>{
-    const row=document.createElement("div");row.className="push-time-row";
-    const input=document.createElement("input");input.type="time";input.step="1800";input.value=time;input.setAttribute("aria-label","提醒時間");
-    input.addEventListener("change",async()=>{
-      let [h,m]=input.value.split(":").map(Number);
-      if(Number.isNaN(h))return;
-      m=m<15?0:m<45?30:0;if(m===0&&Number(input.value.split(":")[1])>=45)h=(h+1)%24;
-      pushTimes[index]=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
-      pushTimes=[...new Set(pushTimes)].sort();
-      await saveTimes();renderTimes();
-    });
-    const remove=document.createElement("button");remove.type="button";remove.className="text-button danger-text";remove.textContent="刪除";
-    remove.disabled=pushTimes.length<=1;
-    remove.addEventListener("click",async()=>{pushTimes.splice(index,1);await saveTimes();renderTimes();});
-    row.append(input,remove);host.append(row);
-  });
-  $("pushAddTimeButton").disabled=pushTimes.length>=6;
-}
-async function saveTimes(){
-  localStorage.setItem(TIMES_KEY,JSON.stringify(pushTimes));
-  const user=auth.currentUser,familyId=localStorage.getItem("lifehub-active-family"),token=localStorage.getItem(TOKEN_KEY);
-  if(user&&familyId&&token){
-    try{await setDoc(doc(db,"families",familyId,"pushTokens",tokenDocId(user.uid,token)),{token,uid:user.uid,times:pushTimes,updatedAt:serverTimestamp()});setStatus("提醒時間已更新："+pushTimes.join("、"));}
-    catch(e){setStatus("更新提醒時間失敗："+(e.code||e.message));}
-  }
 }
 async function refreshState() {
   const button = $("pushToggleButton");
@@ -79,7 +51,7 @@ async function enablePush() {
   const token = await getToken(messaging, { vapidKey, serviceWorkerRegistration: registration });
   if (!token) return setStatus("取得推播 token 失敗，請稍後再試。");
   await setDoc(doc(db, "families", familyId, "pushTokens", tokenDocId(user.uid, token)), {
-    token, uid: user.uid, times: pushTimes, updatedAt: serverTimestamp()
+    token, uid: user.uid, times: loadTimes(), updatedAt: serverTimestamp()
   });
   localStorage.setItem(TOKEN_KEY, token);
   onMessage(messaging, payload => {
@@ -114,11 +86,13 @@ $("pushToggleButton")?.addEventListener("click", async () => {
     setStatus("操作失敗：" + (error.code || error.message));
   }
 });
-$("pushAddTimeButton")?.addEventListener("click",async()=>{
-  if(pushTimes.length>=6)return;
-  pushTimes.push("12:30");pushTimes=[...new Set(pushTimes)].sort();
-  await saveTimes();renderTimes();
+document.addEventListener("lifehub-push-times-changed",async()=>{
+  pushTimes=loadTimes();
+  const user=auth.currentUser,familyId=localStorage.getItem("lifehub-active-family"),token=localStorage.getItem(TOKEN_KEY);
+  if(user&&familyId&&token){
+    try{await setDoc(doc(db,"families",familyId,"pushTokens",tokenDocId(user.uid,token)),{token,uid:user.uid,times:pushTimes,updatedAt:serverTimestamp()});setStatus("提醒時間已更新："+pushTimes.join("、"));}
+    catch(e){setStatus("更新提醒時間失敗："+(e.code||e.message));}
+  }
 });
-renderTimes();
 onAuthStateChanged(auth, () => refreshState());
 refreshState();
