@@ -1,0 +1,25 @@
+name: Bookkeeping reminder
+
+on:
+  schedule:
+    # 每 30 分鐘檢查各裝置自訂提醒時間（Asia/Taipei）
+    - cron: "0,30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install firebase-admin
+        run: npm install --no-save firebase-admin@13
+      - name: Send reminder if no bookkeeping today
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node scripts/send-bookkeeping-reminder.mjs
