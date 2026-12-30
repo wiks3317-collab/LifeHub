@@ -1,4 +1,4 @@
-const VERSION='20261230r';
+const VERSION='20261230s';
 const CACHE='lifehub-'+VERSION;
 const SHELL=['./','index.html','assets/css/app.css?v='+VERSION,'assets/js/app.js?v='+VERSION,'assets/js/tasks.js?v='+VERSION,'assets/js/life-modules.js?v='+VERSION,'assets/js/shared-data.js?v='+VERSION,'assets/js/range-utils.js?v='+VERSION,'assets/js/firebase-init.js?v='+VERSION,'assets/js/weather.js?v='+VERSION,'manifest.webmanifest','icon.svg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
@@ -13,7 +13,13 @@ self.addEventListener('fetch',e=>{
     })));
     return;
   }
-  /* 頁面本身：先給快取秒開，背景更新，下次開啟就是新版 */
+  /* 頁面本身：網路優先，開啟就拿新版；離線才用快取 */
+  if(e.request.mode==='navigate'||(e.request.headers.get('accept')||'').includes('text/html')){
+    e.respondWith(fetch(e.request).then(r=>{
+      const c=r.clone();caches.open(CACHE).then(x=>x.put(e.request,c));return r;
+    }).catch(()=>caches.match(e.request,{ignoreSearch:true})));
+    return;
+  }
   e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(hit=>{
     const net=fetch(e.request).then(r=>{
       const c=r.clone();caches.open(CACHE).then(x=>x.put(e.request,c));return r;
