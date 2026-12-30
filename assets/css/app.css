@@ -2073,3 +2073,14 @@ button:hover:not(:disabled){border-color:var(--pink);background:var(--accent-sof
  .weather-collapsed .weather-current{gap:8px}
  .weather-collapsed .weather-description{display:block!important;font-size:13px}
 }
+.weather-dashboard.weather-collapsed{min-height:0!important;display:block!important;margin-bottom:18px!important}
+.weather-collapsed .weather-current{min-height:0!important;flex-direction:row!important;align-items:center;gap:16px;flex-wrap:nowrap}
+.weather-collapsed .weather-topline{flex:0 1 auto;gap:8px}
+.weather-collapsed .weather-now{flex:1 1 auto;justify-content:center;margin:0!important}
+.weather-collapsed .weather-main-icon{font-size:40px!important}
+@media(max-width:640px){
+ .weather-collapsed .weather-location{display:none!important}
+ .weather-collapsed h1{font-size:17px!important;white-space:nowrap}
+ .weather-collapsed .weather-temperature{font-size:26px!important}
+ .weather-collapsed .weather-now{gap:6px}
+}
