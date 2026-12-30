@@ -250,7 +250,7 @@ service cloud.firestore {
 
       match /foodPlaces/{placeId} {
         function validFoodPlace(data) {
-          return data.keys().hasOnly(['name','cuisine','area','pricePerPerson','note','active','createdBy','createdByName','createdAt','updatedAt'])
+          return data.keys().hasOnly(['name','cuisine','area','pricePerPerson','note','active','status','rating','createdBy','createdByName','createdAt','updatedAt'])
             && data.keys().hasAll(['name','cuisine','area','pricePerPerson','note','active','createdBy','createdByName','createdAt','updatedAt'])
             && data.name is string && data.name.size() > 0 && data.name.size() <= 60
             && data.cuisine is string && data.cuisine.size() <= 20
@@ -258,6 +258,8 @@ service cloud.firestore {
             && data.pricePerPerson is int && data.pricePerPerson >= 0 && data.pricePerPerson <= 100000
             && data.note is string && data.note.size() <= 200
             && data.active is bool
+            && (!('status' in data) || data.status in ['want','visited'])
+            && (!('rating' in data) || (data.rating is int && data.rating >= 0 && data.rating <= 5))
             && data.createdBy is string
             && data.createdByName is string && data.createdByName.size() <= 40
             && data.createdAt is timestamp && data.updatedAt is timestamp;
@@ -267,12 +269,10 @@ service cloud.firestore {
           && request.resource.data.createdBy == request.auth.uid
           && validFoodPlace(request.resource.data);
         allow update: if isFamilyMember(familyId)
-          && (resource.data.createdBy == request.auth.uid || isFamilyAdmin(familyId))
           && validFoodPlace(request.resource.data)
           && request.resource.data.createdBy == resource.data.createdBy
           && request.resource.data.createdAt == resource.data.createdAt;
-        allow delete: if isFamilyMember(familyId)
-          && (resource.data.createdBy == request.auth.uid || isFamilyAdmin(familyId));
+        allow delete: if isFamilyMember(familyId);
       }
 
       match /foodHistory/{historyId} {
@@ -382,6 +382,76 @@ service cloud.firestore {
           && validShoppingItem(request.resource.data);
         allow update: if isFamilyMember(familyId)
           && validShoppingItem(request.resource.data)
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isFamilyMember(familyId);
+      }
+
+      match /savingsGoals/{goalId} {
+        function validSavingsGoal(data) {
+          return data.keys().hasOnly(['name','target','current','deadline','createdBy','createdByName','updatedBy','createdAt','updatedAt'])
+            && data.keys().hasAll(['name','target','current','deadline','createdBy','createdByName','updatedBy','createdAt','updatedAt'])
+            && data.name is string && data.name.size() > 0 && data.name.size() <= 60
+            && data.target is int && data.target > 0 && data.target <= 1000000000
+            && data.current is int && data.current >= 0 && data.current <= 1000000000
+            && data.deadline is string && data.deadline.size() <= 10
+            && data.createdBy is string && data.createdByName is string && data.createdByName.size() <= 80
+            && data.updatedBy is string && data.updatedBy == request.auth.uid
+            && data.createdAt is timestamp && data.updatedAt is timestamp;
+        }
+        allow read: if isFamilyMember(familyId);
+        allow create: if isFamilyMember(familyId)
+          && request.resource.data.createdBy == request.auth.uid
+          && validSavingsGoal(request.resource.data);
+        allow update: if isFamilyMember(familyId)
+          && validSavingsGoal(request.resource.data)
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isFamilyMember(familyId);
+      }
+
+      match /trips/{tripId} {
+        function validTrip(data) {
+          return data.keys().hasOnly(['name','destination','startDate','endDate','note','createdBy','createdByName','updatedBy','createdAt','updatedAt'])
+            && data.keys().hasAll(['name','destination','startDate','endDate','note','createdBy','createdByName','updatedBy','createdAt','updatedAt'])
+            && data.name is string && data.name.size() > 0 && data.name.size() <= 60
+            && data.destination is string && data.destination.size() <= 60
+            && data.startDate is string && data.startDate.size() == 10
+            && data.endDate is string && data.endDate.size() <= 10
+            && data.note is string && data.note.size() <= 200
+            && data.createdBy is string && data.createdByName is string && data.createdByName.size() <= 80
+            && data.updatedBy is string && data.updatedBy == request.auth.uid
+            && data.createdAt is timestamp && data.updatedAt is timestamp;
+        }
+        allow read: if isFamilyMember(familyId);
+        allow create: if isFamilyMember(familyId)
+          && request.resource.data.createdBy == request.auth.uid
+          && validTrip(request.resource.data);
+        allow update: if isFamilyMember(familyId)
+          && validTrip(request.resource.data)
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isFamilyMember(familyId);
+      }
+
+      match /packingItems/{itemId} {
+        function validPackingItem(data) {
+          return data.keys().hasOnly(['tripId','name','qty','done','createdBy','createdByName','updatedBy','createdAt','updatedAt'])
+            && data.keys().hasAll(['tripId','name','qty','done','createdBy','createdByName','updatedBy','createdAt','updatedAt'])
+            && data.tripId is string && data.tripId.size() > 0 && data.tripId.size() <= 64
+            && data.name is string && data.name.size() > 0 && data.name.size() <= 60
+            && data.qty is string && data.qty.size() <= 30
+            && data.done is bool
+            && data.createdBy is string && data.createdByName is string && data.createdByName.size() <= 80
+            && data.updatedBy is string && data.updatedBy == request.auth.uid
+            && data.createdAt is timestamp && data.updatedAt is timestamp;
+        }
+        allow read: if isFamilyMember(familyId);
+        allow create: if isFamilyMember(familyId)
+          && request.resource.data.createdBy == request.auth.uid
+          && validPackingItem(request.resource.data);
+        allow update: if isFamilyMember(familyId)
+          && validPackingItem(request.resource.data)
           && request.resource.data.createdBy == resource.data.createdBy
           && request.resource.data.createdAt == resource.data.createdAt;
         allow delete: if isFamilyMember(familyId);

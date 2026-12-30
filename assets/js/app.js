@@ -3,14 +3,14 @@ import {
   doc, getDoc, setDoc, serverTimestamp, collection,
   getDocs, getDocsFromCache, writeBatch, query, where, deleteDoc, updateDoc, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "../../config/firebase-config.js?v=20261230i";
-import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261230i";
-import { initFoodModule } from "./food.js?v=20261230i";
+import { firebaseConfig } from "../../config/firebase-config.js?v=20261230j";
+import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261230j";
+import { initFoodModule } from "./food.js?v=20261230j";
 import {
   loadSharedProfile, loadSharedFamilies, loadSharedMembers,
   clearSharedCache, invalidateFamilies, invalidateMembers, updateCachedProfileName,
-} from "./shared-data.js?v=20261230i";
-import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20261230i";
+} from "./shared-data.js?v=20261230j";
+import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20261230j";
 
 
 const $ = id => document.getElementById(id);
@@ -386,7 +386,7 @@ async function deleteFamily() {
   if (!confirm("此操作會刪除家庭、所有成員關聯及邀請碼，無法復原。確定繼續？")) return;
   const button = $("deleteFamilyButton"); setBusy(button, true, "清理中…");
   try {
-    const extraNames=["notes","assets","vehicles","vehicleMaintenance","tasks"];
+    const extraNames=["notes","assets","vehicles","vehicleMaintenance","tasks","shoppingItems","savingsGoals","trips","packingItems"];
     const [membersSnap, invitesSnap, transactionsSnap, recurringSnap, budgetsSnap, settingsSnap, foodPlacesSnap, foodHistorySnap, foodSessionsSnap, ...extraSnaps] = await Promise.all([
       getDocs(collection(db, "families", familyId, "members")),
       getDocs(query(collection(db, "familyInvites"), where("familyId", "==", familyId))),

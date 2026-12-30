@@ -2138,3 +2138,15 @@ button:hover:not(:disabled){border-color:var(--pink);background:var(--accent-sof
 #shoppingView .life-list-heading h3{white-space:nowrap;margin:0}
 .shopping-tools{margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
 .shopping-tools button{white-space:nowrap}
+
+.travel{background:#e3f2fd;color:#1565c0}
+.savings-section{margin:16px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.savings-list,.trip-list,.pocket-list{display:grid;gap:10px;margin-top:10px}
+.savings-card{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.savings-card small{color:var(--muted);font-size:12px}
+.pocket-draw-result{margin-top:10px;padding:12px;border-radius:12px;background:var(--accent-soft)}
+.pocket-draw-result:empty{display:none}
+.pocket-draw-result p{margin:4px 0;color:var(--muted);font-size:13px}
+.travel-planner-link{display:inline-block;margin:8px 0 14px;padding:10px 16px;border-radius:12px;background:var(--accent);color:#fff;text-decoration:none;font-weight:700}
+.notes-tabs{flex-wrap:wrap}
+.notes-tab{min-width:0}

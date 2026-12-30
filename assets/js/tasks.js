@@ -1,7 +1,7 @@
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { collection, doc, getDocs, getDocsFromCache, addDoc, updateDoc, deleteDoc, serverTimestamp, query, where, orderBy, limit, startAfter } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { auth, db } from "./firebase-init.js?v=20261230i";
-import { loadSharedProfile, loadSharedFamilies, loadSharedMembers, clearSharedCache } from "./shared-data.js?v=20261230i";
+import { auth, db } from "./firebase-init.js?v=20261230j";
+import { loadSharedProfile, loadSharedFamilies, loadSharedMembers, clearSharedCache } from "./shared-data.js?v=20261230j";
 const $ = id => document.getElementById(id);
 let user = null, profileName = "", families = [], familyId = "", familyMembers = [], tasks = [], editingId = "";
 // 已完成待辦延遲分頁載入：首頁摘要只需要未完成，不抓全部歷史。
@@ -184,8 +184,7 @@ async function removeTask(task){
   try{await deleteDoc(taskPath(task.id));resetDonePaging();tasks=tasks.filter(t=>t.status!=="done"&&t.id!==task.id);await loadTasks();notify("待辦事項已刪除。");}
   catch(error){notify("刪除失敗："+(error.code||error.message),true);}
 }
-function open(){ $("taskModal").hidden=false;(async()=>{await loadMembers(true);await loadTasks();})().catch(error=>notify("載入待辦失敗："+(error.code||error.message),true));$("taskTitle").focus(); }
-function close(){ $("taskModal").hidden=true;resetForm(); }
+function openTasksTab(){ (async()=>{await loadMembers(true);await loadTasks();})().catch(error=>notify("載入待辦失敗："+(error.code||error.message),true)); }
 
 $("taskForm").addEventListener("submit",saveTask);
 $("taskCancelEdit").addEventListener("click",resetForm);
@@ -193,10 +192,7 @@ $("taskScope").addEventListener("change",async()=>{resetDonePaging();tasks=[];up
 $("taskFamily").addEventListener("change",async()=>{familyId=$("taskFamily").value;resetDonePaging();tasks=[];try{await loadMembers();await loadTasks();}catch(error){notify("切換家庭失敗："+(error.code||error.message),true);}});
 $("taskFilter").addEventListener("change",async()=>{render();if($("taskFilter").value!=="open"&&!doneLoaded){try{await loadDonePage();}catch(error){notify("載入已完成事項失敗："+(error.code||error.message),true);}}});
 $("taskRefreshButton").addEventListener("click",async()=>{resetDonePaging();tasks=tasks.filter(t=>t.status!=="done");try{await loadMembers(true);await loadTasks();}catch(error){notify("重新整理失敗："+(error.code||error.message),true);}});
-$("openTasksButton").addEventListener("click",open);
-$("taskCloseButton").addEventListener("click",close);
-$("taskModal").addEventListener("click",event=>{if(event.target.matches("[data-close-tasks]"))close();});
-document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("taskModal").hidden)close();});
+window.addEventListener("lifehub:tasks-tab",openTasksTab);
 
 window.addEventListener("lifehub:profile-name",event=>{
   const {uid,displayName}=event.detail||{};
@@ -215,12 +211,11 @@ onAuthStateChanged(auth,async nextUser=>{
   if(!user){
     Object.keys(loaderSeq).forEach(key=>loaderSeq[key]++);
     profileName="";families=[];familyId="";familyMembers=[];tasks=[];editingId="";resetDonePaging();clearSharedCache();
-    $("openTasksButton").disabled=true;$("taskSignInHint").hidden=false;
-    $("taskModal").hidden=true;document.body.classList.remove("modal-open");
+    $("taskSignInHint").hidden=false;
     resetForm();$("taskScope").value="personal";
     $("taskFamily").replaceChildren();updateScopeUI();notify("登入後載入待辦事項。");render();return;
   }
-  $("openTasksButton").disabled=false;$("taskSignInHint").hidden=true;
+  $("taskSignInHint").hidden=true;
   try{
     const profile=await loadSharedProfile(user.uid);profileName=profile.displayName;
     await loadFamilies();await loadTasks();
