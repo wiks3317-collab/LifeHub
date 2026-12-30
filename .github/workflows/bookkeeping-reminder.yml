@@ -2,8 +2,8 @@ name: Bookkeeping reminder
 
 on:
   schedule:
-    # 每 30 分鐘檢查各裝置自訂提醒時間（Asia/Taipei）
-    - cron: "0,30 * * * *"
+    # 每 5 分鐘檢查各裝置自訂提醒時間（Asia/Taipei）
+    - cron: "0/5 * * * *"
   workflow_dispatch:
 
 permissions:
