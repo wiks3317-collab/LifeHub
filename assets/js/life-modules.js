@@ -1,9 +1,9 @@
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {collection,doc,getDocs,addDoc,updateDoc,deleteDoc,serverTimestamp,query,where,orderBy,limit,startAfter,getCountFromServer,getAggregateFromServer,sum} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import {auth,db} from "./firebase-init.js?v=20261230j";
-import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20261230j";
+import {auth,db} from "./firebase-init.js?v=20261230k";
+import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20261230k";
 const $=id=>document.getElementById(id);
-let user=null,profileName="",families=[],familyId="",members=[],notes=[],assets=[],vehicles=[],vehicleServices=[],shoppingItems=[],savingsGoals=[],pocketPlaces=[],trips=[],packingItems=[],packingTripId="",editIds={note:"",asset:"",vehicle:"",savings:"",trip:""};
+let user=null,profileName="",families=[],familyId="",members=[],notes=[],assets=[],vehicles=[],vehicleServices=[],shoppingItems=[],savingsGoals=[],pocketPlaces=[],editIds={note:"",asset:"",vehicle:"",savings:""};
 // 延遲載入狀態：首頁只載摘要（count/彙總/最近一筆），完整清單點開模組才抓，
 // 記事與保養紀錄分頁 30 筆一頁。
 const PAGE_SIZE=30;
@@ -12,7 +12,7 @@ let notesSummary={count:0,pinned:0,latestTitle:""};
 let assetsLoaded=false;
 let servicesCursor=null,servicesHasMore=false,servicesLoaded=false,serviceCount=0;
 function resetPaging(){notesCursor=null;notesHasMore=false;notesLoaded=false;assetsLoaded=false;servicesCursor=null;servicesHasMore=false;servicesLoaded=false;}
-const loaderSeq={families:0,members:0,notes:0,assets:0,vehicles:0,shopping:0,savings:0,pocket:0,travel:0};
+const loaderSeq={families:0,members:0,notes:0,assets:0,vehicles:0,shopping:0,savings:0,pocket:0};
 const nextLoaderSeq=key=>++loaderSeq[key];
 const isCurrentLoader=(key,seq)=>loaderSeq[key]===seq;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -30,7 +30,7 @@ async function loadMembers(force=false){
   members=list;
  }catch(e){console.warn("載入家庭成員名稱失敗",e);}
 }
-function setFamilyOptions(){["noteFamily","assetFamily","vehicleFamily","travelFamily"].forEach(id=>{$(id).replaceChildren(...families.map(f=>new Option(f.name,f.id)));$(id).value=familyId;});}
+function setFamilyOptions(){["noteFamily","assetFamily","vehicleFamily"].forEach(id=>{$(id).replaceChildren(...families.map(f=>new Option(f.name,f.id)));$(id).value=familyId;});}
 async function loadFamilies(){
  const seq=nextLoaderSeq("families"),uid=user.uid;
  families=await loadSharedFamilies(uid);
@@ -38,7 +38,7 @@ async function loadFamilies(){
  familyId=families[0]?.id||"";setFamilyOptions();resetPaging();
  notes=[];assets=[];vehicles=[];vehicleServices=[];
  await loadMembers();
- ["openNotesButton","openAssetsButton","openVehiclesButton","openTravelButton"].forEach(id=>$(id).disabled=!familyId);
+ ["openNotesButton","openAssetsButton","openVehiclesButton"].forEach(id=>$(id).disabled=!familyId);
  const hint=$("lifeModulesFamilyHint");hint.hidden=!!familyId;
  await loadHomeSummaries();
 }
@@ -71,7 +71,7 @@ function saveSummarySnapshot(){
 async function loadHomeSummaries(){
  if(!familyId){notesSummary={count:0,pinned:0,latestTitle:""};serviceCount=0;updateNotesHomeSummary();updateAssetsHomeSummary(0,0);updateVehiclesHomeSummary();return;}
  renderSummarySnapshot(); // 先顯示上次摘要，背景抓最新後覆蓋
- await Promise.allSettled([loadNotesSummary(),loadAssetsSummary(),loadVehiclesSummary(),loadShoppingCount(),loadSavingsGoals(),loadPocketPlaces(),loadTrips()]);
+ await Promise.allSettled([loadNotesSummary(),loadAssetsSummary(),loadVehiclesSummary(),loadShoppingCount(),loadSavingsGoals(),loadPocketPlaces()]);
  saveSummarySnapshot();
 }
 window.addEventListener("lifehub:shared-refreshed",event=>{
@@ -81,7 +81,7 @@ window.addEventListener("lifehub:shared-refreshed",event=>{
 });
 function chooseFamily(id){
  familyId=id;setFamilyOptions();resetPaging();
- notes=[];assets=[];vehicles=[];vehicleServices=[];shoppingItems=[];savingsGoals=[];pocketPlaces=[];trips=[];packingItems=[];packingTripId="";
+ notes=[];assets=[];vehicles=[];vehicleServices=[];shoppingItems=[];savingsGoals=[];pocketPlaces=[];
  return (async()=>{await loadMembers();await loadHomeSummaries();})();
 }
 async function loadShoppingCount(){
@@ -313,7 +313,7 @@ $("shoppingClearDone").addEventListener("click",clearDoneShopping);
 $("shoppingRefreshButton").addEventListener("click",()=>loadShopping().catch(shoppingError));
 renderShoppingCommon();$("assetCancelButton").addEventListener("click",resetAsset);$("vehicleCancelButton").addEventListener("click",resetVehicle);
 $("vehicleServiceForm").addEventListener("submit",saveVehicleService);
-document.addEventListener("keydown",e=>{if(e.key==="Escape")["notesModal","assetsModal","vehiclesModal","travelModal"].forEach(id=>{if(!$(id).hidden)hideModal(id);});});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")["notesModal","assetsModal","vehiclesModal"].forEach(id=>{if(!$(id).hidden)hideModal(id);});});
 
 // ===== 存錢目標（整合在資產總覽）=====
 function savingsError(e){say("savingsMessage",e.code==="permission-denied"?"權限不足：請先把新版 Firestore Rules 發布到 Firebase Console。":"操作失敗："+(e.code||e.message),true);}
@@ -456,124 +456,6 @@ $("foodTabPocket").addEventListener("click",()=>showFoodTab("pocket"));
 $("pocketForm").addEventListener("submit",savePocketPlace);
 $("pocketDrawButton").addEventListener("click",drawPocketPlace);
 
-// ===== 旅行中心 =====
-function travelError(e){say("travelMessage",e.code==="permission-denied"?"權限不足：請先把新版 Firestore Rules 發布到 Firebase Console。":"操作失敗："+(e.code||e.message),true);}
-function tripCountdown(trip){
- const today=new Date();today.setHours(0,0,0,0);
- const start=new Date(trip.startDate+"T00:00:00"),end=trip.endDate?new Date(trip.endDate+"T00:00:00"):start;
- const days=Math.round((start-today)/86400000);
- if(days>0)return "還有 "+days+" 天";
- if(today<=end)return "旅行中 🎉";
- return "已結束";
-}
-async function loadTrips(){
- const seq=nextLoaderSeq("travel"),uid=user?.uid,targetFamilyId=familyId;
- if(!targetFamilyId){trips=[];return renderTrips();}
- try{
-  const snap=await getDocs(query(collection(db,"families",targetFamilyId,"trips"),orderBy("startDate","asc")));
-  if(!isCurrentLoader("travel",seq)||user?.uid!==uid||familyId!==targetFamilyId)return;
-  trips=snap.docs.map(d=>({id:d.id,...d.data()}));
- }catch(e){ if(user?.uid===uid&&familyId===targetFamilyId)$("travelHomeNext").textContent="尚無旅行計畫"; }
- renderTrips();
-}
-function renderTrips(){
- const host=$("tripList");if(!host)return;host.replaceChildren();
- const upcoming=trips.filter(t=>tripCountdown(t)!=="已結束");
- $("travelHomeNext").textContent=upcoming.length?upcoming[0].name+"・"+tripCountdown(upcoming[0]):"尚無旅行計畫";
- $("travelHomeCount").textContent=trips.length+" 趟旅行";
- if(!trips.length){host.innerHTML='<p class="life-empty">尚無旅行計畫，新增第一趟吧。</p>';$("packingSection").hidden=true;return;}
- trips.forEach(trip=>{
-  const card=document.createElement("article");card.className="savings-card";
-  const head=document.createElement("div");head.className="life-record-head";
-  const title=document.createElement("strong");title.textContent="✈️ "+trip.name+(trip.destination?"・"+trip.destination:"");
-  const cd=document.createElement("strong");cd.textContent=tripCountdown(trip);
-  head.append(title,cd);
-  const meta=document.createElement("small");
-  meta.textContent=trip.startDate+(trip.endDate&&trip.endDate!==trip.startDate?" ～ "+trip.endDate:"")+(trip.note?"・"+trip.note:"");
-  const actions=document.createElement("div");actions.className="life-record-actions";
-  const pack=document.createElement("button");pack.type="button";pack.className="text-button";pack.textContent=packingTripId===trip.id?"收起打包清單":"🧳 打包清單";
-  pack.addEventListener("click",()=>togglePacking(trip));
-  const edit=document.createElement("button");edit.type="button";edit.className="text-button";edit.textContent="編輯";
-  edit.addEventListener("click",()=>{editIds.trip=trip.id;$("tripName").value=trip.name;$("tripDestination").value=trip.destination||"";$("tripStart").value=trip.startDate;$("tripEnd").value=trip.endDate||"";$("tripNote").value=trip.note||"";$("tripSaveButton").textContent="儲存修改";$("tripCancelButton").hidden=false;});
-  const remove=document.createElement("button");remove.type="button";remove.className="text-button danger-text";remove.textContent="刪除";
-  remove.addEventListener("click",async()=>{if(!confirm("確定刪除旅行「"+trip.name+"」？打包清單也會一併刪除。"))return;
-   try{const items=await getDocs(query(collection(db,"families",familyId,"packingItems"),where("tripId","==",trip.id)));
-   await Promise.all(items.docs.map(d=>deleteDoc(d.ref)));
-   await deleteDoc(doc(db,"families",familyId,"trips",trip.id));
-   if(packingTripId===trip.id){packingTripId="";$("packingSection").hidden=true;}
-   await loadTrips();}catch(e){travelError(e);}});
-  actions.append(pack,edit,remove);
-  card.append(head,meta,actions);host.append(card);
- });
-}
-function resetTrip(){editIds.trip="";$("tripForm").reset();$("tripSaveButton").textContent="新增旅行";$("tripCancelButton").hidden=true;}
-async function saveTrip(e){
- e.preventDefault();if(!familyId)return say("travelMessage","請先建立或加入家庭空間。",true);
- const name=$("tripName").value.trim(),startDate=$("tripStart").value,endDate=$("tripEnd").value;
- if(!name||!startDate)return say("travelMessage","請填旅行名稱與出發日期。",true);
- if(endDate&&endDate<startDate)return say("travelMessage","回程日期不可早於出發日期。",true);
- const payload={name,destination:$("tripDestination").value.trim(),startDate,endDate,note:$("tripNote").value.trim(),updatedBy:user.uid,updatedAt:serverTimestamp()};
- try{
-  if(editIds.trip)await updateDoc(doc(db,"families",familyId,"trips",editIds.trip),payload);
-  else await addDoc(familyCol("trips"),{...payload,createdBy:user.uid,createdByName:profileName||user.displayName||"家庭成員",createdAt:serverTimestamp()});
-  resetTrip();await loadTrips();say("travelMessage","旅行已儲存。");
- }catch(err){travelError(err);}
-}
-const PACKING_COMMON=["護照","錢包／信用卡","手機充電器","行動電源","換洗衣物","盥洗用品","藥品","雨傘"];
-function renderPackingCommon(){
- const host=$("packingCommonChips");host.replaceChildren();
- PACKING_COMMON.forEach(name=>{const b=document.createElement("button");b.type="button";b.className="shopping-chip";b.textContent="＋"+name;b.addEventListener("click",()=>addPackingItem(name,""));host.append(b);});
-}
-async function togglePacking(trip){
- if(packingTripId===trip.id){packingTripId="";$("packingSection").hidden=true;renderTrips();return;}
- packingTripId=trip.id;$("packingTitle").textContent="🧳 "+trip.name+" 打包清單";$("packingSection").hidden=false;
- renderTrips();await loadPackingItems().catch(travelError);
-}
-async function loadPackingItems(){
- if(!packingTripId)return;
- const snap=await getDocs(query(collection(db,"families",familyId,"packingItems"),where("tripId","==",packingTripId)));
- packingItems=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.createdAt?.seconds||0)-(b.createdAt?.seconds||0));
- renderPackingItems();
-}
-function renderPackingItems(){
- const host=$("packingList");host.replaceChildren();
- const open=packingItems.filter(i=>!i.done),done=packingItems.filter(i=>i.done);
- $("packingClearDone").disabled=!done.length;
- if(!packingItems.length){host.innerHTML='<p class="life-empty">打包清單是空的，點常用物品快速加入。</p>';return;}
- [...open,...done].forEach(item=>{
-  const row=document.createElement("article");row.className="shopping-row"+(item.done?" is-done":"");
-  const check=document.createElement("input");check.type="checkbox";check.checked=!!item.done;check.setAttribute("aria-label","打包好了 "+item.name);
-  check.addEventListener("change",async()=>{try{await updateDoc(doc(db,"families",familyId,"packingItems",item.id),{done:!item.done,updatedBy:user.uid,updatedAt:serverTimestamp()});await loadPackingItems();}catch(e){travelError(e);}});
-  const main=document.createElement("div");main.className="shopping-row-main";
-  const title=document.createElement("strong");title.textContent=item.name+(item.qty?"（"+item.qty+"）":"");
-  main.append(title);
-  const remove=document.createElement("button");remove.type="button";remove.className="text-button danger-text";remove.textContent="刪除";
-  remove.addEventListener("click",async()=>{try{await deleteDoc(doc(db,"families",familyId,"packingItems",item.id));await loadPackingItems();}catch(e){travelError(e);}});
-  row.append(check,main,remove);host.append(row);
- });
-}
-async function addPackingItem(name,qty){
- if(!familyId||!packingTripId)return;
- name=(name||"").trim();if(!name)return;
- if(packingItems.some(i=>i.name===name))return say("travelMessage","「"+name+"」已經在打包清單裡了。");
- try{await addDoc(familyCol("packingItems"),{tripId:packingTripId,name,qty:(qty||"").trim(),done:false,createdBy:user.uid,createdByName:profileName||user.displayName||"家庭成員",updatedBy:user.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});await loadPackingItems();}
- catch(e){travelError(e);}
-}
-$("tripForm").addEventListener("submit",saveTrip);
-$("tripCancelButton").addEventListener("click",resetTrip);
-$("packingForm").addEventListener("submit",async e=>{e.preventDefault();await addPackingItem($("packingName").value,$("packingQty").value);$("packingName").value="";$("packingQty").value="";$("packingName").focus();});
-$("packingClearDone").addEventListener("click",async()=>{
- const done=packingItems.filter(i=>i.done);if(!done.length)return;
- if(!confirm("確定清除 "+done.length+" 項已打包物品？"))return;
- try{await Promise.all(done.map(i=>deleteDoc(doc(db,"families",familyId,"packingItems",i.id))));await loadPackingItems();}
- catch(e){travelError(e);}
-});
-$("openTravelButton").addEventListener("click",async()=>{showModal("travelModal");try{await loadTrips();}catch(e){travelError(e);}});
-$("travelCloseButton").addEventListener("click",()=>hideModal("travelModal"));
-$("travelModal").addEventListener("click",e=>{if(e.target.matches("[data-life-close]"))hideModal("travelModal");});
-$("travelFamily").addEventListener("change",async()=>{try{await chooseFamily($("travelFamily").value);await loadTrips();}catch(e){travelError(e);}});
-$("travelRefreshButton").addEventListener("click",()=>loadTrips().catch(travelError));
-renderPackingCommon();
 
 window.addEventListener("lifehub:profile-name",event=>{
  const {uid,displayName}=event.detail||{};
@@ -584,10 +466,10 @@ window.addEventListener("lifehub:profile-name",event=>{
 });
 onAuthStateChanged(auth,async next=>{user=next;if(!user){
  Object.keys(loaderSeq).forEach(key=>loaderSeq[key]++);
- profileName="";families=[];familyId="";members=[];notes=[];assets=[];vehicles=[];vehicleServices=[];shoppingItems=[];savingsGoals=[];pocketPlaces=[];trips=[];packingItems=[];packingTripId="";resetPaging();notesSummary={count:0,pinned:0,latestTitle:""};serviceCount=0;clearSharedCache();
- ["openNotesButton","openAssetsButton","openVehiclesButton","openTravelButton"].forEach(id=>$(id).disabled=true);
+ profileName="";families=[];familyId="";members=[];notes=[];assets=[];vehicles=[];vehicleServices=[];shoppingItems=[];savingsGoals=[];pocketPlaces=[];resetPaging();notesSummary={count:0,pinned:0,latestTitle:""};serviceCount=0;clearSharedCache();
+ ["openNotesButton","openAssetsButton","openVehiclesButton"].forEach(id=>$(id).disabled=true);
  $("lifeModulesFamilyHint").hidden=false;
- ["notesModal","assetsModal","vehiclesModal","travelModal"].forEach(id=>{$(id).hidden=true;});
+ ["notesModal","assetsModal","vehiclesModal"].forEach(id=>{$(id).hidden=true;});
  document.body.classList.remove("modal-open");
  resetNote();resetAsset();resetVehicle();
  $("vehicleServiceForm").reset();delete $("vehicleServiceForm").dataset.editId;

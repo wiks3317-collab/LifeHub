@@ -2150,3 +2150,5 @@ button:hover:not(:disabled){border-color:var(--pink);background:var(--accent-sof
 .travel-planner-link{display:inline-block;margin:8px 0 14px;padding:10px 16px;border-radius:12px;background:var(--accent);color:#fff;text-decoration:none;font-weight:700}
 .notes-tabs{flex-wrap:wrap}
 .notes-tab{min-width:0}
+
+.travel-module-link{display:block;text-align:center;text-decoration:none}
