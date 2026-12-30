@@ -71,7 +71,7 @@ if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches
       const minSel=document.createElement("select");minSel.setAttribute("aria-label","提醒分鐘");
       for(let m=0;m<60;m+=5){const o=document.createElement("option");o.value=String(m).padStart(2,"0");o.textContent=o.value;minSel.append(o);}
       minSel.value=String(Math.round(Number(curM)/5)*5%60).padStart(2,"0");
-      const apply=()=>{times[index]=hourSel.value+":"+minSel.value;times=[...new Set(times)].sort();save();render();};
+      const apply=()=>{times[index]=hourSel.value+":"+minSel.value;times=[...new Set(times)];save();};
       hourSel.addEventListener("change",apply);
       minSel.addEventListener("change",apply);
       const input=document.createElement("span");input.className="push-time-selects";input.append(hourSel,colon,minSel);
