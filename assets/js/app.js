@@ -3,14 +3,14 @@ import {
   doc, getDoc, setDoc, serverTimestamp, collection,
   getDocs, getDocsFromCache, writeBatch, query, where, deleteDoc, updateDoc, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "../../config/firebase-config.js?v=20261230aa";
-import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261230aa";
-import { initFoodModule } from "./food.js?v=20261230aa";
+import { firebaseConfig } from "../../config/firebase-config.js?v=20261230ab";
+import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261230ab";
+import { initFoodModule } from "./food.js?v=20261230ab";
 import {
   loadSharedProfile, loadSharedFamilies, loadSharedMembers,
   clearSharedCache, invalidateFamilies, invalidateMembers, updateCachedProfileName,
-} from "./shared-data.js?v=20261230aa";
-import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20261230aa";
+} from "./shared-data.js?v=20261230ab";
+import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20261230ab";
 
 
 const $ = id => document.getElementById(id);
@@ -1017,7 +1017,7 @@ async function openFinanceModule(view="add") {
   $("transactionType").value = "expense"; $("recurringInlineFields").hidden = true;
   $("financeFamilyName").textContent = $("activeFamilyName").textContent;
   $("financeMonth").value ||= localMonthValue();
-  $("transactionDate").value ||= localDateTimeValue();
+  if(!editingTransactionId&&!editingRecurringId)setTxDateTime(localDateTimeValue());
   $("closeFinanceButton").focus();
   await Promise.all([
     refreshActiveMembers(),
@@ -1270,7 +1270,7 @@ $("exportXlsxButton").addEventListener("click", async () => {
 });
 $("recurringNextDate").value = localDateValue();
 $("recurringInlineFields").hidden = true;
-$("transactionDate").value = localDateTimeValue();
+setTxDateTime(localDateTimeValue());
 showFinanceView("add");
 $("financeMonth").value = localMonthValue();
 $("themeToggle").addEventListener("click", () => {
