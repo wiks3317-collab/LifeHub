@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="LifeHub">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="assets/css/app.css?v=20261230z">
+<link rel="stylesheet" href="assets/css/app.css?v=20261230aa">
 <title>LifeHub｜生活管理中心</title>
 </head>
 <body>
@@ -94,9 +94,10 @@
   <div class="finance-toolbar" id="financeToolbar"><label for="financeMonth">查看月份</label><input id="financeMonth" type="month"><button id="financeRefreshButton" class="secondary" type="button">重新整理</button></div>
   <section id="financeViewAdd" class="finance-view"><div id="transactionFormHome"></div><form id="transactionForm" class="transaction-form">
     <h3 id="transactionFormTitle">新增一筆收支</h3><div class="transaction-fields">
-      <label>收支類型<select id="transactionType" required><option value="expense">一般支出</option><option value="income">一般收入</option><option value="fixed">固定支出</option></select></label>
+      <label>收支類型<select id="transactionType" required><option value="expense">一般支出</option><option value="income">一般收入</option><option value="fixed">固定支出</option><option value="cardPayment">繳卡費（不計支出）</option></select></label>
       <label>金額（新臺幣）<input id="transactionAmount" type="number" min="1" max="1000000000" step="1" inputmode="numeric" required placeholder="例如 250"></label>
       <label>分類<select id="transactionCategory" required></select></label>
+      <label>付款方式<select id="transactionPaymentMethod"><option value="cash">現金</option><option value="card">信用卡</option></select></label>
       <label>日期與時間（24小時制）<span class="tx-datetime"><input id="transactionDateOnly" type="date" required><select id="transactionHour" aria-label="時"></select><span>:</span><select id="transactionMinute" aria-label="分"></select></span><input id="transactionDate" type="hidden"></label>
       <label class="transaction-note">備註（選填）<input id="transactionNote" type="text" maxlength="200" placeholder="例如：全家晚餐"></label>
     </div>
@@ -111,7 +112,7 @@
       <div class="finance-tools-panel">
         <div class="finance-filter-grid">
           <label>關鍵字<input id="transactionSearch" type="search" placeholder="搜尋分類、備註或建立者"></label>
-          <label>收支類型<select id="transactionFilterType"><option value="all">全部</option><option value="income">收入</option><option value="expense">支出</option></select></label>
+          <label>收支類型<select id="transactionFilterType"><option value="all">全部</option><option value="income">收入</option><option value="expense">支出</option><option value="cardPayment">繳卡費</option></select></label>
           <label>收支分類<select id="transactionFilterCategory"><option value="all">全部分類</option></select></label>
           <label>起始日期<input id="transactionDateFrom" type="date"></label>
           <label>結束日期<input id="transactionDateTo" type="date"></label>
@@ -122,7 +123,7 @@
       </div>
     </details>
 
-    <div class="transaction-table-wrap"><table class="transaction-table"><thead><tr><th><button type="button" class="sort-btn" data-sort="date">日期 ↕</button></th><th><button type="button" class="sort-btn" data-sort="type">類型 ↕</button></th><th><button type="button" class="sort-btn" data-sort="category">分類 ↕</button></th><th>備註</th><th><button type="button" class="sort-btn" data-sort="creator">建立者 ↕</button></th><th class="numeric">金額</th><th>操作</th></tr></thead><tbody id="transactionList"><tr><td colspan="7">請先選取家庭。</td></tr></tbody></table></div>
+    <div class="transaction-table-wrap"><table class="transaction-table"><thead><tr><th><button type="button" class="sort-btn" data-sort="date">日期 ↕</button></th><th><button type="button" class="sort-btn" data-sort="type">類型 ↕</button></th><th><button type="button" class="sort-btn" data-sort="category">分類 ↕</button></th><th>付款方式</th><th>備註</th><th><button type="button" class="sort-btn" data-sort="creator">建立者 ↕</button></th><th class="numeric">金額</th><th>操作</th></tr></thead><tbody id="transactionList"><tr><td colspan="8">請先選取家庭。</td></tr></tbody></table></div>
 
   </section>
   <section id="financeViewReport" class="finance-view" hidden>    <section class="annual-report-section">
@@ -260,11 +261,11 @@
 
 </main>
 <script>document.getElementById("todayDateLabel").textContent=new Date().toLocaleDateString("zh-TW",{month:"long",day:"numeric",weekday:"long"})</script>
-<script type="module">import{initWeatherModule}from"./assets/js/weather.js?v=20261230z";initWeatherModule();</script>
-<script type="module" src="assets/js/app.js?v=20261230z"></script>
-<script type="module" src="assets/js/tasks.js?v=20261230z"></script>
-<script type="module" src="assets/js/life-modules.js?v=20261230z"></script>
-<script type="module" src="assets/js/push.js?v=20261230z"></script>
-<script defer src="assets/js/dialog-a11y.js?v=20261230z"></script>
+<script type="module">import{initWeatherModule}from"./assets/js/weather.js?v=20261230aa";initWeatherModule();</script>
+<script type="module" src="assets/js/app.js?v=20261230aa"></script>
+<script type="module" src="assets/js/tasks.js?v=20261230aa"></script>
+<script type="module" src="assets/js/life-modules.js?v=20261230aa"></script>
+<script type="module" src="assets/js/push.js?v=20261230aa"></script>
+<script defer src="assets/js/dialog-a11y.js?v=20261230aa"></script>
 <script>if("serviceWorker" in navigator){const hadController=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(hadController&&!sessionStorage.getItem("lifehub-sw-reloaded")){sessionStorage.setItem("lifehub-sw-reloaded","1");location.reload();}});addEventListener("load",async()=>{try{const reg=await navigator.serviceWorker.register("sw.js");reg.update();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")reg.update();});}catch{}});}</script>
 </body></html>

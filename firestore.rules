@@ -138,14 +138,15 @@ service cloud.firestore {
       match /transactions/{transactionId} {
         function validTransaction(data) {
           return data.keys().hasOnly([
-              'type', 'amount', 'category', 'date', 'note',
+              'type', 'amount', 'category', 'paymentMethod', 'date', 'note',
               'createdBy', 'createdByName', 'createdAt', 'updatedAt'
             ])
             && data.keys().hasAll([
               'type', 'amount', 'category', 'date', 'note',
               'createdBy', 'createdByName', 'createdAt', 'updatedAt'
             ])
-            && data.type in ['income', 'expense']
+            && data.type in ['income', 'expense', 'cardPayment']
+            && (!('paymentMethod' in data) || data.paymentMethod in ['cash', 'card'])
             && data.amount is int
             && data.amount > 0
             && data.amount <= 1000000000

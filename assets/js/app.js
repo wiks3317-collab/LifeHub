@@ -3,14 +3,14 @@ import {
   doc, getDoc, setDoc, serverTimestamp, collection,
   getDocs, getDocsFromCache, writeBatch, query, where, deleteDoc, updateDoc, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "../../config/firebase-config.js?v=20261230z";
-import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261230z";
-import { initFoodModule } from "./food.js?v=20261230z";
+import { firebaseConfig } from "../../config/firebase-config.js?v=20261230aa";
+import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261230aa";
+import { initFoodModule } from "./food.js?v=20261230aa";
 import {
   loadSharedProfile, loadSharedFamilies, loadSharedMembers,
   clearSharedCache, invalidateFamilies, invalidateMembers, updateCachedProfileName,
-} from "./shared-data.js?v=20261230z";
-import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20261230z";
+} from "./shared-data.js?v=20261230aa";
+import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20261230aa";
 
 
 const $ = id => document.getElementById(id);
@@ -54,7 +54,9 @@ function categoryField(type){return type==="income"?"incomeCategories":"expenseC
 function disabledCategoryField(type){return type==="income"?"disabledIncomeCategories":"disabledExpenseCategories";}
 function activeCategories(type){const all=categorySettings[categoryField(type)]||defaultCategories[type];const disabled=new Set(categorySettings[disabledCategoryField(type)]||[]);return all.filter(name=>!disabled.has(name));}
 function renderTransactionCategoryOptions(preferred){
- const type=$("transactionType").value==="income"?"income":"expense",select=$("transactionCategory"),current=preferred??select.value,available=activeCategories(type);select.replaceChildren();
+ const select=$("transactionCategory");
+ if($("transactionType").value==="cardPayment"){select.replaceChildren();const option=document.createElement("option");option.value="繳卡費";option.textContent="繳卡費";select.append(option);select.value="繳卡費";return;}
+ const type=$("transactionType").value==="income"?"income":"expense",current=preferred??select.value,available=activeCategories(type);select.replaceChildren();
  available.forEach(name=>{const option=document.createElement("option");option.value=name;option.textContent=name;select.append(option);});
  if(current&&!available.includes(current)){const option=document.createElement("option");option.value=current;option.textContent=current+"（歷史分類／已停用）";select.append(option);select.value=current;}
  else if(current&&available.includes(current))select.value=current;
@@ -650,12 +652,12 @@ function renderTransactions() {
   if(invalidDateRange||invalidAmountRange)rows.length=0;
   $("filterResultCount").textContent=invalidDateRange?"起始日期不可晚於結束日期":invalidAmountRange?"金額區間不正確，請確認最低與最高金額":"符合條件 "+rows.length+" 筆"+(dateFrom||dateTo?"／日期區間":"／本月 "+monthRows.length+" 筆");
   const income=monthRows.filter(item=>item.type==="income").reduce((sum,item)=>sum+item.amount,0);
-  const expenseRows=monthRows.filter(item=>item.type!=="income");
+  const expenseRows=monthRows.filter(item=>item.type==="expense");
   const expense=expenseRows.reduce((sum,item)=>sum+item.amount,0);
   $("homeFinanceIncome").textContent=formatTwd(income);$("homeFinanceExpense").textContent=formatTwd(expense);$("homeFinanceBalance").textContent=formatTwd(income-expense);
   $("transactionCount").textContent=rows.length+" 筆";
   const host=$("transactionList");host.replaceChildren();
-  if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.textContent=invalidDateRange?"起始日期不可晚於結束日期。":invalidAmountRange?"請輸入有效的金額區間。":"沒有符合條件的收支記錄。";tr.append(td);host.append(tr);}
+  if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=8;td.textContent=invalidDateRange?"起始日期不可晚於結束日期。":invalidAmountRange?"請輸入有效的金額區間。":"沒有符合條件的收支記錄。";tr.append(td);host.append(tr);}
   const sk=window._txSortKey||"date",sd=window._txSortDir||-1;
   rows.sort((a,b)=>{
     const va=sk==="type"?(a.type||""):sk==="category"?(a.category||""):sk==="creator"?memberDisplayName(a.createdBy,a.createdByName):(a.date||"");
@@ -663,9 +665,9 @@ function renderTransactions() {
     return String(va).localeCompare(String(vb),"zh-Hant")*sd;
   });
   rows.forEach(item=>{
-    const creatorName=memberDisplayName(item.createdBy,item.createdByName);const tr=document.createElement("tr"),values=[(item.date||"").slice(0,16).replace("T"," "),item.type==="income"?"收入":"支出",item.category||"未分類",item.note||"",creatorName||""];
+    const creatorName=memberDisplayName(item.createdBy,item.createdByName);const tr=document.createElement("tr"),values=[(item.date||"").slice(0,16).replace("T"," "),item.type==="income"?"收入":item.type==="cardPayment"?"繳卡費":"支出",item.category||"未分類",item.paymentMethod==="card"?"信用卡":"現金",item.note||"",creatorName||""];
     values.forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td);});
-    const amount=document.createElement("td");amount.className="numeric "+(item.type==="income"?"income-value":"expense-value");amount.textContent=(item.type==="income"?"+":"−")+formatTwd(item.amount);tr.append(amount);
+    const amount=document.createElement("td");amount.className="numeric "+(item.type==="income"?"income-value":item.type==="cardPayment"?"":"expense-value");amount.textContent=(item.type==="income"?"+":item.type==="cardPayment"?"":"−")+formatTwd(item.amount);tr.append(amount);
     const actions=document.createElement("td");actions.className="table-actions";
     const canManage=activeRole==="owner"||activeRole==="admin"||item.createdBy===activeUser?.uid;
     if(canManage){const edit=document.createElement("button");edit.type="button";edit.className="text-button";edit.textContent="編輯";edit.addEventListener("click",()=>beginEditTransaction(item));const remove=document.createElement("button");remove.type="button";remove.className="text-button danger-text";remove.textContent="刪除";remove.addEventListener("click",()=>removeTransaction(item));actions.append(edit,remove);}
@@ -684,7 +686,7 @@ function renderAnnualReport(){
  const year=Number($("reportYear").value)||new Date().getFullYear();
  const rows=transactions.filter(item=>(item.date||"").startsWith(String(year)+"-"));
  const income=rows.filter(x=>x.type==="income").reduce((n,x)=>n+x.amount,0);
- const expense=rows.filter(x=>x.type!=="income").reduce((n,x)=>n+x.amount,0);
+ const expense=rows.filter(x=>x.type==="expense").reduce((n,x)=>n+x.amount,0);
  const balance=income-expense,total=income+expense;
  const summary=$("annualReportSummary");summary.replaceChildren();
  [[ "年度收入",income ],[ "年度支出",expense ],[ "年度結餘",balance ]].forEach(([label,value])=>{
@@ -696,7 +698,7 @@ function renderAnnualReport(){
  const chart=$("annualReportChart");chart.replaceChildren();
  const monthlyData=Array.from({length:12},(_,i)=>{
   const key=String(i+1).padStart(2,"0"),data=rows.filter(x=>(x.date||"").startsWith(year+"-"+key));
-  return {month:i+1,income:data.filter(x=>x.type==="income").reduce((n,x)=>n+x.amount,0),expense:data.filter(x=>x.type!=="income").reduce((n,x)=>n+x.amount,0)};
+  return {month:i+1,income:data.filter(x=>x.type==="income").reduce((n,x)=>n+x.amount,0),expense:data.filter(x=>x.type==="expense").reduce((n,x)=>n+x.amount,0)};
  });
  const peak=Math.max(1,...monthlyData.flatMap(x=>[x.income,x.expense]));
  monthlyData.forEach(item=>{
@@ -810,7 +812,7 @@ async function loadBudget(familyId){
   currentBudget=snap.exists()?snap.data():null;
   $("monthlyBudgetInput").value=currentBudget?.totalLimit??"";
   $("budgetCategoryInputs").querySelectorAll("input").forEach(input=>input.value=currentBudget?.categoryLimits?.[input.dataset.budgetCategory]??"");
-  renderBudget(month,transactions.filter(item=>(item.date||"").startsWith(month)&&item.type!=="income"));
+  renderBudget(month,transactions.filter(item=>(item.date||"").startsWith(month)&&item.type==="expense"));
   $("budgetMessage").textContent=snap.exists()?"已載入本月預算。":"尚未設定本月預算。";
  }catch(error){
   if(!isCurrentLoader("budget",seq)||activeFamilyId!==familyId||activeUser?.uid!==user.uid)return;
@@ -870,7 +872,7 @@ async function saveBudget(event){
  const month=$("financeMonth").value||localMonthValue(),button=$("saveBudgetButton");setBusy(button,true,"儲存中…");$("budgetMessage").textContent="正在儲存…";
  try{
   await setDoc(budgetDocRef(activeFamilyId,month),{month,totalLimit,categoryLimits,updatedBy:activeUser.uid,updatedAt:serverTimestamp()});
-  currentBudget={month,totalLimit,categoryLimits};renderBudget(month,transactions.filter(item=>(item.date||"").startsWith(month)&&item.type!=="income"));
+  currentBudget={month,totalLimit,categoryLimits};renderBudget(month,transactions.filter(item=>(item.date||"").startsWith(month)&&item.type==="expense"));
   $("budgetMessage").textContent="本月預算已儲存。";
  }catch(error){console.error("儲存家庭預算失敗",error);$("budgetMessage").textContent="儲存失敗："+(error.code||error.message||"未知錯誤")+"。請確認 Phase 8 Firestore Rules 已發布。";}
  finally{setBusy(button,false);}
@@ -878,7 +880,8 @@ async function saveBudget(event){
 
 function beginEditTransaction(item) {
   editingTransactionId = item.id;
-  $("transactionType").value = item.type === "income" ? "income" : "expense"; $("recurringInlineFields").hidden = true;
+  $("transactionType").value = ["income","cardPayment"].includes(item.type) ? item.type : "expense"; $("recurringInlineFields").hidden = true;
+  $("transactionPaymentMethod").value = item.paymentMethod === "card" ? "card" : "cash";
   $("transactionAmount").value = item.amount;
   renderTransactionCategoryOptions(item.category);
   setTxDateTime(item.date?.length === 10 ? item.date + "T00:00" : (item.date || localDateTimeValue()).slice(0,16));
@@ -946,6 +949,7 @@ async function saveTransaction(event) {
     type: $("transactionType").value,
     amount,
     category: $("transactionCategory").value,
+    paymentMethod: $("transactionPaymentMethod").value === "card" ? "card" : "cash",
     date,
     note,
     updatedAt: serverTimestamp()
@@ -1003,7 +1007,7 @@ function showFinanceView(view="add") {
   }
   if(view==="analysis")renderTransactions();
   if(view==="recurring")renderRecurringItems();
-  if(view==="budget")renderBudget($("financeMonth").value||localMonthValue(),transactions.filter(item=>(item.date||"").startsWith($("financeMonth").value||localMonthValue())&&item.type!=="income"));
+  if(view==="budget")renderBudget($("financeMonth").value||localMonthValue(),transactions.filter(item=>(item.date||"").startsWith($("financeMonth").value||localMonthValue())&&item.type==="expense"));
 }
 async function openFinanceModule(view="add") {
   if (!activeUser || !activeFamilyId) { $("accountModal").hidden = false; $("accountMenuToggle").setAttribute("aria-expanded","true"); setFamilyMessage("請先建立或選擇家庭，再使用家庭記帳。",true); return; }
@@ -1087,7 +1091,7 @@ async function generateRecurringTransactions(item,{auto=false}={}){
    if(!current.active||!current.nextDueDate||current.nextDueDate>today)return {advanced:false,created:false};
    const dueDate=current.nextDueDate,transactionId="rec_"+item.id+"_"+dueDate.replace(/-/g,""),transactionRef=doc(db,"families",familyId,"transactions",transactionId),existing=await tx.get(transactionRef);
    if(!existing.exists()){const displayName=($("profileName").value.trim()||activeUser.displayName||activeUser.email||"家庭成員").slice(0,40);
-    tx.set(transactionRef,{type:current.type,amount:current.amount,category:current.category,date:dueDate,note:current.note||"",createdBy:activeUser.uid,createdByName:displayName,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});}
+    tx.set(transactionRef,{type:current.type,amount:current.amount,category:current.category,paymentMethod:"cash",date:dueDate,note:current.note||"",createdBy:activeUser.uid,createdByName:displayName,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});}
    tx.update(recurringRef,{nextDueDate:addRecurringCycle(dueDate,current.cycle),updatedAt:serverTimestamp()});return {advanced:true,created:!existing.exists()};});
   if(!result.advanced)break;advanced++;if(result.created)created++;}
   if(!auto){invalidateTransactions();await Promise.all([loadRecurringItems(familyId),loadTransactions(familyId)]);recurringMessage("已處理 "+advanced+" 個到期週期，新增 "+created+" 筆帳目；重複操作不會重複入帳。");}
@@ -1259,7 +1263,7 @@ $("exportXlsxButton").addEventListener("click", async () => {
     const XLSX=await loadXlsx();
     const month=$("financeMonth").value||localMonthValue(),range=monthRange(month);
     await ensureTransactionsRange(activeFamilyId,range.start,range.end);
-    const rows=transactions.filter(x=>(x.date||"").startsWith(month)).map(x=>({"日期":x.date,"收支類型":x.type==="income"?"收入":"支出","分類":x.category||"未分類","金額":x.amount,"備註":x.note||"","建立者":memberDisplayName(x.createdBy,x.createdByName)}));
+    const rows=transactions.filter(x=>(x.date||"").startsWith(month)).map(x=>({"日期":x.date,"收支類型":x.type==="income"?"收入":x.type==="cardPayment"?"繳卡費":"支出","分類":x.category||"未分類","付款方式":x.paymentMethod==="card"?"信用卡":"現金","金額":x.amount,"備註":x.note||"","建立者":memberDisplayName(x.createdBy,x.createdByName)}));
     const sheet=XLSX.utils.json_to_sheet(rows);const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,sheet,"收支明細");XLSX.writeFile(book,"LifeHub_家庭收支_"+month+".xlsx");
   }catch(error){console.error(error);setTransactionMessage("Excel 匯出失敗，請確認網路後再試。",true);}
   finally{setBusy(button,false);}
