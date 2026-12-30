@@ -3,14 +3,14 @@ import {
   doc, getDoc, setDoc, serverTimestamp, collection,
   getDocs, getDocsFromCache, writeBatch, query, where, deleteDoc, updateDoc, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "../../config/firebase-config.js?v=20261224-perf3";
-import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261224-perf3";
-import { initFoodModule } from "./food.js?v=20261224-perf3";
+import { firebaseConfig } from "../../config/firebase-config.js?v=20261230a";
+import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261230a";
+import { initFoodModule } from "./food.js?v=20261230a";
 import {
   loadSharedProfile, loadSharedFamilies, loadSharedMembers,
   clearSharedCache, invalidateFamilies, invalidateMembers, updateCachedProfileName,
-} from "./shared-data.js?v=20261224-perf3";
-import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20261224-perf3";
+} from "./shared-data.js?v=20261230a";
+import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20261230a";
 
 
 const $ = id => document.getElementById(id);
@@ -548,7 +548,29 @@ function localMonthValue(date = new Date()) { return localDateValue(date).slice(
 function formatTwd(value) {
   return new Intl.NumberFormat("zh-TW", { style: "currency", currency: "TWD", maximumFractionDigits: 0 }).format(value || 0);
 }
+function initTxTimeSelects(){
+  const hh=$("transactionHour"),mm=$("transactionMinute"),d=$("transactionDateOnly");
+  if(!hh||hh.options.length)return;
+  for(let i=0;i<24;i++){const o=document.createElement("option");o.value=String(i).padStart(2,"0");o.textContent=o.value;hh.append(o);}
+  for(let i=0;i<60;i+=5){const o=document.createElement("option");o.value=String(i).padStart(2,"0");o.textContent=o.value;mm.append(o);}
+  const sync=()=>{$("transactionDate").value=d.value?d.value+"T"+hh.value+":"+mm.value:"";};
+  [d,hh,mm].forEach(el=>el.addEventListener("change",sync));
+}
+function setTxDateTime(v){
+  initTxTimeSelects();
+  const m=/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(v||"");
+  if(m){$("transactionDateOnly").value=m[1];$("transactionHour").value=m[2];
+    $("transactionMinute").value=String(Math.round(Number(m[3])/5)*5%60).padStart(2,"0");}
+  $("transactionDate").value=v||"";
+  if(m)$("transactionDate").value=m[1]+"T"+m[2]+":"+$("transactionMinute").value;
+}
 function setTransactionMessage(text, error = false) { message("transactionMessage", text, error); }
+function showToast(text){
+  let el=document.getElementById("lifeToast");
+  if(!el){el=document.createElement("div");el.id="lifeToast";el.className="life-toast";document.body.append(el);}
+  el.textContent=text;el.classList.add("show");
+  clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("show"),2200);
+}
 
 // 交易只抓需要的日期區間（預設當月），抓過的區間快取在記憶體，
 // 切月份／年度報表／日期搜尋才補抓該區間，不再每次全撈歷史。
@@ -630,9 +652,15 @@ function renderTransactions() {
   $("homeFinanceIncome").textContent=formatTwd(income);$("homeFinanceExpense").textContent=formatTwd(expense);$("homeFinanceBalance").textContent=formatTwd(income-expense);
   $("transactionCount").textContent=rows.length+" 筆";
   const host=$("transactionList");host.replaceChildren();
-  if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.textContent=invalidDateRange?"起始日期不可晚於結束日期。":invalidAmountRange?"請輸入有效的金額區間。":"沒有符合條件的收支記錄。";tr.append(td);host.append(tr);}
+  if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.textContent=invalidDateRange?"起始日期不可晚於結束日期。":invalidAmountRange?"請輸入有效的金額區間。":"沒有符合條件的收支記錄。";tr.append(td);host.append(tr);}
+  const sk=window._txSortKey||"date",sd=window._txSortDir||-1;
+  rows.sort((a,b)=>{
+    const va=sk==="type"?(a.type||""):sk==="category"?(a.category||""):sk==="creator"?memberDisplayName(a.createdBy,a.createdByName):(a.date||"");
+    const vb=sk==="type"?(b.type||""):sk==="category"?(b.category||""):sk==="creator"?memberDisplayName(b.createdBy,b.createdByName):(b.date||"");
+    return String(va).localeCompare(String(vb),"zh-Hant")*sd;
+  });
   rows.forEach(item=>{
-    const creatorName=memberDisplayName(item.createdBy,item.createdByName);const tr=document.createElement("tr"),values=[(item.date||"").slice(0,16).replace("T"," "),item.type==="income"?"收入":"支出",item.category||"未分類",(item.note||"")+(creatorName?" · "+creatorName:"")];
+    const creatorName=memberDisplayName(item.createdBy,item.createdByName);const tr=document.createElement("tr"),values=[(item.date||"").slice(0,16).replace("T"," "),item.type==="income"?"收入":"支出",item.category||"未分類",item.note||"",creatorName||""];
     values.forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td);});
     const amount=document.createElement("td");amount.className="numeric "+(item.type==="income"?"income-value":"expense-value");amount.textContent=(item.type==="income"?"+":"−")+formatTwd(item.amount);tr.append(amount);
     const actions=document.createElement("td");actions.className="table-actions";
@@ -841,7 +869,7 @@ function beginEditTransaction(item) {
   $("transactionType").value = item.type === "income" ? "income" : "expense"; $("recurringInlineFields").hidden = true;
   $("transactionAmount").value = item.amount;
   renderTransactionCategoryOptions(item.category);
-  $("transactionDate").value = item.date?.length === 10 ? item.date + "T00:00" : (item.date || localDateTimeValue()).slice(0,16);
+  setTxDateTime(item.date?.length === 10 ? item.date + "T00:00" : (item.date || localDateTimeValue()).slice(0,16));
   $("transactionNote").value = item.note || "";
   $("transactionFormTitle").textContent = "編輯收支記錄";
   $("saveTransactionButton").textContent = "儲存修改";
@@ -865,7 +893,7 @@ function resetTransactionForm() {
   editingTransactionId = null;
   editingRecurringId = null;
   $("transactionForm").reset();
-  $("transactionDate").value = localDateTimeValue();
+  setTxDateTime(localDateTimeValue());
   $("transactionType").value = "expense"; $("recurringInlineFields").hidden = true;
   $("transactionFormTitle").textContent = "新增一筆收支";
   $("saveTransactionButton").textContent = "新增記錄";
@@ -914,7 +942,7 @@ async function saveTransaction(event) {
   try {
     if (editingTransactionId) {
       await updateDoc(doc(db, "families", activeFamilyId, "transactions", editingTransactionId), payload);
-      setTransactionMessage("收支記錄已更新。");
+      setTransactionMessage("收支記錄已更新。");showToast("✅ 更新成功");
     } else {
       const ref = doc(collection(db, "families", activeFamilyId, "transactions"));
       await setDoc(ref, {
@@ -923,7 +951,7 @@ async function saveTransaction(event) {
         createdByName: ($("profileName").value.trim() || activeUser.displayName || activeUser.email || "家庭成員").slice(0, 40),
         createdAt: serverTimestamp()
       });
-      setTransactionMessage("收支記錄已新增。");
+      setTransactionMessage("收支記錄已新增。");showToast("✅ 新增成功");
     }
     resetTransactionForm();
     invalidateTransactions();
@@ -1249,3 +1277,18 @@ document.addEventListener("keydown",e=>{
     $("styleMenu").hidden=true;$("styleToggle").setAttribute("aria-expanded","false");$("styleToggle").focus();
   }
 });
+
+document.querySelectorAll(".sort-btn").forEach(btn=>btn.addEventListener("click",()=>{
+  const k=btn.dataset.sort;
+  if(window._txSortKey===k)window._txSortDir=-(window._txSortDir||-1);
+  else{window._txSortKey=k;window._txSortDir=k==="date"?-1:1;}
+  if(typeof renderTransactions==="function")renderTransactions();
+}));
+initTxTimeSelects();
+const _wc=document.getElementById("weatherCollapseButton");
+if(_wc){const apply=()=>{const c=localStorage.getItem("weatherCollapsed")==="1";
+  document.querySelector(".weather-forecast")?.toggleAttribute("hidden",c);
+  document.querySelector(".weather-details")?.toggleAttribute("hidden",c);
+  _wc.textContent=c?"▸":"▾";};
+  _wc.addEventListener("click",()=>{localStorage.setItem("weatherCollapsed",localStorage.getItem("weatherCollapsed")==="1"?"0":"1");apply();});
+  apply();}

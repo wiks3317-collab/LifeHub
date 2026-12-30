@@ -2051,3 +2051,5 @@ button:hover:not(:disabled){border-color:var(--pink);background:var(--accent-sof
 @media(max-width:760px){
   .food-module>.food-home-summary{display:none}
 }
+
+.life-toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);background:rgba(20,24,32,.92);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:9999}.life-toast.show{opacity:1;transform:translate(-50%,0)}.tx-datetime{display:flex;gap:6px;align-items:center}.sort-btn{background:none;border:none;font:inherit;font-weight:600;cursor:pointer;padding:0}

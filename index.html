@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://api.open-meteo.com">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/app.css?v=20261224-perf3">
+<link rel="stylesheet" href="assets/css/app.css?v=20261230a">
 <title>LifeHub｜生活管理中心</title>
 </head>
 <body>
@@ -17,7 +17,7 @@
 <main class="container">
 <section class="weather-dashboard" aria-labelledby="weatherHeading">
   <div class="weather-current">
-    <div class="weather-topline"><div class="weather-title-group"><p class="eyebrow">LOCAL WEATHER</p><div class="weather-title-row"><h1 id="weatherHeading">即時天氣</h1><p id="weatherLocation" class="weather-location">正在取得裝置位置…</p></div></div><button id="weatherRefreshButton" class="weather-refresh" type="button" aria-label="重新整理天氣" title="重新整理天氣">↻</button></div>
+    <div class="weather-topline"><div class="weather-title-group"><p class="eyebrow">LOCAL WEATHER</p><div class="weather-title-row"><h1 id="weatherHeading">即時天氣</h1><p id="weatherLocation" class="weather-location">正在取得裝置位置…</p></div></div><button id="weatherCollapseButton" class="weather-refresh" type="button" aria-label="收摺天氣" title="收摺／展開">▾</button><button id="weatherRefreshButton" class="weather-refresh" type="button" aria-label="重新整理天氣" title="重新整理天氣">↻</button></div>
     <div class="weather-now"><div id="weatherIcon" class="weather-main-icon" aria-hidden="true"></div><div class="weather-condition"><strong id="weatherTemperature" class="weather-temperature">--°</strong><p id="weatherDescription" class="weather-description">載入中</p></div><div class="weather-details"><div class="weather-feels-tile"><span>體感溫度</span><strong id="weatherFeelsLike">--°</strong></div><div><span>相對濕度</span><strong id="weatherHumidity">--%</strong></div><div><span>風速</span><strong id="weatherWind">-- km/h</strong></div><div><span>目前降水</span><strong id="weatherRain">-- mm</strong></div></div></div>
     <p id="weatherMessage" class="weather-message" role="status" aria-live="polite">正在載入天氣資訊…</p>
   </div>
@@ -85,7 +85,7 @@
       <label>收支類型<select id="transactionType" required><option value="expense">一般支出</option><option value="income">一般收入</option><option value="fixed">固定支出</option></select></label>
       <label>金額（新臺幣）<input id="transactionAmount" type="number" min="1" max="1000000000" step="1" inputmode="numeric" required placeholder="例如 250"></label>
       <label>分類<select id="transactionCategory" required></select></label>
-      <label>日期與時間<input id="transactionDate" type="datetime-local" step="60" required></label>
+      <label>日期與時間（24小時制）<span class="tx-datetime"><input id="transactionDateOnly" type="date" required><select id="transactionHour" aria-label="時"></select><span>:</span><select id="transactionMinute" aria-label="分"></select></span><input id="transactionDate" type="hidden"></label>
       <label class="transaction-note">備註（選填）<input id="transactionNote" type="text" maxlength="200" placeholder="例如：全家晚餐"></label>
     </div>
     <div id="recurringInlineFields" class="recurring-inline-fields" hidden><p class="field-hint">固定支出會建立週期項目；到期後可在收支明細頁產生帳目。</p><label>項目名稱<input id="recurringName" type="text" maxlength="60" placeholder="例如：房租、水電費" /></label><label>週期<select id="recurringCycle"><option value="monthly">每月</option><option value="quarterly">每季</option><option value="yearly">每年</option></select></label><label>下次到期日<input id="recurringNextDate" type="date" /></label></div>
@@ -110,7 +110,7 @@
       </div>
     </details>
 
-    <div class="transaction-table-wrap"><table class="transaction-table"><thead><tr><th>日期</th><th>類型</th><th>分類</th><th>備註／建立者</th><th class="numeric">金額</th><th>操作</th></tr></thead><tbody id="transactionList"><tr><td colspan="6">請先選取家庭。</td></tr></tbody></table></div>
+    <div class="transaction-table-wrap"><table class="transaction-table"><thead><tr><th><button type="button" class="sort-btn" data-sort="date">日期 ↕</button></th><th><button type="button" class="sort-btn" data-sort="type">類型 ↕</button></th><th><button type="button" class="sort-btn" data-sort="category">分類 ↕</button></th><th>備註</th><th><button type="button" class="sort-btn" data-sort="creator">建立者 ↕</button></th><th class="numeric">金額</th><th>操作</th></tr></thead><tbody id="transactionList"><tr><td colspan="7">請先選取家庭。</td></tr></tbody></table></div>
 
   </section>
   <section id="financeViewReport" class="finance-view" hidden>    <section class="annual-report-section">
@@ -233,10 +233,10 @@
 </div>
 
 </main>
-<script type="module">import{initWeatherModule}from"./assets/js/weather.js?v=20261224-perf3";initWeatherModule();</script>
-<script type="module" src="assets/js/app.js?v=20261224-perf3"></script>
-<script type="module" src="assets/js/tasks.js?v=20261224-perf3"></script>
-<script type="module" src="assets/js/life-modules.js?v=20261224-perf3"></script>
-<script defer src="assets/js/dialog-a11y.js?v=20261224-perf3"></script>
+<script type="module">import{initWeatherModule}from"./assets/js/weather.js?v=20261230a";initWeatherModule();</script>
+<script type="module" src="assets/js/app.js?v=20261230a"></script>
+<script type="module" src="assets/js/tasks.js?v=20261230a"></script>
+<script type="module" src="assets/js/life-modules.js?v=20261230a"></script>
+<script defer src="assets/js/dialog-a11y.js?v=20261230a"></script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body></html>
