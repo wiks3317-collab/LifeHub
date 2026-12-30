@@ -2202,3 +2202,5 @@ body.modal-open .pwa-reload-btn{display:none}
  .weather-collapsed .weather-temperature{font-size:24px!important}
  .weather-collapsed .weather-refresh{width:40px;height:40px;flex:0 0 40px}
 }
+.push-time-selects{display:inline-flex;align-items:center;gap:4px}
+.push-time-selects select{width:auto;min-width:64px;text-align:center}

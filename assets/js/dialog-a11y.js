@@ -63,15 +63,18 @@ if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches
     host.replaceChildren();
     times.forEach((time,index)=>{
       const row=document.createElement("div");row.className="push-time-row";
-      const input=document.createElement("input");input.type="time";input.step="300";input.value=time;input.setAttribute("aria-label","提醒時間");
-      input.addEventListener("change",()=>{
-        const [h0,m0]=input.value.split(":").map(Number);
-        if(Number.isNaN(h0))return;
-        let h=h0,m=Math.round(m0/5)*5;
-        if(m===60){m=0;h=(h+1)%24;}
-        times[index]=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
-        times=[...new Set(times)].sort();save();render();
-      });
+      const [curH,curM]=time.split(":");
+      const hourSel=document.createElement("select");hourSel.setAttribute("aria-label","提醒小時");
+      for(let h=0;h<24;h++){const o=document.createElement("option");o.value=String(h).padStart(2,"0");o.textContent=o.value;hourSel.append(o);}
+      hourSel.value=curH;
+      const colon=document.createElement("span");colon.textContent=":";
+      const minSel=document.createElement("select");minSel.setAttribute("aria-label","提醒分鐘");
+      for(let m=0;m<60;m+=5){const o=document.createElement("option");o.value=String(m).padStart(2,"0");o.textContent=o.value;minSel.append(o);}
+      minSel.value=String(Math.round(Number(curM)/5)*5%60).padStart(2,"0");
+      const apply=()=>{times[index]=hourSel.value+":"+minSel.value;times=[...new Set(times)].sort();save();render();};
+      hourSel.addEventListener("change",apply);
+      minSel.addEventListener("change",apply);
+      const input=document.createElement("span");input.className="push-time-selects";input.append(hourSel,colon,minSel);
       const remove=document.createElement("button");remove.type="button";remove.className="text-button danger-text";remove.textContent="刪除";
       remove.disabled=times.length<=1;
       remove.addEventListener("click",()=>{times.splice(index,1);save();render();});
