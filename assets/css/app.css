@@ -2062,3 +2062,14 @@ button:hover:not(:disabled){border-color:var(--pink);background:var(--accent-sof
  .weather-collapsed .weather-description,.weather-collapsed .weather-location,.weather-collapsed .eyebrow{display:none!important}
  .weather-collapsed h1{font-size:16px!important}
 }
+
+.weather-collapsed .weather-current{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.weather-collapsed .weather-topline{flex:1 1 auto;min-width:0}
+.weather-collapsed .weather-now{display:flex;align-items:center;gap:10px;margin:0}
+.weather-collapsed .weather-main-icon{width:44px!important;height:44px!important}
+.weather-collapsed .weather-condition{display:flex;align-items:baseline;gap:8px}
+@media(max-width:640px){
+ .weather-collapsed .eyebrow{display:block!important;font-size:8px!important}
+ .weather-collapsed .weather-current{gap:8px}
+ .weather-collapsed .weather-description{display:block!important;font-size:13px}
+}
