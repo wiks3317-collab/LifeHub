@@ -21,15 +21,25 @@ const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Taipei', hour: 
 const hour = parts.find(p => p.type === 'hour').value;
 const minute = String(Math.floor(Number(parts.find(p => p.type === 'minute').value) / 5) * 5).padStart(2, '0');
 const slot = `${hour}:${minute}`;
-const slotKey = `${today} ${slot}`;
+const slotMinutes = Number(hour) * 60 + Number(minute);
 console.log('檢查日期（台北）:', today, '時段:', slot);
+// 提醒時間後 15 分鐘內都算數：GitHub 排程被跳過時，備援觸發補得回來
+const dueTimeOf = (t) => {
+  const times = t.times?.length ? t.times : ['21:30'];
+  return times.find((time) => {
+    const [h, m] = time.split(':').map(Number);
+    const diff = slotMinutes - (h * 60 + m);
+    return diff >= 0 && diff < 15 && t.lastReminded !== `${today} ${time}`;
+  });
+};
 
 const families = await db.collection('families').get();
 for (const family of families.docs) {
   const tokensSnap = await family.ref.collection('pushTokens').get();
   const due = tokensSnap.docs
     .map(d => ({ ref: d.ref, ...d.data() }))
-    .filter(t => t.token && (t.times?.length ? t.times : ['21:30']).includes(slot) && t.lastReminded !== slotKey);
+    .map(t => ({ ...t, dueTime: t.token ? dueTimeOf(t) : null }))
+    .filter(t => t.dueTime);
   if (!due.length) continue;
   const txSnap = await family.ref.collection('transactions')
     .where('date', '>=', today).where('date', '<', tomorrow).limit(1).get();
@@ -42,7 +52,7 @@ for (const family of families.docs) {
   });
   console.log(family.id, slot, '推播', result.successCount, '成功 /', result.failureCount, '失敗');
   await Promise.all(result.responses.map((r, i) => {
-    if (r.success) return due[i].ref.update({ lastReminded: slotKey, updatedAt: FieldValue.serverTimestamp() });
+    if (r.success) return due[i].ref.update({ lastReminded: `${today} ${due[i].dueTime}`, updatedAt: FieldValue.serverTimestamp() });
     if (/registration-token-not-registered|invalid-registration-token/.test(r.error?.code || ''))
       return due[i].ref.delete();
     return null;
