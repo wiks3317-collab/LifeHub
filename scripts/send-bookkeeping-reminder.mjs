@@ -1,4 +1,4 @@
-// 記帳提醒：排程每 30 分鐘執行，依每台裝置自訂的提醒時間檢查。
+// 記帳提醒：排程每 5 分鐘執行，依每台裝置自訂的提醒時間檢查。
 // 家庭今天（Asia/Taipei）沒有任何收支紀錄、且現在是該裝置的提醒時間才推播。
 // 由 GitHub Actions 排程執行；需要環境變數 FIREBASE_SERVICE_ACCOUNT（服務帳戶 JSON）。
 import { initializeApp, cert } from 'firebase-admin/app';
@@ -15,11 +15,11 @@ const now = new Date();
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(now);
 const tomorrow = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' })
   .format(new Date(now.getTime() + 86400000));
-// 目前台北時間往下取整到 30 分鐘，作為本次提醒時段（容忍排程延遲幾分鐘）
+// 目前台北時間往下取整到 5 分鐘，作為本次提醒時段（容忍排程延遲幾分鐘）
 const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit', hour12: false })
   .formatToParts(now);
 const hour = parts.find(p => p.type === 'hour').value;
-const minute = Number(parts.find(p => p.type === 'minute').value) < 30 ? '00' : '30';
+const minute = String(Math.floor(Number(parts.find(p => p.type === 'minute').value) / 5) * 5).padStart(2, '0');
 const slot = `${hour}:${minute}`;
 const slotKey = `${today} ${slot}`;
 console.log('檢查日期（台北）:', today, '時段:', slot);

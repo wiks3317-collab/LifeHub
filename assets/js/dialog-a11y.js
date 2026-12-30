@@ -63,12 +63,12 @@ if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches
     host.replaceChildren();
     times.forEach((time,index)=>{
       const row=document.createElement("div");row.className="push-time-row";
-      const input=document.createElement("input");input.type="time";input.step="1800";input.value=time;input.setAttribute("aria-label","提醒時間");
+      const input=document.createElement("input");input.type="time";input.step="300";input.value=time;input.setAttribute("aria-label","提醒時間");
       input.addEventListener("change",()=>{
         const [h0,m0]=input.value.split(":").map(Number);
         if(Number.isNaN(h0))return;
-        let h=h0,m=m0<15?0:m0<45?30:0;
-        if(m===0&&m0>=45)h=(h+1)%24;
+        let h=h0,m=Math.round(m0/5)*5;
+        if(m===60){m=0;h=(h+1)%24;}
         times[index]=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
         times=[...new Set(times)].sort();save();render();
       });
