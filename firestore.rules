@@ -387,6 +387,19 @@ service cloud.firestore {
         allow delete: if isFamilyMember(familyId);
       }
 
+      match /pushTokens/{tokenId} {
+        function validPushToken(data) {
+          return data.keys().hasOnly(['token','uid','updatedAt'])
+            && data.keys().hasAll(['token','uid','updatedAt'])
+            && data.token is string && data.token.size() > 0 && data.token.size() <= 512
+            && data.uid is string && data.uid == request.auth.uid
+            && data.updatedAt is timestamp;
+        }
+        allow read: if false;
+        allow create, update: if isFamilyMember(familyId) && validPushToken(request.resource.data);
+        allow delete: if isFamilyMember(familyId) && resource.data.uid == request.auth.uid;
+      }
+
       match /savingsGoals/{goalId} {
         function validSavingsGoal(data) {
           return data.keys().hasOnly(['name','target','current','deadline','createdBy','createdByName','updatedBy','createdAt','updatedAt'])

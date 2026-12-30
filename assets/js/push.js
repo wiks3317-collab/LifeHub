@@ -1,0 +1,87 @@
+// 記帳提醒推播訂閱：取得 FCM token 並存到目前家庭的 pushTokens。
+import { app, auth, db } from "./firebase-init.js?v=20261230n";
+import { vapidKey } from "../../config/push-config.js?v=20261230n";
+import { getMessaging, getToken, deleteToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js";
+import { doc, setDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+const $ = id => document.getElementById(id);
+const TOKEN_KEY = "lifehub-push-token";
+let messaging = null;
+
+function setStatus(text, buttonText) {
+  const status = $("pushStatus"), button = $("pushToggleButton");
+  if (status) status.textContent = text;
+  if (button && buttonText) button.textContent = buttonText;
+}
+function isStandalone() {
+  return navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+}
+function tokenDocId(uid, token) {
+  let hash = 0;
+  for (let i = 0; i < token.length; i++) hash = (hash * 31 + token.charCodeAt(i)) >>> 0;
+  return uid + "_" + hash.toString(36);
+}
+async function refreshState() {
+  const button = $("pushToggleButton");
+  if (!button) return;
+  if (!vapidKey) { setStatus("尚未設定推播金鑰（VAPID），設定完成後即可開啟。", "開啟記帳提醒"); button.disabled = true; return; }
+  if (!("Notification" in window) || !("serviceWorker" in navigator) || !(await isSupported().catch(() => false))) {
+    setStatus(isStandalone() ? "這台裝置不支援網頁推播。" : "iPhone 請先把 LifeHub 加入主畫面，再從主畫面開啟。", "開啟記帳提醒");
+    button.disabled = true; return;
+  }
+  button.disabled = false;
+  if (Notification.permission === "denied") setStatus("通知權限已被封鎖，請到系統設定允許 LifeHub 通知。", "開啟記帳提醒");
+  else if (localStorage.getItem(TOKEN_KEY) && Notification.permission === "granted") setStatus("記帳提醒已開啟（每天 21:30 檢查）。", "關閉記帳提醒");
+  else setStatus("", "開啟記帳提醒");
+}
+async function enablePush() {
+  const user = auth.currentUser;
+  const familyId = localStorage.getItem("lifehub-active-family");
+  if (!user) return setStatus("請先登入。");
+  if (!familyId) return setStatus("請先建立或加入家庭空間。");
+  setStatus("開啟中…");
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") { await refreshState(); return setStatus("沒有取得通知權限，提醒未開啟。"); }
+  const registration = await navigator.serviceWorker.register("firebase-messaging-sw.js", { scope: "firebase-cloud-messaging-push-scope" });
+  messaging = messaging || getMessaging(app);
+  const token = await getToken(messaging, { vapidKey, serviceWorkerRegistration: registration });
+  if (!token) return setStatus("取得推播 token 失敗，請稍後再試。");
+  await setDoc(doc(db, "families", familyId, "pushTokens", tokenDocId(user.uid, token)), {
+    token, uid: user.uid, updatedAt: serverTimestamp()
+  });
+  localStorage.setItem(TOKEN_KEY, token);
+  onMessage(messaging, payload => {
+    registration.showNotification(payload.notification?.title || "LifeHub 記帳提醒", {
+      body: payload.notification?.body || "今天還沒記帳喔，點開補一下吧。",
+      icon: "icon-192.png", tag: "lifehub-bookkeeping"
+    });
+  });
+  await refreshState();
+  setStatus("記帳提醒已開啟（每天 21:30 檢查）。", "關閉記帳提醒");
+}
+async function disablePush() {
+  const user = auth.currentUser;
+  const familyId = localStorage.getItem("lifehub-active-family");
+  const token = localStorage.getItem(TOKEN_KEY);
+  try {
+    messaging = messaging || getMessaging(app);
+    await deleteToken(messaging).catch(() => {});
+    if (user && familyId && token) await deleteDoc(doc(db, "families", familyId, "pushTokens", tokenDocId(user.uid, token)));
+  } finally {
+    localStorage.removeItem(TOKEN_KEY);
+    await refreshState();
+    setStatus("記帳提醒已關閉。", "開啟記帳提醒");
+  }
+}
+$("pushToggleButton")?.addEventListener("click", async () => {
+  try {
+    if (localStorage.getItem(TOKEN_KEY) && Notification.permission === "granted") await disablePush();
+    else await enablePush();
+  } catch (error) {
+    console.error(error);
+    setStatus("操作失敗：" + (error.code || error.message));
+  }
+});
+onAuthStateChanged(auth, () => refreshState());
+refreshState();
