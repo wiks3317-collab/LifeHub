@@ -389,8 +389,9 @@ service cloud.firestore {
 
       match /pushTokens/{tokenId} {
         function validPushToken(data) {
-          return data.keys().hasOnly(['token','uid','updatedAt'])
+          return data.keys().hasOnly(['token','uid','times','updatedAt'])
             && data.keys().hasAll(['token','uid','updatedAt'])
+            && (!('times' in data) || (data.times is list && data.times.size() >= 1 && data.times.size() <= 6))
             && data.token is string && data.token.size() > 0 && data.token.size() <= 512
             && data.uid is string && data.uid == request.auth.uid
             && data.updatedAt is timestamp;

@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="LifeHub">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="assets/css/app.css?v=20261230o">
+<link rel="stylesheet" href="assets/css/app.css?v=20261230p">
 <title>LifeHub｜生活管理中心</title>
 </head>
 <body>
@@ -41,8 +41,10 @@
   </form>
   <div class="push-reminder-box">
     <strong>📒 記帳提醒推播</strong>
-    <p class="field-hint">每天 21:30 檢查：家庭今天還沒記帳才推播提醒，記過了就不吵。iPhone 需先把 LifeHub 加入主畫面，再從主畫面開啟來開啟提醒。</p>
-    <div class="profile-actions"><button class="secondary" id="pushToggleButton" type="button">開啟記帳提醒</button><span id="pushStatus" role="status" aria-live="polite"></span></div>
+    <p class="field-hint">在你設定的時間檢查：家庭今天還沒記帳才推播提醒，記過了就不吵。iPhone 需先把 LifeHub 加入主畫面，再從主畫面開啟來開啟提醒。</p>
+    <div id="pushTimesList" class="push-times-list"></div>
+    <div class="profile-actions"><button class="secondary" id="pushAddTimeButton" type="button">＋ 新增提醒時間</button><button class="secondary" id="pushToggleButton" type="button">開啟記帳提醒</button><span id="pushStatus" role="status" aria-live="polite"></span></div>
+    <p class="field-hint">提醒時間以 30 分鐘為單位（例如 12:30、21:30），最多 6 個，每個人可各自設定。</p>
   </div>
 </section>
 
@@ -258,11 +260,11 @@
 
 </main>
 <script>document.getElementById("todayDateLabel").textContent=new Date().toLocaleDateString("zh-TW",{month:"long",day:"numeric",weekday:"long"})</script>
-<script type="module">import{initWeatherModule}from"./assets/js/weather.js?v=20261230o";initWeatherModule();</script>
-<script type="module" src="assets/js/app.js?v=20261230o"></script>
-<script type="module" src="assets/js/tasks.js?v=20261230o"></script>
-<script type="module" src="assets/js/life-modules.js?v=20261230o"></script>
-<script type="module" src="assets/js/push.js?v=20261230o"></script>
-<script defer src="assets/js/dialog-a11y.js?v=20261230o"></script>
+<script type="module">import{initWeatherModule}from"./assets/js/weather.js?v=20261230p";initWeatherModule();</script>
+<script type="module" src="assets/js/app.js?v=20261230p"></script>
+<script type="module" src="assets/js/tasks.js?v=20261230p"></script>
+<script type="module" src="assets/js/life-modules.js?v=20261230p"></script>
+<script type="module" src="assets/js/push.js?v=20261230p"></script>
+<script defer src="assets/js/dialog-a11y.js?v=20261230p"></script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body></html>

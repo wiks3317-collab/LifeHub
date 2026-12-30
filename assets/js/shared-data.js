@@ -1,7 +1,7 @@
 import {
   collection, doc, getDoc, getDocs, getDocFromCache, getDocsFromCache,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { db } from "./firebase-init.js?v=20261230o";
+import { db } from "./firebase-init.js?v=20261230p";
 
 // 三個模組（app / tasks / life-modules）共用的查詢快取：
 // 個人資料、家庭清單、家庭成員只查一次，避免每個模組各抓一遍。

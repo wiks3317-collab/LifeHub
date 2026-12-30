@@ -2165,3 +2165,7 @@ button:hover:not(:disabled){border-color:var(--pink);background:var(--accent-sof
 .pocket-draw-row{margin:12px 0 0}
 
 .push-reminder-box{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+
+.push-times-list{display:grid;gap:8px;margin:10px 0}
+.push-time-row{display:flex;align-items:center;gap:10px}
+.push-time-row input{max-width:160px}
