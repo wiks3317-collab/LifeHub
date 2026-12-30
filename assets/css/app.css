@@ -2152,3 +2152,14 @@ button:hover:not(:disabled){border-color:var(--pink);background:var(--accent-sof
 .notes-tab{min-width:0}
 
 .travel-module-link{display:block;text-align:center;text-decoration:none}
+
+.collapsible-box{margin:14px 0;border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden}
+.collapsible-box>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 15px;font-size:14px;font-weight:700;cursor:pointer;list-style:none}
+.collapsible-box>summary::-webkit-details-marker{display:none}
+.collapsible-box>summary::after{content:"＋";color:var(--accent);font-size:16px;flex:none}
+.collapsible-box[open]>summary::after{content:"－"}
+.collapsible-hint{margin-left:auto;color:var(--muted);font-size:11px;font-weight:400}
+.collapsible-box>.life-form,.collapsible-box>section,.collapsible-box>.food-history-section{margin:0;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}
+.collapsible-box form>h3{display:none}
+.savings-section .collapsible-box{margin:10px 0}
+.pocket-draw-row{margin:12px 0 0}

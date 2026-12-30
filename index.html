@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://api.open-meteo.com">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/app.css?v=20261230l">
+<link rel="stylesheet" href="assets/css/app.css?v=20261230m">
 <title>LifeHub｜生活管理中心</title>
 </head>
 <body>
@@ -126,7 +126,7 @@
       <div id="annualReportMonths" class="annual-report-months"></div>
     </section>
 </section>
-  <section id="financeViewBackup" class="finance-view" hidden>    <section class="finance-backup-section">
+  <section id="financeViewBackup" class="finance-view" hidden>    <section class="finance-backup-section" data-collapse="💾 資料備份與還原" data-collapse-key="finance-backup" data-collapse-open="false">
       <div><h3>資料備份與還原</h3><p class="field-hint">備份目前家庭的收支、固定支出及各月份預算。匯入時會略過已存在的相同文件 ID。</p></div>
       <div class="finance-backup-actions"><button id="exportJsonButton" class="secondary" type="button">下載 JSON 備份</button><label class="secondary file-import-label">匯入 JSON 備份<input id="importJsonInput" type="file" accept=".json,application/json" hidden></label></div>
       <p id="backupMessage" class="field-hint" role="status" aria-live="polite"></p>
@@ -137,7 +137,7 @@
 
     <section class="expense-analysis"><div><h3>支出分類與比例</h3><p class="field-hint">依所選月份的支出金額統計。</p></div><div class="expense-chart-layout"><div id="expensePieChart" class="expense-pie-chart" role="img" aria-label="支出分類圓餅圖"></div><div id="expenseLegend" class="expense-legend">尚無支出資料。</div></div></section>
 
-<section class="category-manager-section">
+<section class="category-manager-section" data-collapse="🏷️ 收支分類管理" data-collapse-key="category-manager" data-collapse-open="false">
 <div class="budget-heading"><div><h3>收支分類管理</h3><p class="field-hint">分類由家庭共用；停用分類不會改動既有收支紀錄。</p></div><span id="categoryManagerRole" class="tag">家庭管理</span></div>
 <div class="category-manager-form"><label>分類類型<select id="categoryManagerType"><option value="expense">支出分類</option><option value="income">收入分類</option></select></label><label>新增分類<input id="newCategoryName" type="text" maxlength="20" placeholder="輸入分類名稱"></label><button id="addCategoryButton" class="primary" type="button">新增分類</button></div>
 <div id="categoryManagerList" class="category-manager-list"></div><p id="categoryManagerMessage" class="field-hint" role="status" aria-live="polite"></p></section>
@@ -146,7 +146,7 @@
     <section class="recurring-inline-list"><div class="transaction-list-heading"><h3>固定支出項目</h3><span id="recurringCount" class="muted">0 項</span></div><p class="field-hint">在「新增收支」選擇固定支出即可建立週期項目；到期後開啟 LifeHub 會自動入帳（由建立者或管理員開啟時觸發），不用手動產生。</p><div id="recurringList" class="recurring-list">尚無固定支出項目。</div></section>
   </section>
   <section id="financeViewBudget" class="finance-view" hidden>
-<section class="budget-section">
+<section class="budget-section" data-collapse="💰 家庭月預算設定" data-collapse-key="budget-setting" data-collapse-open="false">
     <div class="budget-heading"><div><h3>家庭月預算設定</h3><p class="field-hint">設定整體月預算與分類上限；僅統計已入帳的實際支出。</p></div><span id="budgetMonthSettingsLabel" class="tag">—</span></div>
     <form id="budgetForm" class="budget-form"><label class="budget-total-field">每月總預算（新臺幣）<input id="monthlyBudgetInput" type="number" min="0" max="1000000000" step="1" placeholder="例如 50000"></label><div class="budget-category-editor"><strong>分類預算上限</strong><div id="budgetCategoryInputs" class="budget-category-inputs"></div></div><div class="budget-form-actions"><button id="saveBudgetButton" class="primary" type="submit">儲存本月預算</button><span id="budgetMessage" role="status" aria-live="polite"></span></div></form>
   </section>
@@ -171,7 +171,7 @@
 <header class="life-header"><div><p class="eyebrow">FAMILY NOTES</p><div class="finance-header-title-row"><h2 id="notesHeading">家庭記事</h2><p class="finance-family-inline">目前家庭：<strong id="noteFamilyName">—</strong></p></div></div><button id="notesCloseButton" class="icon-btn" type="button" aria-label="關閉">✕</button></header>
 <div class="notes-tabs" role="tablist" aria-label="記事本功能"><button type="button" class="notes-tab is-active" id="notesTabNotes" role="tab" aria-selected="true">📝 記事</button><button type="button" class="notes-tab" id="notesTabShopping" role="tab" aria-selected="false">🛒 購物清單 <span id="shoppingTabCount"></span></button><button type="button" class="notes-tab" id="notesTabTasks" role="tab" aria-selected="false">✓ 待辦事項</button></div>
 <div id="notesView">
-<form id="noteForm" class="life-form"><h3>新增記事</h3><label>標題<input id="noteTitle" maxlength="80" required placeholder="例如：家庭重要事項"></label><label>記事內容<textarea id="noteContent" rows="4" maxlength="4000" required placeholder="輸入家庭備忘或重要資訊"></textarea></label><label class="life-inline-check"><input id="notePinned" type="checkbox"> 置頂這則記事</label><div class="life-form-actions"><button id="noteSaveButton" class="primary" type="submit">新增記事</button><button id="noteCancelButton" class="secondary" type="button" hidden>取消編輯</button></div><p id="notesMessage" class="field-hint" role="status"></p></form>
+<form id="noteForm" class="life-form" data-collapse="📝 新增記事" data-collapse-key="note-form"><h3>新增記事</h3><label>標題<input id="noteTitle" maxlength="80" required placeholder="例如：家庭重要事項"></label><label>記事內容<textarea id="noteContent" rows="4" maxlength="4000" required placeholder="輸入家庭備忘或重要資訊"></textarea></label><label class="life-inline-check"><input id="notePinned" type="checkbox"> 置頂這則記事</label><div class="life-form-actions"><button id="noteSaveButton" class="primary" type="submit">新增記事</button><button id="noteCancelButton" class="secondary" type="button" hidden>取消編輯</button></div><p id="notesMessage" class="field-hint" role="status"></p></form>
 <div class="life-list-heading"><h3>記事列表</h3><button id="notesRefreshButton" class="secondary" type="button">重新整理</button></div><div id="notesList" class="life-list"></div>
 </div>
 <div id="shoppingView" hidden>
@@ -184,7 +184,7 @@
 <div id="tasksView" hidden>
 <p id="taskSignInHint" class="field-hint" hidden>請先登入 LifeHub，才能使用待辦事項。</p>
     <div class="task-scope-row"><label>管理範圍<select id="taskScope"><option value="personal">個人待辦（只有自己可見）</option><option value="family" disabled>家庭共享待辦</option></select></label><label id="taskFamilyPicker" hidden>家庭<select id="taskFamily"></select></label></div>
-    <form id="taskForm" class="task-form">
+    <form id="taskForm" data-collapse="✓ 新增待辦事項" data-collapse-key="task-form" class="task-form">
       <h3 id="taskFormTitle">新增待辦事項</h3>
       <label>事項名稱<input id="taskTitle" type="text" maxlength="100" required placeholder="例如：繳交信用卡費"></label>
       <label>備註（選填）<textarea id="taskNote" rows="2" maxlength="300" placeholder="補充說明"></textarea></label>
@@ -199,20 +199,20 @@
 <header class="life-header"><div><p class="eyebrow">FAMILY ASSET OVERVIEW</p><div class="finance-header-title-row"><h2 id="assetsHeading">家庭資產總覽</h2><p class="finance-family-inline">目前家庭：<strong id="assetFamilyName">—</strong></p></div></div><button id="assetsCloseButton" class="icon-btn" type="button" aria-label="關閉">✕</button></header>
 <div class="asset-summary"><div><span>家庭資產</span><strong id="assetTotal">NT$ 0</strong></div><div><span>家庭負債</span><strong id="liabilityTotal">NT$ 0</strong></div><div><span>家庭淨資產</span><strong id="netWorthTotal">NT$ 0</strong></div></div>
 <section class="savings-section"><div class="life-list-heading"><h3>🎯 存錢目標</h3><span id="savingsCount" class="muted"></span></div>
-<form id="savingsForm" class="life-form savings-form"><div class="life-form-grid"><label>目標名稱<input id="savingsName" maxlength="60" required placeholder="例如：買房頭期款"></label><label>目標金額<input id="savingsTarget" type="number" min="1" step="1" required inputmode="numeric" placeholder="例如 3000000"></label></div><div class="life-form-grid"><label>目前已存<input id="savingsCurrent" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label><label>希望達成日期<input id="savingsDeadline" type="date"></label></div><div class="life-form-actions"><button id="savingsSaveButton" class="primary" type="submit">新增目標</button><button id="savingsCancelButton" class="secondary" type="button" hidden>取消編輯</button></div><p id="savingsMessage" class="field-hint" role="status"></p></form>
+<form id="savingsForm" class="life-form savings-form" data-collapse="🎯 新增存錢目標" data-collapse-key="savings-form" data-collapse-open="false"><div class="life-form-grid"><label>目標名稱<input id="savingsName" maxlength="60" required placeholder="例如：買房頭期款"></label><label>目標金額<input id="savingsTarget" type="number" min="1" step="1" required inputmode="numeric" placeholder="例如 3000000"></label></div><div class="life-form-grid"><label>目前已存<input id="savingsCurrent" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label><label>希望達成日期<input id="savingsDeadline" type="date"></label></div><div class="life-form-actions"><button id="savingsSaveButton" class="primary" type="submit">新增目標</button><button id="savingsCancelButton" class="secondary" type="button" hidden>取消編輯</button></div><p id="savingsMessage" class="field-hint" role="status"></p></form>
 <div id="savingsList" class="savings-list"></div></section>
-<form id="assetForm" class="life-form"><h3>新增資產／負債</h3><div class="life-form-grid"><label>紀錄類型<select id="assetKind"><option value="asset">資產</option><option value="liability">負債</option></select></label><label>分類<select id="assetCategory"><option>銀行存款</option><option>現金</option><option>股票／基金</option><option>房屋</option><option>汽車</option><option>貸款</option><option>信用卡未繳</option><option>其他</option></select></label></div><label>名稱<input id="assetName" maxlength="80" required placeholder="例如：家庭活存帳戶"></label><div class="life-form-grid"><label>金額（新台幣）<input id="assetAmount" type="number" min="0" step="1" required inputmode="numeric"></label><label>金融機構／持有單位<input id="assetInstitution" maxlength="80" placeholder="選填"></label></div><label>備註<input id="assetNote" maxlength="200" placeholder="選填"></label><div class="life-form-actions"><button id="assetSaveButton" class="primary" type="submit">新增紀錄</button><button id="assetCancelButton" class="secondary" type="button" hidden>取消編輯</button></div><p id="assetsMessage" class="field-hint" role="status"></p></form>
+<form id="assetForm" class="life-form" data-collapse="＋ 新增資產／負債" data-collapse-key="asset-form" data-collapse-open="false"><h3>新增資產／負債</h3><div class="life-form-grid"><label>紀錄類型<select id="assetKind"><option value="asset">資產</option><option value="liability">負債</option></select></label><label>分類<select id="assetCategory"><option>銀行存款</option><option>現金</option><option>股票／基金</option><option>房屋</option><option>汽車</option><option>貸款</option><option>信用卡未繳</option><option>其他</option></select></label></div><label>名稱<input id="assetName" maxlength="80" required placeholder="例如：家庭活存帳戶"></label><div class="life-form-grid"><label>金額（新台幣）<input id="assetAmount" type="number" min="0" step="1" required inputmode="numeric"></label><label>金融機構／持有單位<input id="assetInstitution" maxlength="80" placeholder="選填"></label></div><label>備註<input id="assetNote" maxlength="200" placeholder="選填"></label><div class="life-form-actions"><button id="assetSaveButton" class="primary" type="submit">新增紀錄</button><button id="assetCancelButton" class="secondary" type="button" hidden>取消編輯</button></div><p id="assetsMessage" class="field-hint" role="status"></p></form>
 <div class="life-list-heading"><h3>資產與負債明細</h3><button id="assetsRefreshButton" class="secondary" type="button">重新整理</button></div><div id="assetsList" class="life-list"></div>
 </section></div>
 <div class="life-modal" id="vehiclesModal" hidden><div class="life-modal-backdrop" data-life-close></div><section class="life-panel" role="dialog" aria-modal="true" aria-labelledby="vehiclesHeading">
 <header class="life-header"><div><p class="eyebrow">FAMILY VEHICLE MANAGER</p><div class="finance-header-title-row"><h2 id="vehiclesHeading">車輛管理</h2><p class="finance-family-inline">目前家庭：<strong id="vehicleFamilyName">—</strong></p></div></div><button id="vehiclesCloseButton" class="icon-btn" type="button" aria-label="關閉">✕</button></header>
-<form id="vehicleForm" class="life-form"><h3>新增家庭車輛</h3><div class="life-form-grid"><label>車輛名稱<input id="vehicleName" maxlength="60" required placeholder="例如：家庭休旅車"></label><label>車牌號碼<input id="vehiclePlate" maxlength="12" required placeholder="例如：ABC-1234"></label></div>
+<form id="vehicleForm" class="life-form" data-collapse="🚗 新增家庭車輛" data-collapse-key="vehicle-form" data-collapse-open="false"><h3>新增家庭車輛</h3><div class="life-form-grid"><label>車輛名稱<input id="vehicleName" maxlength="60" required placeholder="例如：家庭休旅車"></label><label>車牌號碼<input id="vehiclePlate" maxlength="12" required placeholder="例如：ABC-1234"></label></div>
 <div class="life-form-grid"><label>廠牌／車型<input id="vehicleModel" maxlength="80" placeholder="例如：Toyota RAV4"></label><label>出廠年份<input id="vehicleYear" type="number" min="1950" max="2100" step="1" inputmode="numeric" placeholder="例如：2024"></label></div>
 <div class="life-form-grid"><label>燃料類型<select id="vehicleFuel"><option value="汽油">汽油</option><option value="柴油">柴油</option><option value="油電混合">油電混合</option><option value="純電動">純電動</option><option value="其他">其他</option></select></label><label>目前里程（公里）<input id="vehicleMileage" type="number" min="0" max="10000000" step="1" inputmode="numeric" placeholder="選填"></label></div>
 <div class="life-form-grid"><label>強制／任意險到期日<input id="vehicleInsurance" type="date"></label><label>定期檢驗期限<input id="vehicleInspection" type="date"></label></div>
 <div class="life-form-grid"><label>牌照稅繳納／到期日<input id="vehicleLicenseTax" type="date"></label><label>燃料費繳納／到期日<input id="vehicleFuelTax" type="date"></label></div>
 <label>備註<textarea id="vehicleNote" rows="2" maxlength="500" placeholder="車位、保險公司或其他提醒"></textarea></label><div class="life-form-actions"><button id="vehicleSaveButton" class="primary" type="submit">新增車輛</button><button id="vehicleCancelButton" class="secondary" type="button" hidden>取消編輯</button></div><p id="vehiclesMessage" class="field-hint" role="status"></p></form>
-<form id="vehicleServiceForm" class="life-form"><h3>新增保養／維修紀錄</h3><label>所屬車輛<select id="serviceVehicle" required></select></label><div class="life-form-grid"><label>日期<input id="serviceDate" type="date" required></label><label>紀錄類型<select id="serviceType"><option value="定期保養">定期保養</option><option value="維修">維修</option><option value="更換耗材">更換耗材</option><option value="加油／充電">加油／充電</option><option value="其他費用">其他費用</option></select></label></div>
+<form id="vehicleServiceForm" class="life-form" data-collapse="🔧 新增保養／維修紀錄" data-collapse-key="vehicle-service-form"><h3>新增保養／維修紀錄</h3><label>所屬車輛<select id="serviceVehicle" required></select></label><div class="life-form-grid"><label>日期<input id="serviceDate" type="date" required></label><label>紀錄類型<select id="serviceType"><option value="定期保養">定期保養</option><option value="維修">維修</option><option value="更換耗材">更換耗材</option><option value="加油／充電">加油／充電</option><option value="其他費用">其他費用</option></select></label></div>
 <div class="life-form-grid"><label>當時里程（公里）<input id="serviceMileage" type="number" min="0" max="10000000" step="1" inputmode="numeric"></label><label>費用（新台幣）<input id="serviceCost" type="number" min="0" max="100000000" step="1" inputmode="numeric" required></label></div><label>內容說明<input id="serviceDescription" maxlength="200" required placeholder="例如：更換機油、輪胎定位"></label><div class="life-form-actions"><button class="primary" type="submit">新增費用紀錄</button></div><p id="vehicleServiceMessage" class="field-hint" role="status"></p></form>
 <div class="life-list-heading"><h3>家庭車輛清單</h3><button id="vehiclesRefreshButton" class="secondary" type="button">重新整理</button></div><div id="vehiclesList" class="life-list"></div><div class="life-list-heading"><h3>保養與費用紀錄</h3><span id="vehicleServiceCount" class="muted">0 筆</span></div><div id="vehicleServicesList" class="life-list"></div>
 </section></div>
@@ -237,10 +237,10 @@
     <div class="food-wheel-area"><div class="food-wheel-pointer">▼</div><div id="foodWheel" class="food-wheel" role="img" aria-label="餐廳抽選轉盤"></div><span id="foodCandidateCount" class="muted">尚未搜尋</span></div>
     <div id="foodResult" class="food-result" aria-live="polite">搜尋餐廳後，按下「幫我決定」。</div>
     <div id="foodCandidateList" class="food-candidate-list" aria-label="附近餐廳清單"></div>
-    <div class="food-history-section"><div class="food-list-heading"><h3>最近抽選紀錄</h3><button id="foodClearHistoryButton" class="text-button" type="button">清除紀錄</button></div><div id="foodHistoryList" class="food-places-list">尚無抽選紀錄。</div></div>
+    <div class="food-history-section" data-collapse="🕘 最近抽選紀錄" data-collapse-key="food-history" data-collapse-open="false"><div class="food-list-heading"><h3>最近抽選紀錄</h3><button id="foodClearHistoryButton" class="text-button" type="button">清除紀錄</button></div><div id="foodHistoryList" class="food-places-list">尚無抽選紀錄。</div></div>
 </div>
 <div id="foodPocketView" hidden>
-<form id="pocketForm" class="life-form pocket-form"><div class="life-form-grid"><label>店名<input id="pocketName" maxlength="60" required placeholder="例如：某某拉麵"></label><label>地區<input id="pocketArea" maxlength="40" placeholder="例如：中山區"></label></div><div class="life-form-grid"><label>料理類型<select id="pocketCuisine"><option value="台式／中式">台式／中式</option><option value="日式">日式</option><option value="韓式">韓式</option><option value="火鍋">火鍋</option><option value="燒烤">燒烤</option><option value="美式／義式">美式／義式</option><option value="咖啡／甜點">咖啡／甜點</option><option value="速食">速食</option><option value="其他">其他</option></select></label><label>每人預算（選填）<input id="pocketPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="例如 500"></label></div><label>備註<input id="pocketNote" maxlength="200" placeholder="想吃的原因、推薦菜色…"></label><div class="life-form-actions"><button class="primary" type="submit">加入口袋名單</button><button id="pocketDrawButton" class="secondary" type="button">🎯 從口袋抽一家</button></div><p id="pocketMessage" class="field-hint" role="status"></p><div id="pocketDrawResult" class="pocket-draw-result" aria-live="polite"></div></form>
+<form id="pocketForm" class="life-form pocket-form" data-collapse="⭐ 新增口袋餐廳" data-collapse-key="pocket-form"><div class="life-form-grid"><label>店名<input id="pocketName" maxlength="60" required placeholder="例如：某某拉麵"></label><label>地區<input id="pocketArea" maxlength="40" placeholder="例如：中山區"></label></div><div class="life-form-grid"><label>料理類型<select id="pocketCuisine"><option value="台式／中式">台式／中式</option><option value="日式">日式</option><option value="韓式">韓式</option><option value="火鍋">火鍋</option><option value="燒烤">燒烤</option><option value="美式／義式">美式／義式</option><option value="咖啡／甜點">咖啡／甜點</option><option value="速食">速食</option><option value="其他">其他</option></select></label><label>每人預算（選填）<input id="pocketPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="例如 500"></label></div><label>備註<input id="pocketNote" maxlength="200" placeholder="想吃的原因、推薦菜色…"></label><div class="life-form-actions"><button class="primary" type="submit">加入口袋名單</button></div><p id="pocketMessage" class="field-hint" role="status"></p></form><div class="pocket-draw-row"><button id="pocketDrawButton" class="secondary" type="button">🎯 從口袋抽一家</button></div><div id="pocketDrawResult" class="pocket-draw-result" aria-live="polite"></div>
 <div class="life-list-heading"><h3>口袋名單</h3><span id="pocketCount" class="muted"></span></div>
 <div id="pocketList" class="pocket-list"></div>
 </div>
@@ -249,10 +249,10 @@
 
 </main>
 <script>document.getElementById("todayDateLabel").textContent=new Date().toLocaleDateString("zh-TW",{month:"long",day:"numeric",weekday:"long"})</script>
-<script type="module">import{initWeatherModule}from"./assets/js/weather.js?v=20261230l";initWeatherModule();</script>
-<script type="module" src="assets/js/app.js?v=20261230l"></script>
-<script type="module" src="assets/js/tasks.js?v=20261230l"></script>
-<script type="module" src="assets/js/life-modules.js?v=20261230l"></script>
-<script defer src="assets/js/dialog-a11y.js?v=20261230l"></script>
+<script type="module">import{initWeatherModule}from"./assets/js/weather.js?v=20261230m";initWeatherModule();</script>
+<script type="module" src="assets/js/app.js?v=20261230m"></script>
+<script type="module" src="assets/js/tasks.js?v=20261230m"></script>
+<script type="module" src="assets/js/life-modules.js?v=20261230m"></script>
+<script defer src="assets/js/dialog-a11y.js?v=20261230m"></script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body></html>

@@ -13,3 +13,30 @@ document.addEventListener('keydown',e=>{
   if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
   else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
 });
+
+
+// Collapsible boxes: [data-collapse] becomes a <details> with remembered state.
+document.querySelectorAll('[data-collapse]').forEach(el=>{
+  const key='lifehub-collapse-'+(el.dataset.collapseKey||el.dataset.collapse);
+  const details=document.createElement('details');
+  details.className='collapsible-box';
+  const saved=localStorage.getItem(key);
+  details.open=saved!==null?saved==='1':el.dataset.collapseOpen!=='false';
+  const summary=document.createElement('summary');
+  const title=document.createElement('span');title.textContent=el.dataset.collapse;
+  const hint=document.createElement('span');hint.className='collapsible-hint';hint.textContent=details.open?'點擊收起':'點擊展開';
+  summary.append(title,hint);
+  el.parentNode.insertBefore(details,el);
+  details.append(summary,el);
+  details.addEventListener('toggle',()=>{
+    localStorage.setItem(key,details.open?'1':'0');
+    hint.textContent=details.open?'點擊收起':'點擊展開';
+  });
+});
+// Editing a record fills a form that may be collapsed: open boxes in that modal.
+document.addEventListener('click',e=>{
+  const btn=e.target.closest('button');
+  if(!btn||btn.textContent.trim()!=='編輯')return;
+  const modal=btn.closest('[role="dialog"]')||document;
+  modal.querySelectorAll('details.collapsible-box').forEach(d=>{d.open=true;});
+});
