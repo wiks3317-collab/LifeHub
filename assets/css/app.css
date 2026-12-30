@@ -2100,3 +2100,17 @@ button:hover:not(:disabled){border-color:var(--pink);background:var(--accent-sof
  .transaction-note{grid-column:span 2}
 }
 .tx-datetime input[type=date]{flex:0 1 175px;max-width:190px}
+
+.today-overview{margin:16px 0 4px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:var(--shadow)}
+.today-overview-head{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+.today-overview-head h2{margin:0;font-size:17px}
+.today-overview-head span{color:var(--muted);font-size:12px}
+.today-chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.today-chip{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);display:flex;flex-direction:column;gap:2px;min-width:0}
+.today-chip span{font-size:11px;color:var(--muted)}
+.today-chip strong{font-size:13px;overflow-wrap:anywhere}
+.budget-near-text{color:#b97d1e!important}
+.budget-progress-row.is-near{border-color:#d59a36}
+.budget-progress-row.is-over{border-color:#d9534f}
+.task-due-soon-list{display:block;color:var(--text)!important;font-weight:600}
+@media(max-width:760px){.today-chips{grid-template-columns:repeat(2,minmax(0,1fr))}}

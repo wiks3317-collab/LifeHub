@@ -1,7 +1,7 @@
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {collection,doc,getDocs,addDoc,updateDoc,deleteDoc,serverTimestamp,query,where,orderBy,limit,startAfter,getCountFromServer,getAggregateFromServer,sum} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import {auth,db} from "./firebase-init.js?v=20261230g";
-import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20261230g";
+import {auth,db} from "./firebase-init.js?v=20261230h";
+import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20261230h";
 const $=id=>document.getElementById(id);
 let user=null,profileName="",families=[],familyId="",members=[],notes=[],assets=[],vehicles=[],vehicleServices=[],editIds={note:"",asset:"",vehicle:""};
 // 延遲載入狀態：首頁只載摘要（count/彙總/最近一筆），完整清單點開模組才抓，
@@ -140,6 +140,7 @@ function updateVehiclesHomeSummary(){
  $("vehiclesHomeCount").textContent=vehicles.length+" 輛車輛";
  $("vehiclesHomeDeadlines").textContent=dueSoon+" 項期限需留意";
  $("vehiclesHomeServices").textContent="保養／維修紀錄 "+serviceCount+" 筆";
+ const todayVehicle=$("todayVehicle");if(todayVehicle){todayVehicle.textContent=vehicles.length?(dueSoon?"30 天內 "+dueSoon+" 項期限需留意":"30 天內無到期期限"):"尚無車輛";$("todayVehicleChip")?.classList.toggle("budget-near-text",dueSoon>0);}
 }
 async function loadNotes(reset=false){
  const seq=nextLoaderSeq("notes"),uid=user?.uid,targetFamilyId=familyId;

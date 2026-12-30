@@ -1,7 +1,7 @@
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { collection, doc, getDocs, getDocsFromCache, addDoc, updateDoc, deleteDoc, serverTimestamp, query, where, orderBy, limit, startAfter } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { auth, db } from "./firebase-init.js?v=20261230g";
-import { loadSharedProfile, loadSharedFamilies, loadSharedMembers, clearSharedCache } from "./shared-data.js?v=20261230g";
+import { auth, db } from "./firebase-init.js?v=20261230h";
+import { loadSharedProfile, loadSharedFamilies, loadSharedMembers, clearSharedCache } from "./shared-data.js?v=20261230h";
 const $ = id => document.getElementById(id);
 let user = null, profileName = "", families = [], familyId = "", familyMembers = [], tasks = [], editingId = "";
 // 已完成待辦延遲分頁載入：首頁摘要只需要未完成，不抓全部歷史。
@@ -66,8 +66,18 @@ function render(){
   $("taskOpenCount").textContent=open+" 項未完成";
   $("taskOverdueCount").textContent=!user?"登入後載入待辦":overdue?"逾期 "+overdue+" 項":"目前沒有逾期事項";
   $("taskDueTodayCount").textContent="今日到期 "+dueToday+" 項";
+  const tomorrow=(()=>{const d=new Date();d.setDate(d.getDate()+1);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");})();
+  const dueSoon=tasks.filter(t=>t.status!=="done"&&t.dueDate&&t.dueDate<=tomorrow).sort((a,b)=>a.dueDate.localeCompare(b.dueDate));
+  const dueTomorrow=dueSoon.filter(t=>t.dueDate===tomorrow).length;
+  $("taskDueSoonList").textContent=dueSoon.length?dueSoon.slice(0,3).map(t=>(t.dueDate<today()?"🔴逾期 ":t.dueDate===today()?"🟠今日 ":"🟡明日 ")+t.title).join("　")+(dueSoon.length>3?"　…共 "+dueSoon.length+" 項":""):"";
+  const todayTasks=$("todayTasks");if(todayTasks){todayTasks.textContent=!user?"登入後載入":(overdue?"逾期 "+overdue+"・":"")+"今日 "+dueToday+"・明日 "+dueTomorrow;$("todayTasksChip")?.classList.toggle("budget-over-text",overdue>0);$("todayTasksChip")?.classList.toggle("budget-near-text",!overdue&&dueToday>0);}
   const filter=$("taskFilter").value;
   const shown=tasks.filter(t=>filter==="all"||(filter==="open"?t.status!=="done":t.status==="done"));
+  // 未完成排前面；逾期／今日／明日到期置頂，其餘依到期日、再依建立時間。
+  shown.sort((a,b)=>{
+    const rank=t=>t.status==="done"?3:(t.dueDate&&t.dueDate<today()?0:(t.dueDate===today()?1:2));
+    return rank(a)-rank(b)||(a.dueDate||"9999").localeCompare(b.dueDate||"9999")||(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0);
+  });
   if(!shown.length){host.innerHTML='<p class="task-empty">目前沒有符合條件的事項。</p>';}
   shown.forEach(task=>{
     const row=document.createElement("article");row.className="task-row"+(task.status==="done"?" is-done":"");
