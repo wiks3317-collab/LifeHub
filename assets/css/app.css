@@ -2087,3 +2087,15 @@ button:hover:not(:disabled){border-color:var(--pink);background:var(--accent-sof
 .tx-datetime input[type=date]{flex:1 1 150px;min-width:150px}
 .tx-datetime select{flex:0 0 64px;width:64px}
 .transaction-fields{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.transaction-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.transaction-fields label{min-width:0}
+.transaction-fields label:nth-child(4){grid-column:span 2}
+.transaction-note{grid-column:span 2}
+.tx-datetime{display:flex;gap:5px;align-items:center;min-width:0}
+.tx-datetime input[type=date]{flex:1 1 auto;min-width:0}
+.tx-datetime select{flex:0 0 58px;width:58px;min-width:0}
+@media(max-width:640px){
+ .transaction-fields{grid-template-columns:1fr 1fr}
+ .transaction-fields label:nth-child(4){grid-column:span 2}
+ .transaction-note{grid-column:span 2}
+}
