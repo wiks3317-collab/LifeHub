@@ -2169,3 +2169,5 @@ button:hover:not(:disabled){border-color:var(--pink);background:var(--accent-sof
 .push-times-list{display:grid;gap:8px;margin:10px 0}
 .push-time-row{display:flex;align-items:center;gap:10px}
 .push-time-row input{max-width:160px}
+.pwa-reload-btn{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--accent);font-size:24px;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.18);cursor:pointer}
+body.modal-open .pwa-reload-btn{display:none}

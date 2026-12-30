@@ -40,3 +40,12 @@ document.addEventListener('click',e=>{
   const modal=btn.closest('[role="dialog"]')||document;
   modal.querySelectorAll('details.collapsible-box').forEach(d=>{d.open=true;});
 });
+
+// PWA standalone has no browser refresh UI: floating reload button.
+if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches){
+  const reloadBtn=document.createElement('button');
+  reloadBtn.type='button';reloadBtn.className='pwa-reload-btn';reloadBtn.textContent='↻';
+  reloadBtn.setAttribute('aria-label','重新整理');reloadBtn.title='重新整理';
+  reloadBtn.addEventListener('click',()=>location.reload());
+  document.body.append(reloadBtn);
+}
