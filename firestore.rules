@@ -364,6 +364,29 @@ service cloud.firestore {
           && (resource.data.createdBy == request.auth.uid || isFamilyAdmin(familyId));
       }
 
+      match /shoppingItems/{itemId} {
+        function validShoppingItem(data) {
+          return data.keys().hasOnly(['name','qty','done','createdBy','createdByName','updatedBy','updatedByName','createdAt','updatedAt'])
+            && data.keys().hasAll(['name','qty','done','createdBy','createdByName','updatedBy','updatedByName','createdAt','updatedAt'])
+            && data.name is string && data.name.size() > 0 && data.name.size() <= 60
+            && data.qty is string && data.qty.size() <= 30
+            && data.done is bool
+            && data.createdBy is string && data.createdByName is string && data.createdByName.size() <= 80
+            && data.updatedBy is string && data.updatedBy == request.auth.uid
+            && data.updatedByName is string && data.updatedByName.size() <= 80
+            && data.createdAt is timestamp && data.updatedAt is timestamp;
+        }
+        allow read: if isFamilyMember(familyId);
+        allow create: if isFamilyMember(familyId)
+          && request.resource.data.createdBy == request.auth.uid
+          && validShoppingItem(request.resource.data);
+        allow update: if isFamilyMember(familyId)
+          && validShoppingItem(request.resource.data)
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isFamilyMember(familyId);
+      }
+
       match /assets/{assetId} {
         function validAsset(data) {
           return data.keys().hasOnly(['name','kind','category','amount','institution','note','createdBy','updatedBy','createdAt','updatedAt'])

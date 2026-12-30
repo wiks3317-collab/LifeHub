@@ -1,9 +1,9 @@
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {collection,doc,getDocs,addDoc,updateDoc,deleteDoc,serverTimestamp,query,where,orderBy,limit,startAfter,getCountFromServer,getAggregateFromServer,sum} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import {auth,db} from "./firebase-init.js?v=20261230h";
-import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20261230h";
+import {auth,db} from "./firebase-init.js?v=20261230i";
+import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20261230i";
 const $=id=>document.getElementById(id);
-let user=null,profileName="",families=[],familyId="",members=[],notes=[],assets=[],vehicles=[],vehicleServices=[],editIds={note:"",asset:"",vehicle:""};
+let user=null,profileName="",families=[],familyId="",members=[],notes=[],assets=[],vehicles=[],vehicleServices=[],shoppingItems=[],editIds={note:"",asset:"",vehicle:""};
 // 延遲載入狀態：首頁只載摘要（count/彙總/最近一筆），完整清單點開模組才抓，
 // 記事與保養紀錄分頁 30 筆一頁。
 const PAGE_SIZE=30;
@@ -12,7 +12,7 @@ let notesSummary={count:0,pinned:0,latestTitle:""};
 let assetsLoaded=false;
 let servicesCursor=null,servicesHasMore=false,servicesLoaded=false,serviceCount=0;
 function resetPaging(){notesCursor=null;notesHasMore=false;notesLoaded=false;assetsLoaded=false;servicesCursor=null;servicesHasMore=false;servicesLoaded=false;}
-const loaderSeq={families:0,members:0,notes:0,assets:0,vehicles:0};
+const loaderSeq={families:0,members:0,notes:0,assets:0,vehicles:0,shopping:0};
 const nextLoaderSeq=key=>++loaderSeq[key];
 const isCurrentLoader=(key,seq)=>loaderSeq[key]===seq;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -71,7 +71,7 @@ function saveSummarySnapshot(){
 async function loadHomeSummaries(){
  if(!familyId){notesSummary={count:0,pinned:0,latestTitle:""};serviceCount=0;updateNotesHomeSummary();updateAssetsHomeSummary(0,0);updateVehiclesHomeSummary();return;}
  renderSummarySnapshot(); // 先顯示上次摘要，背景抓最新後覆蓋
- await Promise.allSettled([loadNotesSummary(),loadAssetsSummary(),loadVehiclesSummary()]);
+ await Promise.allSettled([loadNotesSummary(),loadAssetsSummary(),loadVehiclesSummary(),loadShoppingCount()]);
  saveSummarySnapshot();
 }
 window.addEventListener("lifehub:shared-refreshed",event=>{
@@ -81,8 +81,20 @@ window.addEventListener("lifehub:shared-refreshed",event=>{
 });
 function chooseFamily(id){
  familyId=id;setFamilyOptions();resetPaging();
- notes=[];assets=[];vehicles=[];vehicleServices=[];
+ notes=[];assets=[];vehicles=[];vehicleServices=[];shoppingItems=[];
  return (async()=>{await loadMembers();await loadHomeSummaries();})();
+}
+async function loadShoppingCount(){
+ const targetFamilyId=familyId,uid=user?.uid;
+ try{
+  const snap=await getCountFromServer(query(collection(db,"families",targetFamilyId,"shoppingItems"),where("done","==",false)));
+  if(user?.uid!==uid||familyId!==targetFamilyId)return;
+  updateShoppingHomeCount(snap.data().count);
+ }catch(e){ /* Rules 未發布新版時先顯示 —，不擋其他摘要 */ if(user?.uid===uid&&familyId===targetFamilyId)$("shoppingHomeCount").textContent="🛒 待買 — 項"; }
+}
+function updateShoppingHomeCount(openCount){
+ $("shoppingHomeCount").textContent="🛒 待買 "+openCount+" 項";
+ $("shoppingTabCount").textContent=openCount?"（"+openCount+"）":"";
 }
 function updateNotesHomeSummary(){
  $("notesHomeCount").textContent=notesSummary.count+" 則記事";
@@ -164,6 +176,70 @@ function renderNotes(){
  notes.forEach(n=>{const card=document.createElement("article");card.className="life-record";const head=document.createElement("div");head.className="life-record-head";const title=document.createElement("strong");title.textContent=(n.pinned?"📌 ":"")+n.title;const meta=document.createElement("small");meta.textContent=(memberDisplayName(n.updatedBy,n.updatedByName)||"家庭成員")+"・"+(n.updatedAt?.toDate?n.updatedAt.toDate().toLocaleString("zh-TW"):"剛剛");head.append(title,meta);const body=document.createElement("p");body.textContent=n.content;const actions=recordActions(()=>editNote(n),()=>removeRecord("notes",n.id,"記事"));card.append(head,body,actions);host.append(card);});
  if(notesHasMore){const more=document.createElement("button");more.type="button";more.className="secondary";more.textContent="載入更多記事";more.addEventListener("click",async()=>{more.disabled=true;try{await loadNotes();}catch(e){say("notesMessage","載入失敗："+(e.code||e.message),true);}});host.append(more);}
 }
+const SHOPPING_COMMON=["衛生紙","貓砂","飼料","牛奶","雞蛋","洗衣精","垃圾袋","洗髮精"];
+function renderShoppingCommon(){
+ const host=$("shoppingCommonChips");host.replaceChildren();
+ SHOPPING_COMMON.forEach(name=>{const b=document.createElement("button");b.type="button";b.className="shopping-chip";b.textContent="＋"+name;b.addEventListener("click",()=>addShoppingItem(name,""));host.append(b);});
+}
+async function loadShopping(){
+ const seq=nextLoaderSeq("shopping"),uid=user?.uid,targetFamilyId=familyId;
+ if(!targetFamilyId){shoppingItems=[];return renderShopping();}
+ const s=await getDocs(query(collection(db,"families",targetFamilyId,"shoppingItems"),orderBy("createdAt","desc"),limit(200)));
+ if(!isCurrentLoader("shopping",seq)||user?.uid!==uid||familyId!==targetFamilyId)return;
+ shoppingItems=s.docs.map(d=>({id:d.id,...d.data()}));
+ renderShopping();
+}
+function renderShopping(){
+ const host=$("shoppingList");host.replaceChildren();
+ const open=shoppingItems.filter(i=>!i.done),done=shoppingItems.filter(i=>i.done);
+ updateShoppingHomeCount(open.length);
+ $("shoppingCount").textContent="待買 "+open.length+" 項"+(done.length?"・已買 "+done.length+" 項":"");
+ $("shoppingClearDone").disabled=!done.length;
+ if(!shoppingItems.length){host.innerHTML='<p class="life-empty">清單是空的，想到要買什麼就加進來吧。</p>';return;}
+ [...open,...done].forEach(item=>{
+  const row=document.createElement("article");row.className="shopping-row"+(item.done?" is-done":"");
+  const check=document.createElement("input");check.type="checkbox";check.checked=!!item.done;check.setAttribute("aria-label","買好了 "+item.name);
+  check.addEventListener("change",()=>toggleShoppingItem(item));
+  const main=document.createElement("div");main.className="shopping-row-main";
+  const title=document.createElement("strong");title.textContent=item.name+(item.qty?"（"+item.qty+"）":"");
+  const meta=document.createElement("small");meta.textContent=(memberDisplayName(item.createdBy,item.createdByName)||"家庭成員")+" 加入"+(item.done&&item.updatedByName?"・"+(memberDisplayName(item.updatedBy,item.updatedByName)||"")+" 買好了":"");
+  main.append(title,meta);
+  const remove=document.createElement("button");remove.type="button";remove.className="text-button danger-text";remove.textContent="刪除";
+  remove.addEventListener("click",()=>removeShoppingItem(item));
+  row.append(check,main,remove);host.append(row);
+ });
+}
+function shoppingError(e){say("shoppingMessage",e.code==="permission-denied"?"權限不足：請先把新版 Firestore Rules 發布到 Firebase Console，購物清單才能使用。":"操作失敗："+(e.code||e.message),true);}
+async function addShoppingItem(name,qty){
+ if(!familyId)return say("shoppingMessage","請先建立或加入家庭空間。",true);
+ name=(name||"").trim();if(!name)return;
+ if(shoppingItems.some(i=>!i.done&&i.name===name))return say("shoppingMessage","「"+name+"」已經在待買清單裡了。");
+ try{
+  await addDoc(familyCol("shoppingItems"),{name,qty:(qty||"").trim(),done:false,createdBy:user.uid,createdByName:profileName||user.displayName||"家庭成員",updatedBy:user.uid,updatedByName:profileName||user.displayName||"家庭成員",createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+  await loadShopping();say("shoppingMessage","已加入「"+name+"」。");
+ }catch(e){shoppingError(e);}
+}
+async function toggleShoppingItem(item){
+ try{await updateDoc(doc(db,"families",familyId,"shoppingItems",item.id),{done:!item.done,updatedBy:user.uid,updatedByName:profileName||user.displayName||"家庭成員",updatedAt:serverTimestamp()});await loadShopping();}
+ catch(e){shoppingError(e);renderShopping();}
+}
+async function removeShoppingItem(item){
+ try{await deleteDoc(doc(db,"families",familyId,"shoppingItems",item.id));await loadShopping();}
+ catch(e){shoppingError(e);}
+}
+async function clearDoneShopping(){
+ const done=shoppingItems.filter(i=>i.done);if(!done.length)return;
+ if(!confirm("確定清除 "+done.length+" 項已買的物品？"))return;
+ try{await Promise.all(done.map(i=>deleteDoc(doc(db,"families",familyId,"shoppingItems",i.id))));await loadShopping();say("shoppingMessage","已清除已買物品。");}
+ catch(e){shoppingError(e);}
+}
+function showNotesTab(tab){
+ const shopping=tab==="shopping";
+ $("notesView").hidden=shopping;$("shoppingView").hidden=!shopping;
+ $("notesTabNotes").classList.toggle("is-active",!shopping);$("notesTabShopping").classList.toggle("is-active",shopping);
+ $("notesTabNotes").setAttribute("aria-selected",String(!shopping));$("notesTabShopping").setAttribute("aria-selected",String(shopping));
+ if(shopping)loadShopping().catch(shoppingError);
+}
 function recordActions(edit,remove){const box=document.createElement("div");box.className="life-record-actions";for(const [label,fn,cls] of [["編輯",edit,""],["刪除",remove,"danger-text"]]){const b=document.createElement("button");b.type="button";b.className="text-button "+cls;b.textContent=label;b.addEventListener("click",fn);box.append(b);}return box;}
 function editNote(n){editIds.note=n.id;$("noteTitle").value=n.title;$("noteContent").value=n.content;$("notePinned").checked=!!n.pinned;$("noteSaveButton").textContent="儲存修改";$("noteCancelButton").hidden=false;}
 async function saveNote(e){e.preventDefault();if(!familyId)return say("notesMessage","請先建立或加入家庭空間。",true);const payload={title:$("noteTitle").value.trim(),content:$("noteContent").value.trim(),pinned:$("notePinned").checked,createdBy:user.uid,createdByName:profileName||user.displayName||"家庭成員",updatedBy:user.uid,updatedByName:profileName||user.displayName||"家庭成員",updatedAt:serverTimestamp()};if(!payload.title||!payload.content)return;
@@ -228,7 +304,13 @@ $("openVehiclesButton").addEventListener("click",async()=>{showModal("vehiclesMo
 wireModal("notesModal","notesCloseButton","noteForm","noteFamily",()=>loadNotes(true),"notesRefreshButton");
 wireModal("assetsModal","assetsCloseButton","assetForm","assetFamily",loadAssets,"assetsRefreshButton");
 wireModal("vehiclesModal","vehiclesCloseButton","vehicleForm","vehicleFamily",()=>loadVehicles(true),"vehiclesRefreshButton");
-$("noteCancelButton").addEventListener("click",resetNote);$("assetCancelButton").addEventListener("click",resetAsset);$("vehicleCancelButton").addEventListener("click",resetVehicle);
+$("noteCancelButton").addEventListener("click",resetNote);
+$("notesTabNotes").addEventListener("click",()=>showNotesTab("notes"));
+$("notesTabShopping").addEventListener("click",()=>showNotesTab("shopping"));
+$("shoppingForm").addEventListener("submit",async e=>{e.preventDefault();await addShoppingItem($("shoppingName").value,$("shoppingQty").value);$("shoppingName").value="";$("shoppingQty").value="";$("shoppingName").focus();});
+$("shoppingClearDone").addEventListener("click",clearDoneShopping);
+$("shoppingRefreshButton").addEventListener("click",()=>loadShopping().catch(shoppingError));
+renderShoppingCommon();$("assetCancelButton").addEventListener("click",resetAsset);$("vehicleCancelButton").addEventListener("click",resetVehicle);
 $("vehicleServiceForm").addEventListener("submit",saveVehicleService);
 document.addEventListener("keydown",e=>{if(e.key==="Escape")["notesModal","assetsModal","vehiclesModal"].forEach(id=>{if(!$(id).hidden)hideModal(id);});});
 window.addEventListener("lifehub:profile-name",event=>{
@@ -240,7 +322,7 @@ window.addEventListener("lifehub:profile-name",event=>{
 });
 onAuthStateChanged(auth,async next=>{user=next;if(!user){
  Object.keys(loaderSeq).forEach(key=>loaderSeq[key]++);
- profileName="";families=[];familyId="";members=[];notes=[];assets=[];vehicles=[];vehicleServices=[];resetPaging();notesSummary={count:0,pinned:0,latestTitle:""};serviceCount=0;clearSharedCache();
+ profileName="";families=[];familyId="";members=[];notes=[];assets=[];vehicles=[];vehicleServices=[];shoppingItems=[];resetPaging();notesSummary={count:0,pinned:0,latestTitle:""};serviceCount=0;clearSharedCache();
  ["openNotesButton","openAssetsButton","openVehiclesButton"].forEach(id=>$(id).disabled=true);
  $("lifeModulesFamilyHint").hidden=false;
  ["notesModal","assetsModal","vehiclesModal"].forEach(id=>{$(id).hidden=true;});
@@ -250,4 +332,4 @@ onAuthStateChanged(auth,async next=>{user=next;if(!user){
  $("vehicleServiceForm").querySelector("button[type=submit]").textContent="新增費用紀錄";
  setFamilyOptions();
  ["notesMessage","assetsMessage","vehiclesMessage","vehicleServiceMessage"].forEach(id=>say(id,""));
- renderNotes();renderAssets();renderVehicles();return;}try{const p=await loadSharedProfile(user.uid);profileName=p.displayName;await loadFamilies();}catch(e){console.error("生活模組初始化失敗",e);$("lifeModulesFamilyHint").textContent="家庭資料載入失敗："+(e.code||e.message);}});
+ renderNotes();renderAssets();renderVehicles();renderShopping();showNotesTab("notes");return;}try{const p=await loadSharedProfile(user.uid);profileName=p.displayName;await loadFamilies();}catch(e){console.error("生活模組初始化失敗",e);$("lifeModulesFamilyHint").textContent="家庭資料載入失敗："+(e.code||e.message);}});
