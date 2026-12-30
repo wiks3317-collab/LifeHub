@@ -1,7 +1,7 @@
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {collection,doc,getDocs,addDoc,updateDoc,deleteDoc,serverTimestamp,query,where,orderBy,limit,startAfter,getCountFromServer,getAggregateFromServer,sum} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import {auth,db} from "./firebase-init.js?v=20261230k";
-import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20261230k";
+import {auth,db} from "./firebase-init.js?v=20261230l";
+import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20261230l";
 const $=id=>document.getElementById(id);
 let user=null,profileName="",families=[],familyId="",members=[],notes=[],assets=[],vehicles=[],vehicleServices=[],shoppingItems=[],savingsGoals=[],pocketPlaces=[],editIds={note:"",asset:"",vehicle:"",savings:""};
 // 延遲載入狀態：首頁只載摘要（count/彙總/最近一筆），完整清單點開模組才抓，
@@ -30,7 +30,7 @@ async function loadMembers(force=false){
   members=list;
  }catch(e){console.warn("載入家庭成員名稱失敗",e);}
 }
-function setFamilyOptions(){["noteFamily","assetFamily","vehicleFamily"].forEach(id=>{$(id).replaceChildren(...families.map(f=>new Option(f.name,f.id)));$(id).value=familyId;});}
+function setFamilyOptions(){const name=families.find(f=>f.id===familyId)?.name||"—";["noteFamilyName","assetFamilyName","vehicleFamilyName"].forEach(id=>{$(id).textContent=name;});}
 async function loadFamilies(){
  const seq=nextLoaderSeq("families"),uid=user.uid;
  families=await loadSharedFamilies(uid);
@@ -297,13 +297,13 @@ async function saveVehicleService(e){e.preventDefault();if(!familyId)return say(
 async function removeRecord(collectionName,id,label){if(!confirm("確定刪除這筆"+label+"？"))return;try{await deleteDoc(doc(db,"families",familyId,collectionName,id));if(collectionName==="notes"){await loadNotes(true);await loadNotesSummary();}else if(collectionName==="assets")await loadAssets();else if(collectionName==="vehicleMaintenance"){await loadVehicles(true);await loadVehiclesSummary();}else await loadVehicles();}catch(err){say(collectionName==="notes"?"notesMessage":collectionName==="assets"?"assetsMessage":collectionName==="vehicles"?"vehiclesMessage":"vehicleServiceMessage","刪除失敗："+(err.code||err.message),true);}}
 function showModal(id){$(id).hidden=false;document.body.classList.add("modal-open");}
 function hideModal(id){$(id).hidden=true;document.body.classList.remove("modal-open");}
-function wireModal(id,closeId,formId,scopeId,loader,refreshId){$(closeId).addEventListener("click",()=>hideModal(id));$(id).addEventListener("click",e=>{if(e.target.matches("[data-life-close]"))hideModal(id);});$(scopeId).addEventListener("change",async()=>{try{await chooseFamily($(scopeId).value);await loader();}catch(err){console.error(err);}});$(refreshId).addEventListener("click",async()=>{try{await loadMembers(true);await loader();await loadHomeSummaries();}catch(err){say(formId==="noteForm"?"notesMessage":formId==="assetForm"?"assetsMessage":"vehiclesMessage","讀取失敗："+(err.code||err.message),true);}});$(formId).addEventListener("submit",formId==="noteForm"?saveNote:formId==="assetForm"?saveAsset:saveVehicle);}
+function wireModal(id,closeId,formId,loader,refreshId){$(closeId).addEventListener("click",()=>hideModal(id));$(id).addEventListener("click",e=>{if(e.target.matches("[data-life-close]"))hideModal(id);});$(refreshId).addEventListener("click",async()=>{try{await loadMembers(true);await loader();await loadHomeSummaries();}catch(err){say(formId==="noteForm"?"notesMessage":formId==="assetForm"?"assetsMessage":"vehiclesMessage","讀取失敗："+(err.code||err.message),true);}});$(formId).addEventListener("submit",formId==="noteForm"?saveNote:formId==="assetForm"?saveAsset:saveVehicle);}
 $("openNotesButton").addEventListener("click",async()=>{showModal("notesModal");try{await loadMembers(true);await loadNotes(true);}catch(e){say("notesMessage","載入失敗："+(e.code||e.message),true);}});
 $("openAssetsButton").addEventListener("click",async()=>{showModal("assetsModal");try{await Promise.all([loadAssets(),loadSavingsGoals()]);}catch(e){say("assetsMessage","載入失敗："+(e.code||e.message),true);}});
 $("openVehiclesButton").addEventListener("click",async()=>{showModal("vehiclesModal");try{await loadVehicles(true);}catch(e){say("vehiclesMessage","載入失敗："+(e.code||e.message),true);}});
-wireModal("notesModal","notesCloseButton","noteForm","noteFamily",()=>loadNotes(true),"notesRefreshButton");
-wireModal("assetsModal","assetsCloseButton","assetForm","assetFamily",loadAssets,"assetsRefreshButton");
-wireModal("vehiclesModal","vehiclesCloseButton","vehicleForm","vehicleFamily",()=>loadVehicles(true),"vehiclesRefreshButton");
+wireModal("notesModal","notesCloseButton","noteForm",()=>loadNotes(true),"notesRefreshButton");
+wireModal("assetsModal","assetsCloseButton","assetForm",loadAssets,"assetsRefreshButton");
+wireModal("vehiclesModal","vehiclesCloseButton","vehicleForm",()=>loadVehicles(true),"vehiclesRefreshButton");
 $("noteCancelButton").addEventListener("click",resetNote);
 $("notesTabNotes").addEventListener("click",()=>showNotesTab("notes"));
 $("notesTabShopping").addEventListener("click",()=>showNotesTab("shopping"));

@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://api.open-meteo.com">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/app.css?v=20261230k">
+<link rel="stylesheet" href="assets/css/app.css?v=20261230l">
 <title>LifeHub｜生活管理中心</title>
 </head>
 <body>
@@ -168,8 +168,7 @@
 
 <p id="lifeModulesFamilyHint" class="field-hint life-family-hint" hidden>請先登入並建立或加入家庭空間，才能使用家庭共享記事本、家庭資產總覽及車輛管理。</p>
 <div class="life-modal" id="notesModal" hidden><div class="life-modal-backdrop" data-life-close></div><section class="life-panel" role="dialog" aria-modal="true" aria-labelledby="notesHeading">
-<header class="life-header"><div><p class="eyebrow">FAMILY NOTES</p><h2 id="notesHeading">家庭記事</h2></div><button id="notesCloseButton" class="icon-btn" type="button" aria-label="關閉">✕</button></header>
-<label class="life-family-select">家庭空間<select id="noteFamily"></select></label>
+<header class="life-header"><div><p class="eyebrow">FAMILY NOTES</p><div class="finance-header-title-row"><h2 id="notesHeading">家庭記事</h2><p class="finance-family-inline">目前家庭：<strong id="noteFamilyName">—</strong></p></div></div><button id="notesCloseButton" class="icon-btn" type="button" aria-label="關閉">✕</button></header>
 <div class="notes-tabs" role="tablist" aria-label="記事本功能"><button type="button" class="notes-tab is-active" id="notesTabNotes" role="tab" aria-selected="true">📝 記事</button><button type="button" class="notes-tab" id="notesTabShopping" role="tab" aria-selected="false">🛒 購物清單 <span id="shoppingTabCount"></span></button><button type="button" class="notes-tab" id="notesTabTasks" role="tab" aria-selected="false">✓ 待辦事項</button></div>
 <div id="notesView">
 <form id="noteForm" class="life-form"><h3>新增記事</h3><label>標題<input id="noteTitle" maxlength="80" required placeholder="例如：家庭重要事項"></label><label>記事內容<textarea id="noteContent" rows="4" maxlength="4000" required placeholder="輸入家庭備忘或重要資訊"></textarea></label><label class="life-inline-check"><input id="notePinned" type="checkbox"> 置頂這則記事</label><div class="life-form-actions"><button id="noteSaveButton" class="primary" type="submit">新增記事</button><button id="noteCancelButton" class="secondary" type="button" hidden>取消編輯</button></div><p id="notesMessage" class="field-hint" role="status"></p></form>
@@ -197,8 +196,7 @@
 </div>
 </section></div>
 <div class="life-modal" id="assetsModal" hidden><div class="life-modal-backdrop" data-life-close></div><section class="life-panel" role="dialog" aria-modal="true" aria-labelledby="assetsHeading">
-<header class="life-header"><div><p class="eyebrow">FAMILY ASSET OVERVIEW</p><h2 id="assetsHeading">家庭資產總覽</h2></div><button id="assetsCloseButton" class="icon-btn" type="button" aria-label="關閉">✕</button></header>
-<label class="life-family-select">家庭空間<select id="assetFamily"></select></label>
+<header class="life-header"><div><p class="eyebrow">FAMILY ASSET OVERVIEW</p><div class="finance-header-title-row"><h2 id="assetsHeading">家庭資產總覽</h2><p class="finance-family-inline">目前家庭：<strong id="assetFamilyName">—</strong></p></div></div><button id="assetsCloseButton" class="icon-btn" type="button" aria-label="關閉">✕</button></header>
 <div class="asset-summary"><div><span>家庭資產</span><strong id="assetTotal">NT$ 0</strong></div><div><span>家庭負債</span><strong id="liabilityTotal">NT$ 0</strong></div><div><span>家庭淨資產</span><strong id="netWorthTotal">NT$ 0</strong></div></div>
 <section class="savings-section"><div class="life-list-heading"><h3>🎯 存錢目標</h3><span id="savingsCount" class="muted"></span></div>
 <form id="savingsForm" class="life-form savings-form"><div class="life-form-grid"><label>目標名稱<input id="savingsName" maxlength="60" required placeholder="例如：買房頭期款"></label><label>目標金額<input id="savingsTarget" type="number" min="1" step="1" required inputmode="numeric" placeholder="例如 3000000"></label></div><div class="life-form-grid"><label>目前已存<input id="savingsCurrent" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label><label>希望達成日期<input id="savingsDeadline" type="date"></label></div><div class="life-form-actions"><button id="savingsSaveButton" class="primary" type="submit">新增目標</button><button id="savingsCancelButton" class="secondary" type="button" hidden>取消編輯</button></div><p id="savingsMessage" class="field-hint" role="status"></p></form>
@@ -207,8 +205,7 @@
 <div class="life-list-heading"><h3>資產與負債明細</h3><button id="assetsRefreshButton" class="secondary" type="button">重新整理</button></div><div id="assetsList" class="life-list"></div>
 </section></div>
 <div class="life-modal" id="vehiclesModal" hidden><div class="life-modal-backdrop" data-life-close></div><section class="life-panel" role="dialog" aria-modal="true" aria-labelledby="vehiclesHeading">
-<header class="life-header"><div><p class="eyebrow">FAMILY VEHICLE MANAGER</p><h2 id="vehiclesHeading">車輛管理</h2></div><button id="vehiclesCloseButton" class="icon-btn" type="button" aria-label="關閉">✕</button></header>
-<label class="life-family-select">家庭空間<select id="vehicleFamily"></select></label>
+<header class="life-header"><div><p class="eyebrow">FAMILY VEHICLE MANAGER</p><div class="finance-header-title-row"><h2 id="vehiclesHeading">車輛管理</h2><p class="finance-family-inline">目前家庭：<strong id="vehicleFamilyName">—</strong></p></div></div><button id="vehiclesCloseButton" class="icon-btn" type="button" aria-label="關閉">✕</button></header>
 <form id="vehicleForm" class="life-form"><h3>新增家庭車輛</h3><div class="life-form-grid"><label>車輛名稱<input id="vehicleName" maxlength="60" required placeholder="例如：家庭休旅車"></label><label>車牌號碼<input id="vehiclePlate" maxlength="12" required placeholder="例如：ABC-1234"></label></div>
 <div class="life-form-grid"><label>廠牌／車型<input id="vehicleModel" maxlength="80" placeholder="例如：Toyota RAV4"></label><label>出廠年份<input id="vehicleYear" type="number" min="1950" max="2100" step="1" inputmode="numeric" placeholder="例如：2024"></label></div>
 <div class="life-form-grid"><label>燃料類型<select id="vehicleFuel"><option value="汽油">汽油</option><option value="柴油">柴油</option><option value="油電混合">油電混合</option><option value="純電動">純電動</option><option value="其他">其他</option></select></label><label>目前里程（公里）<input id="vehicleMileage" type="number" min="0" max="10000000" step="1" inputmode="numeric" placeholder="選填"></label></div>
@@ -252,10 +249,10 @@
 
 </main>
 <script>document.getElementById("todayDateLabel").textContent=new Date().toLocaleDateString("zh-TW",{month:"long",day:"numeric",weekday:"long"})</script>
-<script type="module">import{initWeatherModule}from"./assets/js/weather.js?v=20261230k";initWeatherModule();</script>
-<script type="module" src="assets/js/app.js?v=20261230k"></script>
-<script type="module" src="assets/js/tasks.js?v=20261230k"></script>
-<script type="module" src="assets/js/life-modules.js?v=20261230k"></script>
-<script defer src="assets/js/dialog-a11y.js?v=20261230k"></script>
+<script type="module">import{initWeatherModule}from"./assets/js/weather.js?v=20261230l";initWeatherModule();</script>
+<script type="module" src="assets/js/app.js?v=20261230l"></script>
+<script type="module" src="assets/js/tasks.js?v=20261230l"></script>
+<script type="module" src="assets/js/life-modules.js?v=20261230l"></script>
+<script defer src="assets/js/dialog-a11y.js?v=20261230l"></script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body></html>
