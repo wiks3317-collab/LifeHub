@@ -3,14 +3,14 @@ import {
   doc, getDoc, setDoc, serverTimestamp, collection,
   getDocs, getDocsFromCache, writeBatch, query, where, deleteDoc, updateDoc, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "../../config/firebase-config.js?v=20261230a";
-import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261230a";
-import { initFoodModule } from "./food.js?v=20261230a";
+import { firebaseConfig } from "../../config/firebase-config.js?v=20261230b";
+import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261230b";
+import { initFoodModule } from "./food.js?v=20261230b";
 import {
   loadSharedProfile, loadSharedFamilies, loadSharedMembers,
   clearSharedCache, invalidateFamilies, invalidateMembers, updateCachedProfileName,
-} from "./shared-data.js?v=20261230a";
-import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20261230a";
+} from "./shared-data.js?v=20261230b";
+import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20261230b";
 
 
 const $ = id => document.getElementById(id);
@@ -1287,8 +1287,7 @@ document.querySelectorAll(".sort-btn").forEach(btn=>btn.addEventListener("click"
 initTxTimeSelects();
 const _wc=document.getElementById("weatherCollapseButton");
 if(_wc){const apply=()=>{const c=localStorage.getItem("weatherCollapsed")==="1";
-  document.querySelector(".weather-forecast")?.toggleAttribute("hidden",c);
-  document.querySelector(".weather-details")?.toggleAttribute("hidden",c);
+  document.querySelector(".weather-dashboard")?.classList.toggle("weather-collapsed",c);
   _wc.textContent=c?"▸":"▾";};
   _wc.addEventListener("click",()=>{localStorage.setItem("weatherCollapsed",localStorage.getItem("weatherCollapsed")==="1"?"0":"1");apply();});
   apply();}
