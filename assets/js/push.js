@@ -1,6 +1,6 @@
 // 記帳提醒推播訂閱：取得 FCM token 並存到目前家庭的 pushTokens。
-import { app, auth, db } from "./firebase-init.js?v=20261230w";
-import { vapidKey } from "../../config/push-config.js?v=20261230w";
+import { app, auth, db } from "./firebase-init.js?v=20261230x";
+import { vapidKey } from "../../config/push-config.js?v=20261230x";
 import { getMessaging, getToken, deleteToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js";
 import { doc, setDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
@@ -55,8 +55,8 @@ async function enablePush() {
   });
   localStorage.setItem(TOKEN_KEY, token);
   onMessage(messaging, payload => {
-    registration.showNotification(payload.notification?.title || "LifeHub 記帳提醒", {
-      body: payload.notification?.body || "今天還沒記帳喔，點開補一下吧。",
+    registration.showNotification(payload.data?.title || payload.notification?.title || "LifeHub 記帳提醒", {
+      body: payload.data?.body || payload.notification?.body || "今天還沒記帳喔，點開補一下吧。",
       icon: "icon-192.png", tag: "lifehub-bookkeeping"
     });
   });

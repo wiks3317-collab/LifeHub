@@ -44,17 +44,19 @@ for (const family of families.docs) {
   const txSnap = await family.ref.collection('transactions')
     .where('date', '>=', today).where('date', '<', tomorrow).limit(1).get();
   if (!txSnap.empty) { console.log(family.id, '今天已記帳，不提醒'); continue; }
+  // 同一 token 只發一次（避免重複訂閱文件造成重複通知）
+  const uniqueDue = [...new Map(due.map(t => [t.token, t])).values()];
+  // 只用 data 傳送：帶 notification 會讓 FCM 自動顯示一次、SW 又顯示一次
   const result = await messaging.sendEachForMulticast({
-    tokens: due.map(t => t.token),
-    notification: { title: '📒 LifeHub 記帳提醒', body: '今天還沒記帳喔，點開補一下吧。' },
-    data: { url: './' },
+    tokens: uniqueDue.map(t => t.token),
+    data: { title: '📒 LifeHub 記帳提醒', body: '今天還沒記帳喔，點開補一下吧。', url: './' },
     webpush: { fcmOptions: { link: 'https://wiks3317-collab.github.io/LifeHub/' } }
   });
   console.log(family.id, slot, '推播', result.successCount, '成功 /', result.failureCount, '失敗');
   await Promise.all(result.responses.map((r, i) => {
-    if (r.success) return due[i].ref.update({ lastReminded: `${today} ${due[i].dueTime}`, updatedAt: FieldValue.serverTimestamp() });
+    if (r.success) return uniqueDue[i].ref.update({ lastReminded: `${today} ${uniqueDue[i].dueTime}`, updatedAt: FieldValue.serverTimestamp() });
     if (/registration-token-not-registered|invalid-registration-token/.test(r.error?.code || ''))
-      return due[i].ref.delete();
+      return uniqueDue[i].ref.delete();
     return null;
   }));
 }

@@ -11,9 +11,9 @@ firebase.initializeApp({
 });
 const messaging = firebase.messaging();
 messaging.onBackgroundMessage(payload => {
-  const title = payload.notification?.title || "LifeHub 記帳提醒";
+  const title = payload.data?.title || payload.notification?.title || "LifeHub 記帳提醒";
   self.registration.showNotification(title, {
-    body: payload.notification?.body || "今天還沒記帳喔，點開補一下吧。",
+    body: payload.data?.body || payload.notification?.body || "今天還沒記帳喔，點開補一下吧。",
     icon: "icon-192.png",
     badge: "icon-192.png",
     tag: "lifehub-bookkeeping",
