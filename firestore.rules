@@ -146,7 +146,7 @@ service cloud.firestore {
               'createdBy', 'createdByName', 'createdAt', 'updatedAt'
             ])
             && data.type in ['income', 'expense', 'cardPayment']
-            && (!('paymentMethod' in data) || data.paymentMethod in ['cash', 'card'])
+            && (!('paymentMethod' in data) || data.paymentMethod in ['cash', 'card', 'voucher'])
             && data.amount is int
             && data.amount > 0
             && data.amount <= 1000000000

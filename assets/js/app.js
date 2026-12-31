@@ -3,14 +3,14 @@ import {
   doc, getDoc, setDoc, serverTimestamp, collection,
   getDocs, getDocsFromCache, writeBatch, query, where, deleteDoc, updateDoc, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "../../config/firebase-config.js?v=20261231a";
-import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261231a";
-import { initFoodModule } from "./food.js?v=20261231a";
+import { firebaseConfig } from "../../config/firebase-config.js?v=20261231b";
+import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261231b";
+import { initFoodModule } from "./food.js?v=20261231b";
 import {
   loadSharedProfile, loadSharedFamilies, loadSharedMembers,
   clearSharedCache, invalidateFamilies, invalidateMembers, updateCachedProfileName,
-} from "./shared-data.js?v=20261231a";
-import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20261231a";
+} from "./shared-data.js?v=20261231b";
+import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20261231b";
 
 
 const $ = id => document.getElementById(id);
@@ -665,7 +665,7 @@ function renderTransactions() {
     return String(va).localeCompare(String(vb),"zh-Hant")*sd;
   });
   rows.forEach(item=>{
-    const creatorName=memberDisplayName(item.createdBy,item.createdByName);const tr=document.createElement("tr"),values=[(item.date||"").slice(0,16).replace("T"," "),item.type==="income"?"收入":item.type==="cardPayment"?"繳卡費":"支出",item.category||"未分類",item.paymentMethod==="card"?"信用卡":"現金",item.note||"",creatorName||""];
+    const creatorName=memberDisplayName(item.createdBy,item.createdByName);const tr=document.createElement("tr"),values=[(item.date||"").slice(0,16).replace("T"," "),item.type==="income"?"收入":item.type==="cardPayment"?"繳卡費":"支出",item.category||"未分類",item.paymentMethod==="card"?"信用卡":item.paymentMethod==="voucher"?"禮券":"現金",item.note||"",creatorName||""];
     values.forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td);});
     const amount=document.createElement("td");amount.className="numeric "+(item.type==="income"?"income-value":item.type==="cardPayment"?"":"expense-value");amount.textContent=(item.type==="income"?"+":item.type==="cardPayment"?"":"−")+formatTwd(item.amount);tr.append(amount);
     const actions=document.createElement("td");actions.className="table-actions";
@@ -881,7 +881,7 @@ async function saveBudget(event){
 function beginEditTransaction(item) {
   editingTransactionId = item.id;
   $("transactionType").value = ["income","cardPayment"].includes(item.type) ? item.type : "expense"; $("recurringInlineFields").hidden = true;
-  $("transactionPaymentMethod").value = item.paymentMethod === "card" ? "card" : "cash";
+  $("transactionPaymentMethod").value = ["card","voucher"].includes(item.paymentMethod) ? item.paymentMethod : "cash";
   $("transactionAmount").value = item.amount;
   renderTransactionCategoryOptions(item.category);
   setTxDateTime(item.date?.length === 10 ? item.date + "T00:00" : (item.date || localDateTimeValue()).slice(0,16));
@@ -949,7 +949,7 @@ async function saveTransaction(event) {
     type: $("transactionType").value,
     amount,
     category: $("transactionCategory").value,
-    paymentMethod: $("transactionPaymentMethod").value === "card" ? "card" : "cash",
+    paymentMethod: ["card","voucher"].includes($("transactionPaymentMethod").value) ? $("transactionPaymentMethod").value : "cash",
     date,
     note,
     updatedAt: serverTimestamp()
@@ -1268,7 +1268,7 @@ $("exportXlsxButton").addEventListener("click", async () => {
     const XLSX=await loadXlsx();
     const month=$("financeMonth").value||localMonthValue(),range=monthRange(month);
     await ensureTransactionsRange(activeFamilyId,range.start,range.end);
-    const rows=transactions.filter(x=>(x.date||"").startsWith(month)).map(x=>({"日期":x.date,"收支類型":x.type==="income"?"收入":x.type==="cardPayment"?"繳卡費":"支出","分類":x.category||"未分類","付款方式":x.paymentMethod==="card"?"信用卡":"現金","金額":x.amount,"備註":x.note||"","建立者":memberDisplayName(x.createdBy,x.createdByName)}));
+    const rows=transactions.filter(x=>(x.date||"").startsWith(month)).map(x=>({"日期":x.date,"收支類型":x.type==="income"?"收入":x.type==="cardPayment"?"繳卡費":"支出","分類":x.category||"未分類","付款方式":x.paymentMethod==="card"?"信用卡":x.paymentMethod==="voucher"?"禮券":"現金","金額":x.amount,"備註":x.note||"","建立者":memberDisplayName(x.createdBy,x.createdByName)}));
     const sheet=XLSX.utils.json_to_sheet(rows);const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,sheet,"收支明細");XLSX.writeFile(book,"LifeHub_家庭收支_"+month+".xlsx");
   }catch(error){console.error(error);setTransactionMessage("Excel 匯出失敗，請確認網路後再試。",true);}
   finally{setBusy(button,false);}
