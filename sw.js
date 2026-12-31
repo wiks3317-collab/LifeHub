@@ -1,4 +1,4 @@
-const VERSION='20261231p';
+const VERSION='20261231q';
 const CACHE='lifehub-'+VERSION;
 const SHELL=['./','index.html','assets/css/app.css?v='+VERSION,'assets/js/app.js?v='+VERSION,'assets/js/boot-1.js?v='+VERSION,'assets/js/boot-2.js?v='+VERSION,'assets/js/boot-3.js?v='+VERSION,'assets/js/boot-4.js?v='+VERSION,'assets/js/boot-5.js?v='+VERSION,'assets/js/tasks.js?v='+VERSION,'assets/js/life-modules.js?v='+VERSION,'assets/js/shared-data.js?v='+VERSION,'assets/js/range-utils.js?v='+VERSION,'assets/js/firebase-init.js?v='+VERSION,'assets/js/weather.js?v='+VERSION,'assets/js/dialog-a11y.js?v='+VERSION,'assets/js/push.js?v='+VERSION,'config/firebase-config.js?v='+VERSION,'config/push-config.js?v='+VERSION,'manifest.webmanifest','icon.svg','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(SHELL.map(u=>c.add(u)))).then(()=>self.skipWaiting()))});

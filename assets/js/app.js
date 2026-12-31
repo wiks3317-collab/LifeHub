@@ -3,14 +3,14 @@ import {
   doc, getDoc, setDoc, serverTimestamp, collection,
   getDocs, getDocsFromCache, writeBatch, query, where, deleteDoc, updateDoc, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "../../config/firebase-config.js?v=20261231p";
-import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261231p";
-import { initFoodModule } from "./food.js?v=20261231p";
+import { firebaseConfig } from "../../config/firebase-config.js?v=20261231q";
+import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261231q";
+import { initFoodModule } from "./food.js?v=20261231q";
 import {
   loadSharedProfile, loadSharedFamilies, loadSharedMembers,
   clearSharedCache, invalidateFamilies, invalidateMembers, updateCachedProfileName,
-} from "./shared-data.js?v=20261231p";
-import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20261231p";
+} from "./shared-data.js?v=20261231q";
+import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20261231q";
 
 
 const $ = id => document.getElementById(id);
@@ -852,7 +852,7 @@ function renderBudget(month,expenseRows){
  if(usage&&todayBudget){
   if(totalLimit>0){const pct=Math.round(totalSpent/totalLimit*100);
    usage.textContent=pct+"%"+(totalSpent>totalLimit?"（超 "+formatTwd(totalSpent-totalLimit)+"）":"（剩 "+formatTwd(totalLimit-totalSpent)+"）");
-   todayBudget.textContent=(totalSpent>totalLimit?"⚠️ 超支 ":pct>=80?"⚠️ ":"")+formatTwd(totalSpent)+" / "+formatTwd(totalLimit)+"（"+pct+"%）";
+   todayBudget.textContent=(totalSpent>totalLimit?"⚠️ 超支 ":pct>=80?"⚠️ ":"")+formatTwd(totalSpent)+"/"+formatTwd(totalLimit)+"（"+pct+"%）";
   }else{usage.textContent="未設定";todayBudget.textContent="本月支出 "+formatTwd(totalSpent)+"（未設預算）";}
   [usage,todayChip].forEach(el=>{if(!el)return;el.classList.toggle("budget-over-text",totalLimit>0&&totalSpent>totalLimit);el.classList.toggle("budget-near-text",totalLimit>0&&totalSpent<=totalLimit&&totalSpent/totalLimit>=0.8);});
  }
