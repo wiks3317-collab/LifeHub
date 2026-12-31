@@ -116,3 +116,56 @@ if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches
   addEventListener("online",render);
   render();
 })();
+
+// 記帳金額計算機（比照 trip-planner）
+(function(){
+  const amount=document.getElementById("transactionAmount");
+  if(!amount)return;
+  const wrap=document.createElement("span");wrap.className="amount-calc-wrap";
+  amount.parentNode.insertBefore(wrap,amount);wrap.append(amount);
+  const toggle=document.createElement("button");
+  toggle.type="button";toggle.className="amount-calc-toggle";toggle.textContent="🧮";
+  toggle.setAttribute("aria-label","開啟計算機");toggle.title="計算機";
+  wrap.append(toggle);
+  const panel=document.createElement("div");panel.className="amount-calc-panel";panel.hidden=true;
+  const display=document.createElement("div");display.className="amount-calc-display";display.textContent="0";
+  panel.append(display);
+  let expr="";
+  const render=()=>{display.textContent=expr||"0";};
+  const evaluate=()=>{
+    if(!/^[\d.+\-*/() ]+$/.test(expr))return null;
+    try{
+      const value=Function('"use strict";return('+expr.replace(/(\d)\(/g,"$1*(")+')')();
+      return typeof value==="number"&&Number.isFinite(value)?value:null;
+    }catch{return null;}
+  };
+  const keys=["7","8","9","÷","4","5","6","×","1","2","3","−","C","0",".","⌫","+"];
+  const grid=document.createElement("div");grid.className="amount-calc-grid";
+  keys.forEach(key=>{
+    const btn=document.createElement("button");btn.type="button";btn.textContent=key;
+    btn.addEventListener("click",()=>{
+      if(key==="C")expr="";
+      else if(key==="⌫")expr=expr.slice(0,-1);
+      else expr+=key.replace("÷","/").replace("×","*").replace("−","-");
+      render();
+    });
+    grid.append(btn);
+  });
+  panel.append(grid);
+  const apply=document.createElement("button");
+  apply.type="button";apply.className="amount-calc-apply primary";apply.textContent="= 帶入金額";
+  apply.addEventListener("click",()=>{
+    const value=evaluate();
+    if(value===null||value<=0){display.textContent="算式有誤";return;}
+    amount.value=String(Math.round(value));
+    amount.dispatchEvent(new Event("input",{bubbles:true}));
+    amount.dispatchEvent(new Event("change",{bubbles:true}));
+    panel.hidden=true;
+  });
+  panel.append(apply);
+  const fields=amount.closest('.transaction-fields');(fields||wrap.parentNode).append(panel);
+  toggle.addEventListener("click",()=>{
+    panel.hidden=!panel.hidden;
+    if(!panel.hidden&&amount.value&&!expr){expr=amount.value;render();}
+  });
+})();

@@ -2210,3 +2210,15 @@ body.modal-open .pwa-reload-btn{display:none}
 
 .offline-bar{position:fixed;top:0;left:0;right:0;z-index:200;background:#8a5a00;color:#fff;text-align:center;font-size:13px;padding:calc(6px + env(safe-area-inset-top)) 12px 6px;transform:translateY(-110%);transition:transform .25s}
 .offline-bar.show{transform:none}
+.amount-calc-wrap{display:flex;gap:6px;align-items:stretch}
+.amount-calc-wrap input{flex:1;min-width:0}
+.amount-calc-toggle{flex:0 0 42px;border:1px solid var(--line);border-radius:9px;background:var(--panel);cursor:pointer;font-size:18px}
+.amount-calc-panel{margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.amount-calc-display{text-align:right;font-size:20px;font-weight:700;padding:6px 8px;min-height:32px;overflow-wrap:anywhere}
+.amount-calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.amount-calc-grid button{padding:10px 0;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);font:inherit;font-size:16px;cursor:pointer}
+.amount-calc-apply{width:100%;margin-top:6px;padding:10px 0;border:0;border-radius:9px;background:var(--accent);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+
+.amount-calc-grid button:last-child{grid-column:span 4}
+
+.transaction-fields .amount-calc-panel{grid-column:1/-1;margin-top:0}
