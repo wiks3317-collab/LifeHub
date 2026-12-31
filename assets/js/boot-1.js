@@ -1,0 +1,1 @@
+try{document.documentElement.dataset.theme=localStorage.getItem("lifehub-theme")||"light";var st=localStorage.getItem("lifehub-style");document.documentElement.dataset.style=["cute","tech","literary","industrial","minimal","retro"].includes(st)?st:"cute"}catch(e){}
