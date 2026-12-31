@@ -13,10 +13,28 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="LifeHub">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="assets/css/app.css?v=20261231c">
+<link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3)" href="splash-1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3)" href="splash-1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3)" href="splash-1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3)" href="splash-1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3)" href="splash-1242x2688.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2)" href="splash-828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2)" href="splash-750x1334.png">
+<link rel="apple-touch-startup-image" media="(device-width:768px) and (device-height:1024px) and (-webkit-device-pixel-ratio:2)" href="splash-1536x2048.png">
+<style>
+#splash{position:fixed;inset:0;z-index:999;background:#fff7f3;display:none;align-items:center;justify-content:center}
+#splash img{width:34vmin;height:34vmin;border-radius:22%;animation:splash-pop .7s cubic-bezier(.2,1.4,.4,1) both}
+#splash.bye{transition:opacity .25s;opacity:0;pointer-events:none}
+@keyframes splash-pop{0%{transform:scale(.82);opacity:.6}55%{transform:scale(1.05);opacity:1}100%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){#splash img{animation:none}}
+</style>
+
+<link rel="stylesheet" href="assets/css/app.css?v=20261231d">
 <title>LifeHub｜生活管理中心</title>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><img src="icon-512.png" alt=""></div>
+<script>(function(){var el=document.getElementById("splash");var standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;var seen=false;try{seen=sessionStorage.getItem("lifehub-splash")==="1";sessionStorage.setItem("lifehub-splash","1")}catch(e){}if(!standalone||seen){el.remove();return}el.style.display="flex";setTimeout(function(){el.classList.add("bye");setTimeout(function(){el.remove()},300)},750)})();</script>
 <header class="topbar"><a class="brand" href="./"><span class="brand-icon">🏡</span><span>LifeHub<small>Personal & Family Space</small></span></a><div class="top-actions"><button id="accountMenuToggle" class="secondary account-menu-toggle account-settings-btn" type="button" aria-expanded="false" aria-controls="accountMenu" aria-label="個人／家庭空間設定" title="個人／家庭空間設定" hidden><svg class="settings-gear" viewBox="0 0 48 48" width="26" height="26" aria-hidden="true" focusable="false"><g fill="currentColor"><rect x="21" y="3.5" width="6" height="11" rx="3"/><rect x="21" y="3.5" width="6" height="11" rx="3" transform="rotate(45 24 24)"/><rect x="21" y="3.5" width="6" height="11" rx="3" transform="rotate(90 24 24)"/><rect x="21" y="3.5" width="6" height="11" rx="3" transform="rotate(135 24 24)"/><rect x="21" y="3.5" width="6" height="11" rx="3" transform="rotate(180 24 24)"/><rect x="21" y="3.5" width="6" height="11" rx="3" transform="rotate(225 24 24)"/><rect x="21" y="3.5" width="6" height="11" rx="3" transform="rotate(270 24 24)"/><rect x="21" y="3.5" width="6" height="11" rx="3" transform="rotate(315 24 24)"/><circle cx="24" cy="24" r="13.5"/></g><circle cx="24" cy="24" r="8.6" fill="var(--panel)"/><path fill="#f78fb3" d="M24 29.6s-4.9-3.4-6.1-6.1c-.9-2 .6-3.9 2.7-3.9 1.2 0 2.2.6 3.4 1.9 1.2-1.3 2.2-1.9 3.4-1.9 2.1 0 3.6 1.9 2.7 3.9-1.2 2.7-6.1 6.1-6.1 6.1z"/></svg></button><div class="style-switcher"><button id="styleToggle" class="icon-btn style-toggle-btn" type="button" aria-label="切換風格" title="切換風格" aria-haspopup="true" aria-expanded="false" aria-controls="styleMenu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 3a9 9 0 1 0 0 18c1.2 0 2-1 1.6-2.1-.3-.9.4-1.9 1.4-1.9H17a4.5 4.5 0 0 0 4.5-4.5C21.5 7.6 17.2 3 12 3z"/><circle cx="7.5" cy="10" r="1.6" fill="var(--panel)"/><circle cx="11" cy="6.8" r="1.6" fill="var(--panel)"/><circle cx="15.5" cy="9.5" r="1.6" fill="var(--panel)"/></svg></button><div id="styleMenu" class="style-menu" role="menu" aria-label="風格選擇" hidden><button class="style-option" type="button" role="menuitemradio" aria-checked="false" data-style-option="cute"><span class="style-swatch sw-cute" aria-hidden="true">🎀</span>可愛風</button><button class="style-option" type="button" role="menuitemradio" aria-checked="false" data-style-option="tech"><span class="style-swatch sw-tech" aria-hidden="true">🛰️</span>科技風</button><button class="style-option" type="button" role="menuitemradio" aria-checked="false" data-style-option="literary"><span class="style-swatch sw-literary" aria-hidden="true">🌿</span>文青風</button><button class="style-option" type="button" role="menuitemradio" aria-checked="false" data-style-option="industrial"><span class="style-swatch sw-industrial" aria-hidden="true">🏭</span>工業風</button><button class="style-option" type="button" role="menuitemradio" aria-checked="false" data-style-option="minimal"><span class="style-swatch sw-minimal" aria-hidden="true">◻️</span>極簡風</button><button class="style-option" type="button" role="menuitemradio" aria-checked="false" data-style-option="retro"><span class="style-swatch sw-retro" aria-hidden="true">📻</span>復古風</button></div></div><button id="themeToggle" class="icon-btn" type="button" aria-label="切換主題">☾</button><button id="loginButton" class="primary" type="button">Google 登入</button></div></header>
 <main class="container">
 <section class="weather-dashboard" aria-labelledby="weatherHeading">
@@ -261,11 +279,11 @@
 
 </main>
 <script>document.getElementById("todayDateLabel").textContent=new Date().toLocaleDateString("zh-TW",{month:"long",day:"numeric",weekday:"long"})</script>
-<script type="module">import{initWeatherModule}from"./assets/js/weather.js?v=20261231c";initWeatherModule();</script>
-<script type="module" src="assets/js/app.js?v=20261231c"></script>
-<script type="module" src="assets/js/tasks.js?v=20261231c"></script>
-<script type="module" src="assets/js/life-modules.js?v=20261231c"></script>
-<script type="module" src="assets/js/push.js?v=20261231c"></script>
-<script defer src="assets/js/dialog-a11y.js?v=20261231c"></script>
+<script type="module">import{initWeatherModule}from"./assets/js/weather.js?v=20261231d";initWeatherModule();</script>
+<script type="module" src="assets/js/app.js?v=20261231d"></script>
+<script type="module" src="assets/js/tasks.js?v=20261231d"></script>
+<script type="module" src="assets/js/life-modules.js?v=20261231d"></script>
+<script type="module" src="assets/js/push.js?v=20261231d"></script>
+<script defer src="assets/js/dialog-a11y.js?v=20261231d"></script>
 <script>if("serviceWorker" in navigator){const hadController=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(hadController&&!sessionStorage.getItem("lifehub-sw-reloaded")){sessionStorage.setItem("lifehub-sw-reloaded","1");location.reload();}});addEventListener("load",async()=>{try{const reg=await navigator.serviceWorker.register("sw.js");reg.update();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")reg.update();});}catch{}});}</script>
 </body></html>
