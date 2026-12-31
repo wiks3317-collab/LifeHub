@@ -210,13 +210,14 @@ service cloud.firestore {
 
       match /recurringItems/{itemId} {
         function validRecurring(data) {
-          return data.keys().hasOnly(['kind','type','name','amount','category','cycle','nextDueDate','note','active','createdBy','createdByName','createdAt','updatedAt'])
+          return data.keys().hasOnly(['kind','type','name','amount','category','paymentMethod','cycle','nextDueDate','note','active','createdBy','createdByName','createdAt','updatedAt'])
             && data.keys().hasAll(['kind','type','name','amount','category','cycle','nextDueDate','note','active','createdBy','createdByName','createdAt','updatedAt'])
             && data.kind in ['fixed','subscription']
             && data.type in ['income','expense']
             && data.name is string && data.name.size() > 0 && data.name.size() <= 60
             && data.amount is int && data.amount > 0 && data.amount <= 1000000000
             && data.category is string && data.category.size() > 0 && data.category.size() <= 30
+            && (!('paymentMethod' in data) || data.paymentMethod in ['cash', 'card', 'voucher'])
             && data.cycle in ['monthly','quarterly','yearly']
             && data.nextDueDate is string && data.nextDueDate.size() == 10
             && data.note is string && data.note.size() <= 200

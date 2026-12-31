@@ -3,14 +3,14 @@ import {
   doc, getDoc, setDoc, serverTimestamp, collection,
   getDocs, getDocsFromCache, writeBatch, query, where, deleteDoc, updateDoc, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "../../config/firebase-config.js?v=20261231b";
-import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261231b";
-import { initFoodModule } from "./food.js?v=20261231b";
+import { firebaseConfig } from "../../config/firebase-config.js?v=20261231c";
+import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261231c";
+import { initFoodModule } from "./food.js?v=20261231c";
 import {
   loadSharedProfile, loadSharedFamilies, loadSharedMembers,
   clearSharedCache, invalidateFamilies, invalidateMembers, updateCachedProfileName,
-} from "./shared-data.js?v=20261231b";
-import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20261231b";
+} from "./shared-data.js?v=20261231c";
+import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20261231c";
 
 
 const $ = id => document.getElementById(id);
@@ -932,7 +932,7 @@ async function saveTransaction(event) {
     if(!/^\d{4}-\d{2}-\d{2}$/.test(nextDueDate)){setTransactionMessage("請選擇下次到期日。",true);return;}
     const button=$("saveTransactionButton");setBusy(button,true,editingRecurringId?"更新中…":"儲存中…");
     try{
-      const payload={kind:"fixed",type:"expense",name,amount,category:$("transactionCategory").value,cycle,nextDueDate,note,updatedAt:serverTimestamp()};
+      const payload={kind:"fixed",type:"expense",name,amount,category:$("transactionCategory").value,paymentMethod:["card","voucher"].includes($("transactionPaymentMethod").value)?$("transactionPaymentMethod").value:"cash",cycle,nextDueDate,note,updatedAt:serverTimestamp()};
       if(editingRecurringId){
         await updateDoc(doc(db,"families",activeFamilyId,"recurringItems",editingRecurringId),payload);
         setTransactionMessage("固定支出項目已更新。");
@@ -1055,7 +1055,7 @@ function renderRecurringItems(){
   const row=document.createElement("article");row.className="recurring-item";const main=document.createElement("div");main.className="recurring-main";
   const title=document.createElement("strong");title.textContent=(item.name||"未命名項目")+" · "+formatTwd(item.amount);
   const status=document.createElement("span");status.className="recurring-status"+(item.active?"":" paused");status.textContent=item.active?"啟用中":"已暫停";title.append(status);
-  const small=document.createElement("small");small.textContent=("固定支出")+" · "+(item.type==="income"?"收入":"支出")+" · "+({monthly:"每月",quarterly:"每季",yearly:"每年"}[item.cycle]||"週期未設定")+" · 下次到期："+(item.nextDueDate||"未設定")+(item.note?" · "+item.note:"");main.append(title,small);
+  const small=document.createElement("small");small.textContent=("固定支出")+" · "+(item.type==="income"?"收入":"支出")+" · "+(item.paymentMethod==="card"?"信用卡":item.paymentMethod==="voucher"?"禮券":"現金")+" · "+({monthly:"每月",quarterly:"每季",yearly:"每年"}[item.cycle]||"週期未設定")+" · 下次到期："+(item.nextDueDate||"未設定")+(item.note?" · "+item.note:"");main.append(title,small);
   const actions=document.createElement("div");actions.className="recurring-actions";
   const canManage=activeRole==="owner"||activeRole==="admin"||item.createdBy===activeUser?.uid;
   const toggle=document.createElement("button");toggle.type="button";toggle.textContent=item.active?"暫停":"恢復";toggle.addEventListener("click",()=>toggleRecurring(item));
@@ -1072,6 +1072,7 @@ function beginEditRecurring(item){
  renderTransactionCategoryOptions(item.category||"其他支出");
  $("transactionDate").value=(item.nextDueDate||localDateValue())+"T00:00";
  $("transactionNote").value=item.note||"";
+ $("transactionPaymentMethod").value=["card","voucher"].includes(item.paymentMethod)?item.paymentMethod:"cash";
  $("recurringName").value=item.name||"";
  $("recurringCycle").value=item.cycle||"monthly";
  $("recurringNextDate").value=item.nextDueDate||localDateValue();
@@ -1096,7 +1097,7 @@ async function generateRecurringTransactions(item,{auto=false}={}){
    if(!current.active||!current.nextDueDate||current.nextDueDate>today)return {advanced:false,created:false};
    const dueDate=current.nextDueDate,transactionId="rec_"+item.id+"_"+dueDate.replace(/-/g,""),transactionRef=doc(db,"families",familyId,"transactions",transactionId),existing=await tx.get(transactionRef);
    if(!existing.exists()){const displayName=($("profileName").value.trim()||activeUser.displayName||activeUser.email||"家庭成員").slice(0,40);
-    tx.set(transactionRef,{type:current.type,amount:current.amount,category:current.category,paymentMethod:"cash",date:dueDate,note:current.note||"",createdBy:activeUser.uid,createdByName:displayName,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});}
+    tx.set(transactionRef,{type:current.type,amount:current.amount,category:current.category,paymentMethod:["card","voucher"].includes(current.paymentMethod)?current.paymentMethod:"cash",date:dueDate,note:current.note||"",createdBy:activeUser.uid,createdByName:displayName,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});}
    tx.update(recurringRef,{nextDueDate:addRecurringCycle(dueDate,current.cycle),updatedAt:serverTimestamp()});return {advanced:true,created:!existing.exists()};});
   if(!result.advanced)break;advanced++;if(result.created)created++;}
   if(!auto){invalidateTransactions();await Promise.all([loadRecurringItems(familyId),loadTransactions(familyId)]);recurringMessage("已處理 "+advanced+" 個到期週期，新增 "+created+" 筆帳目；重複操作不會重複入帳。");}
