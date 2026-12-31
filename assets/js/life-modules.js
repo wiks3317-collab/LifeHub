@@ -1,9 +1,9 @@
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {collection,doc,getDocs,addDoc,updateDoc,deleteDoc,serverTimestamp,query,where,orderBy,limit,startAfter,getCountFromServer,getAggregateFromServer,sum} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import {auth,db} from "./firebase-init.js?v=20261231r";
-import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20261231r";
+import {auth,db} from "./firebase-init.js?v=20261231s";
+import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20261231s";
 const $=id=>document.getElementById(id);
-let user=null,profileName="",families=[],familyId="",members=[],notes=[],assets=[],vehicles=[],vehicleServices=[],shoppingItems=[],savingsGoals=[],pocketPlaces=[],editIds={note:"",asset:"",vehicle:"",savings:""};
+let user=null,profileName="",families=[],familyId="",members=[],notes=[],assets=[],vehicles=[],vehicleServices=[],fuelLogs=[],shoppingItems=[],savingsGoals=[],pocketPlaces=[],editIds={note:"",asset:"",vehicle:"",savings:""};
 // 延遲載入狀態：首頁只載摘要（count/彙總/最近一筆），完整清單點開模組才抓，
 // 記事與保養紀錄分頁 30 筆一頁。
 const PAGE_SIZE=30;
@@ -36,7 +36,7 @@ async function loadFamilies(){
  families=await loadSharedFamilies(uid);
  if(!isCurrentLoader("families",seq)||user?.uid!==uid)return;
  familyId=families[0]?.id||"";setFamilyOptions();resetPaging();
- notes=[];assets=[];vehicles=[];vehicleServices=[];
+ notes=[];assets=[];vehicles=[];vehicleServices=[];fuelLogs=[];
  await loadMembers();
  ["openNotesButton","openAssetsButton","openVehiclesButton"].forEach(id=>$(id).disabled=!familyId);
  const hint=$("lifeModulesFamilyHint");hint.hidden=!!familyId;
@@ -81,7 +81,7 @@ window.addEventListener("lifehub:shared-refreshed",event=>{
 });
 function chooseFamily(id){
  familyId=id;setFamilyOptions();resetPaging();
- notes=[];assets=[];vehicles=[];vehicleServices=[];shoppingItems=[];savingsGoals=[];pocketPlaces=[];
+ notes=[];assets=[];vehicles=[];vehicleServices=[];fuelLogs=[];shoppingItems=[];savingsGoals=[];pocketPlaces=[];
  return (async()=>{await loadMembers();await loadHomeSummaries();})();
 }
 async function loadShoppingCount(){
@@ -240,7 +240,7 @@ function showNotesTab(tab){
  if(tab==="shopping")loadShopping().catch(shoppingError);
  if(tab==="tasks")window.dispatchEvent(new CustomEvent("lifehub:tasks-tab"));
 }
-function recordActions(edit,remove){const box=document.createElement("div");box.className="life-record-actions";for(const [label,fn,cls] of [["編輯",edit,""],["刪除",remove,"danger-text"]]){const b=document.createElement("button");b.type="button";b.className="text-button "+cls;b.textContent=label;b.addEventListener("click",fn);box.append(b);}return box;}
+function recordActions(edit,remove){const box=document.createElement("div");box.className="life-record-actions";for(const [label,fn,cls] of [["編輯",edit,""],["刪除",remove,"danger-text"]].filter(([,fn])=>fn)){const b=document.createElement("button");b.type="button";b.className="text-button "+cls;b.textContent=label;b.addEventListener("click",fn);box.append(b);}return box;}
 function editNote(n){editIds.note=n.id;$("noteTitle").value=n.title;$("noteContent").value=n.content;$("notePinned").checked=!!n.pinned;$("noteSaveButton").textContent="儲存修改";$("noteCancelButton").hidden=false;}
 async function saveNote(e){e.preventDefault();if(!familyId)return say("notesMessage","請先建立或加入家庭空間。",true);const payload={title:$("noteTitle").value.trim(),content:$("noteContent").value.trim(),pinned:$("notePinned").checked,createdBy:user.uid,createdByName:profileName||user.displayName||"家庭成員",updatedBy:user.uid,updatedByName:profileName||user.displayName||"家庭成員",updatedAt:serverTimestamp()};if(!payload.title||!payload.content)return;
  try{if(editIds.note){const old=notes.find(n=>n.id===editIds.note);await updateDoc(doc(db,"families",familyId,"notes",editIds.note),{...payload,createdBy:old.createdBy,createdByName:old.createdByName,createdAt:old.createdAt});}else await addDoc(familyCol("notes"),{...payload,createdAt:serverTimestamp()});resetNote();await loadNotes(true);await loadNotesSummary();say("notesMessage","記事已儲存。");}catch(err){say("notesMessage","儲存失敗："+(err.code||err.message),true);}}
@@ -258,11 +258,12 @@ function resetAsset(){editIds.asset="";$("assetForm").reset();$("assetKind").val
 
 async function loadVehicles(resetServices=false){
  const seq=nextLoaderSeq("vehicles"),uid=user?.uid,targetFamilyId=familyId;
- if(!targetFamilyId){vehicles=[];vehicleServices=[];return renderVehicles();}
+ if(!targetFamilyId){vehicles=[];vehicleServices=[];fuelLogs=[];return renderVehicles();}
  if(resetServices){vehicleServices=[];servicesCursor=null;servicesHasMore=false;servicesLoaded=false;}
  const s=await getDocs(query(collection(db,"families",targetFamilyId,"vehicles"),orderBy("updatedAt","desc")));
  if(!isCurrentLoader("vehicles",seq)||user?.uid!==uid||familyId!==targetFamilyId)return;
  vehicles=s.docs.map(d=>({id:d.id,...d.data()}));
+ await loadFuelLogs(targetFamilyId,uid);
  await loadVehicleServicesPage(seq,targetFamilyId,uid);
 }
 async function loadVehicleServicesPage(existingSeq,targetFamilyId,uid){
@@ -282,19 +283,88 @@ async function loadVehicleServicesPage(existingSeq,targetFamilyId,uid){
 function renderVehicles(){
  updateVehiclesHomeSummary();
  const host=$("vehiclesList");host.replaceChildren();const serviceHost=$("vehicleServicesList");serviceHost.replaceChildren();
- $("serviceVehicle").replaceChildren(...vehicles.map(v=>new Option(v.name+"（"+v.plate+"）",v.id)));
+ $("serviceVehicle").replaceChildren(...vehicles.map(v=>new Option(v.name+"（"+v.plate+"）",v.id)));$("fuelVehicle").replaceChildren(...vehicles.map(v=>new Option(v.name+"（"+v.plate+"）",v.id)));
  if(!vehicles.length)host.innerHTML='<p class="life-empty">尚未新增家庭車輛，請先建立車輛資料。</p>';
- vehicles.forEach(v=>{const card=document.createElement("article");card.className="life-record vehicle-record";const top=document.createElement("div");top.className="life-record-head";const title=document.createElement("strong");title.textContent=v.name+"・"+v.plate;const model=document.createElement("small");model.textContent=v.model||"尚未填寫車型";top.append(title,model);const info=document.createElement("p");info.textContent=[v.fuel||"",v.year||"",v.mileage!==null&&v.mileage!==undefined?"目前里程 "+Number(v.mileage).toLocaleString("zh-TW")+" 公里":""].filter(Boolean).join("｜");const dates=document.createElement("div");dates.className="vehicle-deadlines";[["保險",v.insurance],["定檢",v.inspection],["牌照稅",v.licenseTax],["燃料費",v.fuelTax]].forEach(([label,value])=>{if(!value)return;const item=document.createElement("span");item.textContent=label+"："+value;const days=Math.ceil((new Date(value+"T00:00:00")-new Date(new Date().toDateString()))/86400000);if(days<=30)item.classList.add("vehicle-deadline-soon");dates.append(item);});const note=document.createElement("p");note.textContent=v.note||"";card.append(top,info,dates,note,recordActions(()=>editVehicle(v),()=>removeRecord("vehicles",v.id,"車輛資料")));host.append(card);});
+ vehicles.forEach(v=>{const card=document.createElement("article");card.className="life-record vehicle-record";const top=document.createElement("div");top.className="life-record-head";const title=document.createElement("strong");title.textContent=v.name+"・"+v.plate;const model=document.createElement("small");model.textContent=v.model||"尚未填寫車型";top.append(title,model);const info=document.createElement("p");info.textContent=[v.fuel||"",v.year||"",v.mileage!==null&&v.mileage!==undefined?"目前里程 "+Number(v.mileage).toLocaleString("zh-TW")+" 公里":""].filter(Boolean).join("｜");const dates=document.createElement("div");dates.className="vehicle-deadlines";[["保險",v.insurance],["定檢",v.inspection],["牌照稅",v.licenseTax],["燃料費",v.fuelTax]].forEach(([label,value])=>{if(!value)return;const item=document.createElement("span");item.textContent=label+"："+value;const days=Math.ceil((new Date(value+"T00:00:00")-new Date(new Date().toDateString()))/86400000);if(days<=30)item.classList.add("vehicle-deadline-soon");dates.append(item);});const note=document.createElement("p");note.textContent=v.note||"";const fuelInfo=document.createElement("p");const fs=fuelStats(v.id);fuelInfo.textContent=fs.latest?("⛽ 最近油耗 "+fs.latest.kmPerLiter.toFixed(1)+" km/L・平均 "+fs.average.toFixed(1)+" km/L"):"⛽ 尚無油耗資料（需兩次加滿紀錄）";card.append(top,info,fuelInfo,dates,note,recordActions(()=>editVehicle(v),()=>removeRecord("vehicles",v.id,"車輛資料")));host.append(card);});
  const names=new Map(vehicles.map(v=>[v.id,v.name+"（"+v.plate+"）"]));$("vehicleServiceCount").textContent=serviceCount+" 筆";if(!vehicleServices.length)serviceHost.innerHTML='<p class="life-empty">'+(servicesLoaded?"尚無保養或費用紀錄。":"開啟車輛管理後載入。")+'</p>';
  vehicleServices.forEach(x=>{const card=document.createElement("article");card.className="life-record";const top=document.createElement("div");top.className="life-record-head";const title=document.createElement("strong");title.textContent=(x.type||"用車紀錄")+"・"+(names.get(x.vehicleId)||"車輛已移除");const amount=document.createElement("strong");amount.textContent=money(x.cost);top.append(title,amount);const meta=document.createElement("small");meta.textContent=(x.serviceDate||"未填日期")+"｜"+(x.mileage!==null&&x.mileage!==undefined?Number(x.mileage).toLocaleString("zh-TW")+" 公里｜":"")+(x.description||"");card.append(top,meta,recordActions(()=>editVehicleService(x),()=>removeRecord("vehicleMaintenance",x.id,"保養／費用紀錄")));serviceHost.append(card);});
+ renderFuelLogs(names);
  if(servicesHasMore){const more=document.createElement("button");more.type="button";more.className="secondary";more.textContent="載入更多保養紀錄";more.addEventListener("click",async()=>{more.disabled=true;try{await loadVehicleServicesPage(null,familyId,user?.uid);}catch(e){say("vehicleServiceMessage","載入失敗："+(e.code||e.message),true);}});serviceHost.append(more);}
+}
+
+// ===== 加油／油耗紀錄 =====
+async function loadFuelLogs(targetFamilyId,uid){
+ try{
+  const snap=await getDocs(query(collection(db,"families",targetFamilyId,"fuelLogs"),orderBy("date","desc"),limit(200)));
+  if(user?.uid!==uid||familyId!==targetFamilyId)return;
+  fuelLogs=snap.docs.map(d=>({id:d.id,...d.data()}));
+ }catch(e){fuelLogs=[];console.warn("載入加油紀錄失敗",e);}
+}
+// 依里程排序，計算相鄰兩次加滿之間的油耗區段
+function fuelSegments(vehicleId){
+ const logs=fuelLogs.filter(x=>x.vehicleId===vehicleId).slice().sort((a,b)=>(a.mileage-b.mileage)||String(a.date).localeCompare(String(b.date)));
+ const segments=[];let prevFull=null,pendingLiters=0,pendingAmount=0;
+ logs.forEach(x=>{
+  if(prevFull){pendingLiters+=Number(x.liters)||0;pendingAmount+=Number(x.amount)||0;}
+  if(x.fullTank){
+   if(prevFull&&x.mileage>prevFull.mileage&&pendingLiters>0){
+    const distance=x.mileage-prevFull.mileage;
+    segments.push({logId:x.id,distance,liters:pendingLiters,amount:pendingAmount,kmPerLiter:distance/pendingLiters,costPerKm:pendingAmount/distance});
+   }
+   prevFull=x;pendingLiters=0;pendingAmount=0;
+  }
+ });
+ return segments;
+}
+function fuelStats(vehicleId){
+ const segments=fuelSegments(vehicleId);
+ if(!segments.length)return{latest:null,average:0,segments};
+ const totalDistance=segments.reduce((a,x)=>a+x.distance,0),totalLiters=segments.reduce((a,x)=>a+x.liters,0);
+ return{latest:segments[segments.length-1],average:totalLiters?totalDistance/totalLiters:0,segments};
+}
+function renderFuelLogs(names){
+ const host=$("fuelLogsList");if(!host)return;host.replaceChildren();
+ $("fuelLogCount").textContent=fuelLogs.length+" 筆";
+ const now=new Date(),monthPrefix=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+ const monthTotal=fuelLogs.filter(x=>String(x.date||"").startsWith(monthPrefix)).reduce((a,x)=>a+(Number(x.amount)||0),0);
+ const allTotal=fuelLogs.reduce((a,x)=>a+(Number(x.amount)||0),0);
+ $("fuelLogSummary").textContent=fuelLogs.length?("本月加油 "+money(monthTotal)+"・全部 "+money(allTotal)):"尚無加油紀錄，新增兩次加滿後自動計算油耗。";
+ if(!fuelLogs.length){host.innerHTML='<p class="life-empty">尚無加油紀錄。</p>';return;}
+ const segmentByLog=new Map();
+ vehicles.forEach(v=>fuelSegments(v.id).forEach(seg=>segmentByLog.set(seg.logId,seg)));
+ fuelLogs.forEach(x=>{
+  const card=document.createElement("article");card.className="life-record";
+  const top=document.createElement("div");top.className="life-record-head";
+  const title=document.createElement("strong");title.textContent="⛽ "+(names.get(x.vehicleId)||"車輛已移除");
+  const amount=document.createElement("strong");amount.textContent=money(x.amount);
+  top.append(title,amount);
+  const meta=document.createElement("small");
+  const seg=segmentByLog.get(x.id);
+  meta.textContent=(x.date||"未填日期")+"｜"+Number(x.mileage).toLocaleString("zh-TW")+" 公里｜"+Number(x.liters).toFixed(2)+" 公升"+(x.fullTank?"｜加滿":"｜未加滿")+(seg?("｜本段 "+seg.distance.toLocaleString("zh-TW")+" 公里・"+seg.kmPerLiter.toFixed(1)+" km/L・每公里 "+money(seg.costPerKm)):"")+(x.note?"｜"+x.note:"");
+  card.append(top,meta,recordActions(null,()=>removeRecord("fuelLogs",x.id,"加油紀錄")));
+  host.append(card);
+ });
+}
+async function saveFuelLog(e){
+ e.preventDefault();
+ if(!familyId)return say("fuelLogMessage","請先建立或加入家庭空間。",true);
+ const payload={vehicleId:$("fuelVehicle").value,date:$("fuelDate").value,mileage:Number($("fuelMileage").value),liters:Number($("fuelLiters").value),amount:Number($("fuelAmount").value),fullTank:$("fuelFullTank").checked,note:$("fuelNote").value.trim(),updatedBy:user.uid,updatedAt:serverTimestamp()};
+ if(!payload.vehicleId||!payload.date)return say("fuelLogMessage","請確認車輛與日期。",true);
+ if(!Number.isFinite(payload.mileage)||payload.mileage<0)return say("fuelLogMessage","里程數格式不正確。",true);
+ if(!Number.isFinite(payload.liters)||payload.liters<=0)return say("fuelLogMessage","請輸入有效加油公升。",true);
+ if(!Number.isFinite(payload.amount)||payload.amount<0)return say("fuelLogMessage","請輸入有效總金額。",true);
+ try{
+  await addDoc(familyCol("fuelLogs"),{...payload,createdBy:user.uid,createdAt:serverTimestamp()});
+  $("fuelLogForm").reset();$("fuelFullTank").checked=true;$("fuelDate").value=new Date().toISOString().slice(0,10);
+  await loadVehicles(true);say("fuelLogMessage","加油紀錄已儲存。");
+ }catch(err){say("fuelLogMessage",err.code==="permission-denied"?"權限不足：請先把新版 Firestore Rules 發布到 Firebase Console。":"儲存失敗："+(err.code||err.message),true);}
 }
 function editVehicle(v){editIds.vehicle=v.id;$("vehicleName").value=v.name||"";$("vehiclePlate").value=v.plate||"";$("vehicleModel").value=v.model||"";$("vehicleYear").value=v.year||"";$("vehicleFuel").value=v.fuel||"汽油";$("vehicleMileage").value=v.mileage??"";$("vehicleInsurance").value=v.insurance||"";$("vehicleInspection").value=v.inspection||"";$("vehicleLicenseTax").value=v.licenseTax||"";$("vehicleFuelTax").value=v.fuelTax||"";$("vehicleNote").value=v.note||"";$("vehicleSaveButton").textContent="儲存修改";$("vehicleCancelButton").hidden=false;}
 async function saveVehicle(e){e.preventDefault();if(!familyId)return say("vehiclesMessage","請先建立或加入家庭空間。",true);const mileage=$("vehicleMileage").value,year=$("vehicleYear").value;const payload={name:$("vehicleName").value.trim(),plate:$("vehiclePlate").value.trim().toUpperCase(),model:$("vehicleModel").value.trim(),year:year?Number(year):0,fuel:$("vehicleFuel").value,mileage:mileage===""?null:Number(mileage),insurance:$("vehicleInsurance").value,inspection:$("vehicleInspection").value,licenseTax:$("vehicleLicenseTax").value,fuelTax:$("vehicleFuelTax").value,note:$("vehicleNote").value.trim(),updatedBy:user.uid,updatedAt:serverTimestamp()};if(!payload.name||!payload.plate)return;if(!Number.isInteger(payload.year)||payload.year<0||payload.year>2100)return say("vehiclesMessage","出廠年份格式不正確。",true);if(payload.mileage!==null&&(!Number.isFinite(payload.mileage)||payload.mileage<0))return say("vehiclesMessage","里程數格式不正確。",true);try{if(editIds.vehicle)await updateDoc(doc(db,"families",familyId,"vehicles",editIds.vehicle),payload);else await addDoc(familyCol("vehicles"),{...payload,createdBy:user.uid,createdAt:serverTimestamp()});resetVehicle();await loadVehicles();say("vehiclesMessage","車輛資料已儲存。");}catch(err){say("vehiclesMessage","儲存失敗："+(err.code||err.message),true);}}
 function resetVehicle(){editIds.vehicle="";$("vehicleForm").reset();$("vehicleFuel").value="汽油";$("vehicleSaveButton").textContent="新增車輛";$("vehicleCancelButton").hidden=true;}
 function editVehicleService(x){$("serviceVehicle").value=x.vehicleId;$("serviceDate").value=x.serviceDate||"";$("serviceType").value=x.type||"定期保養";$("serviceMileage").value=x.mileage??"";$("serviceCost").value=x.cost??0;$("serviceDescription").value=x.description||"";$("vehicleServiceForm").dataset.editId=x.id;$("vehicleServiceForm").querySelector("button[type=submit]").textContent="儲存費用紀錄";}
 async function saveVehicleService(e){e.preventDefault();if(!familyId)return say("vehicleServiceMessage","請先建立或加入家庭空間。",true);const mileage=$("serviceMileage").value,payload={vehicleId:$("serviceVehicle").value,serviceDate:$("serviceDate").value,type:$("serviceType").value,mileage:mileage===""?null:Number(mileage),cost:Number($("serviceCost").value),description:$("serviceDescription").value.trim(),updatedBy:user.uid,updatedAt:serverTimestamp()};if(!payload.vehicleId||!payload.serviceDate||!payload.description||!Number.isFinite(payload.cost)||payload.cost<0)return say("vehicleServiceMessage","請確認車輛、日期、說明及費用。",true);if(payload.mileage!==null&&(!Number.isFinite(payload.mileage)||payload.mileage<0))return say("vehicleServiceMessage","里程數格式不正確。",true);try{const editId=$("vehicleServiceForm").dataset.editId;if(editId)await updateDoc(doc(db,"families",familyId,"vehicleMaintenance",editId),payload);else await addDoc(familyCol("vehicleMaintenance"),{...payload,createdBy:user.uid,createdAt:serverTimestamp()});$("vehicleServiceForm").reset();delete $("vehicleServiceForm").dataset.editId;$("vehicleServiceForm").querySelector("button[type=submit]").textContent="新增費用紀錄";await loadVehicles(true);await loadVehiclesSummary();say("vehicleServiceMessage","保養／費用紀錄已儲存。");}catch(err){say("vehicleServiceMessage","儲存失敗："+(err.code||err.message),true);}}
-async function removeRecord(collectionName,id,label){if(!confirm("確定刪除這筆"+label+"？"))return;try{await deleteDoc(doc(db,"families",familyId,collectionName,id));if(collectionName==="notes"){await loadNotes(true);await loadNotesSummary();}else if(collectionName==="assets")await loadAssets();else if(collectionName==="vehicleMaintenance"){await loadVehicles(true);await loadVehiclesSummary();}else await loadVehicles();}catch(err){say(collectionName==="notes"?"notesMessage":collectionName==="assets"?"assetsMessage":collectionName==="vehicles"?"vehiclesMessage":"vehicleServiceMessage","刪除失敗："+(err.code||err.message),true);}}
+async function removeRecord(collectionName,id,label){if(!confirm("確定刪除這筆"+label+"？"))return;try{await deleteDoc(doc(db,"families",familyId,collectionName,id));if(collectionName==="notes"){await loadNotes(true);await loadNotesSummary();}else if(collectionName==="assets")await loadAssets();else if(collectionName==="vehicleMaintenance"||collectionName==="fuelLogs"){await loadVehicles(true);await loadVehiclesSummary();}else await loadVehicles();}catch(err){say(collectionName==="notes"?"notesMessage":collectionName==="assets"?"assetsMessage":collectionName==="vehicles"?"vehiclesMessage":collectionName==="fuelLogs"?"fuelLogMessage":"vehicleServiceMessage","刪除失敗："+(err.code||err.message),true);}}
 function showModal(id){$(id).hidden=false;document.body.classList.add("modal-open");}
 function hideModal(id){$(id).hidden=true;document.body.classList.remove("modal-open");}
 function wireModal(id,closeId,formId,loader,refreshId){$(closeId).addEventListener("click",()=>hideModal(id));$(id).addEventListener("click",e=>{if(e.target.matches("[data-life-close]"))hideModal(id);});$(refreshId).addEventListener("click",async()=>{try{await loadMembers(true);await loader();await loadHomeSummaries();}catch(err){say(formId==="noteForm"?"notesMessage":formId==="assetForm"?"assetsMessage":"vehiclesMessage","讀取失敗："+(err.code||err.message),true);}});$(formId).addEventListener("submit",formId==="noteForm"?saveNote:formId==="assetForm"?saveAsset:saveVehicle);}
@@ -313,6 +383,7 @@ $("shoppingClearDone").addEventListener("click",clearDoneShopping);
 $("shoppingRefreshButton").addEventListener("click",()=>loadShopping().catch(shoppingError));
 renderShoppingCommon();$("assetCancelButton").addEventListener("click",resetAsset);$("vehicleCancelButton").addEventListener("click",resetVehicle);
 $("vehicleServiceForm").addEventListener("submit",saveVehicleService);
+$("fuelLogForm").addEventListener("submit",saveFuelLog);$("fuelDate").value=new Date().toISOString().slice(0,10);
 document.addEventListener("keydown",e=>{if(e.key==="Escape")["notesModal","assetsModal","vehiclesModal"].forEach(id=>{if(!$(id).hidden)hideModal(id);});});
 
 // ===== 存錢目標（整合在資產總覽）=====
@@ -466,7 +537,7 @@ window.addEventListener("lifehub:profile-name",event=>{
 });
 onAuthStateChanged(auth,async next=>{user=next;if(!user){
  Object.keys(loaderSeq).forEach(key=>loaderSeq[key]++);
- profileName="";families=[];familyId="";members=[];notes=[];assets=[];vehicles=[];vehicleServices=[];shoppingItems=[];savingsGoals=[];pocketPlaces=[];resetPaging();notesSummary={count:0,pinned:0,latestTitle:""};serviceCount=0;clearSharedCache();
+ profileName="";families=[];familyId="";members=[];notes=[];assets=[];vehicles=[];vehicleServices=[];fuelLogs=[];shoppingItems=[];savingsGoals=[];pocketPlaces=[];resetPaging();notesSummary={count:0,pinned:0,latestTitle:""};serviceCount=0;clearSharedCache();
  ["openNotesButton","openAssetsButton","openVehiclesButton"].forEach(id=>$(id).disabled=true);
  $("lifeModulesFamilyHint").hidden=false;
  ["notesModal","assetsModal","vehiclesModal"].forEach(id=>{$(id).hidden=true;});

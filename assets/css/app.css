@@ -2249,3 +2249,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 .today-chip-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 #todayBudgetPct{font-weight:700;color:inherit}
+
+/* 加油紀錄表單：加滿 checkbox 列 */
+.fuel-full-label{display:flex!important;align-items:center;gap:8px}
+.fuel-full-label input{width:auto;min-height:0}
