@@ -2237,3 +2237,9 @@ body,button,input,select,textarea{font-family:"Noto Sans TC","PingFang TC","Micr
 html[data-style] button:not(.pcard):not(.mtile):not(.dark-cell):not(#miniFab):not(.pwa-reload-btn):not(.theme-fab):not(.theme-swatch):not(.style-swatch):not(.theme-item):not(.sw){border-radius:var(--radius-btn);border-width:1px;min-height:44px}
 html[data-style] input:not([type=hidden]):not([type=checkbox]):not([type=radio]),html[data-style] select,html[data-style] textarea{border-radius:var(--radius-input);border-width:1px;min-height:44px}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
+/* 收摺天氣：圖示左、氣溫與天氣文字在圖示右邊，不重疊 */
+.weather-collapsed .weather-now{display:flex!important;flex-direction:row;align-items:center;gap:10px!important}
+.weather-collapsed .weather-main-icon{flex:0 0 auto;overflow:visible}
+.weather-collapsed .weather-main-icon svg{width:100%;height:100%;display:block}
+.weather-collapsed .weather-condition{text-align:left!important}
