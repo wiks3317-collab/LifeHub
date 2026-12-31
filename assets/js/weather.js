@@ -150,13 +150,19 @@ export function initWeatherModule() {
   const refresh = $("weatherRefreshButton");
   if (!refresh) return;
   let requestId = 0;
-  const refreshWeather = () => {
+  const refreshWeather = (manual = false) => {
     const id = ++requestId;
     const cache = readWeatherCache();
     /* 先用上次位置（或預設位置）立刻抓，不等定位；定位回來且位置差異大再重抓 */
     const firstPos = (cache && cache.pos) || DEFAULT_LOCATION;
     const firstLabel = (cache && cache.label) || DEFAULT_LOCATION.label;
     loadWeather(firstPos, firstLabel);
+    /* iOS PWA 定位授權不保留，開啟時主動定位會每次跳授權詢問；
+       改為只有使用者按重新整理（manual）才定位，開啟時用上次位置 */
+    if (!manual) {
+      if (!cache) { const m = $("weatherMessage"); if (m) m.textContent = "顯示預設位置天氣，按重新整理可取得目前位置。"; }
+      return;
+    }
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
       position => {
@@ -170,7 +176,7 @@ export function initWeatherModule() {
       { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 }
     );
   };
-  refresh.addEventListener("click", refreshWeather);
+  refresh.addEventListener("click", () => refreshWeather(true));
   /* 秒開：先渲染上次天氣快取，背景再更新 */
   const cache = readWeatherCache();
   if (cache) { try { renderWeather(cache.data, cache.label); } catch (e) {} }
