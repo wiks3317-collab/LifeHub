@@ -3,14 +3,14 @@ import {
   doc, getDoc, setDoc, serverTimestamp, collection,
   getDocs, getDocsFromCache, writeBatch, query, where, deleteDoc, updateDoc, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "../../config/firebase-config.js?v=20261231g";
-import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261231g";
-import { initFoodModule } from "./food.js?v=20261231g";
+import { firebaseConfig } from "../../config/firebase-config.js?v=20261231h";
+import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20261231h";
+import { initFoodModule } from "./food.js?v=20261231h";
 import {
   loadSharedProfile, loadSharedFamilies, loadSharedMembers,
   clearSharedCache, invalidateFamilies, invalidateMembers, updateCachedProfileName,
-} from "./shared-data.js?v=20261231g";
-import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20261231g";
+} from "./shared-data.js?v=20261231h";
+import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20261231h";
 
 
 const $ = id => document.getElementById(id);
