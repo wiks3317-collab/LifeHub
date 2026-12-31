@@ -2246,3 +2246,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 /* 今日總覽本月預算：一排文字不換行 */
 #todayBudget{white-space:nowrap;font-size:clamp(12px,3.6vw,15px);letter-spacing:-.02em}
+
+.today-chip-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#todayBudgetPct{font-weight:700;color:inherit}
