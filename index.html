@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
 <meta name="theme-color" content="#fff7f3">
-<script src="assets/js/boot-1.js?v=20270101b"></script>
+<script src="assets/js/boot-1.js?v=20270101c"></script>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://api.open-meteo.com">
 <link rel="manifest" href="manifest.webmanifest">
@@ -36,12 +36,12 @@
 @media (prefers-reduced-motion:reduce){#splash img,#splash .splash-ring,#splash .splash-name{animation:none;opacity:1}}
 </style>
 
-<link rel="stylesheet" href="assets/css/app.css?v=20270101b">
+<link rel="stylesheet" href="assets/css/app.css?v=20270101c">
 <title>LifeHub｜生活管理中心</title>
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="splash-logo"><div class="splash-ring"></div><img src="icon-512.png" alt=""></div><div class="splash-name">LifeHub</div></div>
-<script src="assets/js/boot-2.js?v=20270101b"></script>
+<script src="assets/js/boot-2.js?v=20270101c"></script>
 <header class="topbar"><a class="brand" href="./"><span class="brand-icon">🏡</span><span>LifeHub<small>Personal & Family Space</small></span></a><div class="top-actions"><button id="accountMenuToggle" class="secondary account-menu-toggle account-settings-btn" type="button" aria-expanded="false" aria-controls="accountMenu" aria-label="個人／家庭空間設定" title="個人／家庭空間設定" hidden><svg class="settings-gear" viewBox="0 0 48 48" width="26" height="26" aria-hidden="true" focusable="false"><g fill="currentColor"><rect x="21" y="3.5" width="6" height="11" rx="3"/><rect x="21" y="3.5" width="6" height="11" rx="3" transform="rotate(45 24 24)"/><rect x="21" y="3.5" width="6" height="11" rx="3" transform="rotate(90 24 24)"/><rect x="21" y="3.5" width="6" height="11" rx="3" transform="rotate(135 24 24)"/><rect x="21" y="3.5" width="6" height="11" rx="3" transform="rotate(180 24 24)"/><rect x="21" y="3.5" width="6" height="11" rx="3" transform="rotate(225 24 24)"/><rect x="21" y="3.5" width="6" height="11" rx="3" transform="rotate(270 24 24)"/><rect x="21" y="3.5" width="6" height="11" rx="3" transform="rotate(315 24 24)"/><circle cx="24" cy="24" r="13.5"/></g><circle cx="24" cy="24" r="8.6" fill="var(--panel)"/><path fill="#f78fb3" d="M24 29.6s-4.9-3.4-6.1-6.1c-.9-2 .6-3.9 2.7-3.9 1.2 0 2.2.6 3.4 1.9 1.2-1.3 2.2-1.9 3.4-1.9 2.1 0 3.6 1.9 2.7 3.9-1.2 2.7-6.1 6.1-6.1 6.1z"/></svg></button><div class="style-switcher"><button id="styleToggle" class="icon-btn style-toggle-btn" type="button" aria-label="切換風格" title="切換風格" aria-haspopup="true" aria-expanded="false" aria-controls="styleMenu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 3a9 9 0 1 0 0 18c1.2 0 2-1 1.6-2.1-.3-.9.4-1.9 1.4-1.9H17a4.5 4.5 0 0 0 4.5-4.5C21.5 7.6 17.2 3 12 3z"/><circle cx="7.5" cy="10" r="1.6" fill="var(--panel)"/><circle cx="11" cy="6.8" r="1.6" fill="var(--panel)"/><circle cx="15.5" cy="9.5" r="1.6" fill="var(--panel)"/></svg></button><div id="styleMenu" class="style-menu" role="menu" aria-label="風格選擇" hidden><button class="style-option" type="button" role="menuitemradio" aria-checked="false" data-style-option="cute"><span class="style-swatch sw-cute" aria-hidden="true">🎀</span>可愛風</button><button class="style-option" type="button" role="menuitemradio" aria-checked="false" data-style-option="tech"><span class="style-swatch sw-tech" aria-hidden="true">🛰️</span>科技風</button><button class="style-option" type="button" role="menuitemradio" aria-checked="false" data-style-option="literary"><span class="style-swatch sw-literary" aria-hidden="true">🌿</span>文青風</button><button class="style-option" type="button" role="menuitemradio" aria-checked="false" data-style-option="industrial"><span class="style-swatch sw-industrial" aria-hidden="true">🏭</span>工業風</button><button class="style-option" type="button" role="menuitemradio" aria-checked="false" data-style-option="minimal"><span class="style-swatch sw-minimal" aria-hidden="true">◻️</span>極簡風</button><button class="style-option" type="button" role="menuitemradio" aria-checked="false" data-style-option="retro"><span class="style-swatch sw-retro" aria-hidden="true">📻</span>復古風</button></div></div><button id="themeToggle" class="icon-btn" type="button" aria-label="切換主題">☾</button><button id="loginButton" class="primary" type="button">Google 登入</button></div></header>
 <main class="container">
 <section class="weather-dashboard" aria-labelledby="weatherHeading">
@@ -114,7 +114,7 @@
 <div class="finance-modal" id="financeModal" hidden><div class="finance-modal-backdrop" data-close-finance></div><section class="finance-panel" id="financePanel" role="dialog" aria-modal="true" aria-labelledby="financeHeading">
   <div class="finance-modal-header"><div class="finance-header-title-row"><h2 id="financeHeading">記帳</h2><p class="finance-family-inline">目前家庭：<strong id="financeFamilyName">—</strong></p></div><button id="closeFinanceButton" class="icon-btn" type="button" aria-label="關閉記帳">✕</button></div>
   <div class="finance-view-switcher"><label for="financeViewSelect">功能頁面</label><select id="financeViewSelect" aria-label="切換記帳功能">
-    <option value="add">1. 新增收支</option><option value="details">2. 收支明細</option><option value="report">3. 年度收支報表</option><option value="analysis">4. 收入／支出分類與比例</option><option value="recurring">5. 固定支出管理</option><option value="budget">6. 家庭月預算設定</option><option value="backup">7. 資料備份與還原</option>
+    <option value="add">1. 新增收支</option><option value="details">2. 收支明細</option><option value="monthly">3. 📊 月報表</option><option value="report">4. 年度收支報表</option><option value="analysis">5. 收入／支出分類與比例</option><option value="recurring">6. 固定支出管理</option><option value="budget">7. 家庭月預算設定</option><option value="backup">8. 資料備份與還原</option>
   </select></div>
   <div class="finance-toolbar" id="financeToolbar"><label for="financeMonth">查看月份</label><input id="financeMonth" type="month"><button id="financeRefreshButton" class="secondary" type="button">重新整理</button></div>
   <section id="financeViewAdd" class="finance-view"><div id="transactionFormHome"></div><form id="transactionForm" class="transaction-form">
@@ -150,6 +150,30 @@
 
     <div class="transaction-table-wrap"><table class="transaction-table"><thead><tr><th><button type="button" class="sort-btn" data-sort="date">日期 ↕</button></th><th><button type="button" class="sort-btn" data-sort="type">類型 ↕</button></th><th><button type="button" class="sort-btn" data-sort="category">分類 ↕</button></th><th>付款方式</th><th>備註</th><th><button type="button" class="sort-btn" data-sort="creator">建立者 ↕</button></th><th class="numeric">金額</th><th>操作</th></tr></thead><tbody id="transactionList"><tr><td colspan="8">請先選取家庭。</td></tr></tbody></table></div>
 
+  </section>
+  <section id="financeViewMonthly" class="finance-view" hidden>
+    <section class="monthly-report-section">
+      <div class="budget-heading"><div><h3>📊 月報表</h3><p class="field-hint">分類支出、近 6 個月趨勢與上月比較；繳卡費不計支出。</p></div></div>
+      <div class="monthly-report-nav">
+        <button id="monthlyPrevButton" class="secondary" type="button" aria-label="上一個月">‹ 上月</button>
+        <input id="monthlyReportMonth" type="month" aria-label="報表月份">
+        <button id="monthlyNextButton" class="secondary" type="button" aria-label="下一個月">下月 ›</button>
+      </div>
+      <div id="monthlyReportSummary" class="annual-report-summary"></div>
+      <p id="monthlyReportCompare" class="monthly-report-compare" role="status"></p>
+      <div class="monthly-report-block">
+        <strong>分類支出</strong>
+        <div class="monthly-donut-layout">
+          <div id="monthlyDonutChart" class="monthly-donut-chart" role="img" aria-label="分類支出甜甜圈圖"></div>
+          <div id="monthlyDonutLegend" class="expense-legend">尚無支出資料。</div>
+        </div>
+      </div>
+      <div class="monthly-report-block">
+        <strong>近 6 個月收支趨勢</strong>
+        <div id="monthlyTrendChart" class="monthly-trend-chart" role="img" aria-label="近六個月收入支出趨勢圖"></div>
+        <div class="annual-report-chart-legend"><span><i class="income-key"></i>收入</span><span><i class="expense-key"></i>支出</span></div>
+      </div>
+    </section>
   </section>
   <section id="financeViewReport" class="finance-view" hidden>    <section class="annual-report-section">
       <div class="budget-heading"><div><h3>年度收支報表</h3><p class="field-hint">依目前家庭已載入的收支資料彙整，可切換年度。</p></div><label class="year-picker-label">年度<select id="reportYear"></select></label></div>
@@ -288,12 +312,12 @@
 </div>
 
 </main>
-<script src="assets/js/boot-3.js?v=20270101b"></script>
-<script type="module" src="assets/js/boot-4.js?v=20270101b"></script>
-<script type="module" src="assets/js/app.js?v=20270101b"></script>
-<script type="module" src="assets/js/tasks.js?v=20270101b"></script>
-<script type="module" src="assets/js/life-modules.js?v=20270101b"></script>
-<script type="module" src="assets/js/push.js?v=20270101b"></script>
-<script defer src="assets/js/dialog-a11y.js?v=20270101b"></script>
-<script src="assets/js/boot-5.js?v=20270101b"></script>
+<script src="assets/js/boot-3.js?v=20270101c"></script>
+<script type="module" src="assets/js/boot-4.js?v=20270101c"></script>
+<script type="module" src="assets/js/app.js?v=20270101c"></script>
+<script type="module" src="assets/js/tasks.js?v=20270101c"></script>
+<script type="module" src="assets/js/life-modules.js?v=20270101c"></script>
+<script type="module" src="assets/js/push.js?v=20270101c"></script>
+<script defer src="assets/js/dialog-a11y.js?v=20270101c"></script>
+<script src="assets/js/boot-5.js?v=20270101c"></script>
 </body></html>

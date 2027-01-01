@@ -46,7 +46,7 @@ for (const family of families.docs) {
   // 只用 data 傳送：帶 notification 會讓 FCM 自動顯示一次、SW 又顯示一次
   const result = await messaging.sendEachForMulticast({
     tokens: uniqueDue.map(t => t.token),
-    data: { title: '📒 LifeHub 記帳提醒', body: '今天還沒記帳喔，點開補一下吧。', url: './' },
+    data: { title: '📒 LifeHub 記帳提醒', body: '記帳時間到了，點開記一下今天的收支吧。', url: './' },
     webpush: { fcmOptions: { link: 'https://wiks3317-collab.github.io/LifeHub/' } }
   });
   console.log(family.id, slot, '推播', result.successCount, '成功 /', result.failureCount, '失敗');

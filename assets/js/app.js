@@ -3,14 +3,15 @@ import {
   doc, getDoc, setDoc, serverTimestamp, collection,
   getDocs, getDocsFromCache, writeBatch, query, where, deleteDoc, updateDoc, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "../../config/firebase-config.js?v=20270101b";
-import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20270101b";
-import { initFoodModule } from "./food.js?v=20270101b";
+import { firebaseConfig } from "../../config/firebase-config.js?v=20270101c";
+import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20270101c";
+import { initFoodModule } from "./food.js?v=20270101c";
 import {
   loadSharedProfile, loadSharedFamilies, loadSharedMembers,
   clearSharedCache, invalidateFamilies, invalidateMembers, updateCachedProfileName,
-} from "./shared-data.js?v=20270101b";
-import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20270101b";
+} from "./shared-data.js?v=20270101c";
+import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20270101c";
+import { shiftMonth, buildMonthlyReportData, renderMonthlyReportData } from "./monthly-report.js?v=20270101c";
 
 
 const $ = id => document.getElementById(id);
@@ -681,7 +682,26 @@ function renderTransactions() {
   if(!entries.length){chart.style.background="var(--line)";chart.style.backgroundImage="none";legend.textContent="尚無支出資料。";chart.setAttribute("aria-label","尚無支出資料");}
   else{let cursor=0;const colors=["#4776c7","#e28b45","#4d9b78","#9874c7","#d45e70","#65a9b5","#b39a45","#718096","#c17d9b","#829b58"];const slices=entries.map(([name,value],i)=>{const from=cursor;cursor+=value/total*100;return colors[i%colors.length]+" "+from+"% "+cursor+"%";});chart.style.background="conic-gradient("+slices.join(",")+")";chart.setAttribute("aria-label",entries.map(([n,v])=>n+" "+Math.round(v/total*100)+"%").join("、"));legend.replaceChildren();entries.forEach(([name,value],i)=>{const line=document.createElement("div");line.className="expense-legend-item";const swatch=document.createElement("span");swatch.className="expense-swatch";swatch.style.background=colors[i%colors.length];const label=document.createElement("span");label.textContent=name;const amount=document.createElement("strong");amount.textContent=formatTwd(value)+"（"+Math.round(value/total*100)+"%）";line.append(swatch,label,amount);legend.append(line);});}
   renderBudget(month,expenseRows);
+  if(!$("financeViewMonthly")?.hidden)renderMonthlyReport();
 }
+
+function renderMonthlyReport(){
+ const month=$("monthlyReportMonth")?.value||localMonthValue();
+ renderMonthlyReportData(buildMonthlyReportData(transactions,month));
+}
+async function loadMonthlyReport(){
+ const month=$("monthlyReportMonth").value||localMonthValue();
+ $("monthlyReportMonth").value=month;
+ renderMonthlyReport();
+ if(!activeFamilyId)return;
+ const start=shiftMonth(month,-5)+"-01",end=monthRange(month).end;
+ try{
+  await ensureTransactionsRange(activeFamilyId,start,end);
+  renderMonthlyReport();
+ }catch(error){console.error("載入月報表失敗",error);}
+}
+
+
 function renderAnnualReport(){
  const year=Number($("reportYear").value)||new Date().getFullYear();
  const rows=transactions.filter(item=>(item.date||"").startsWith(String(year)+"-"));
@@ -1000,7 +1020,7 @@ async function removeTransaction(item) {
   }
 }
 function showFinanceView(view="add") {
-  const views={add:"financeViewAdd",details:"financeViewDetails",report:"financeViewReport",backup:"financeViewBackup",analysis:"financeViewAnalysis",recurring:"financeViewRecurring",budget:"financeViewBudget"};
+  const views={add:"financeViewAdd",details:"financeViewDetails",monthly:"financeViewMonthly",report:"financeViewReport",backup:"financeViewBackup",analysis:"financeViewAnalysis",recurring:"financeViewRecurring",budget:"financeViewBudget"};
   if(!views[view])view="add";
   Object.entries(views).forEach(([key,id])=>{ $(id).hidden=key!==view; });
   $("financeViewSelect").value=view;
@@ -1010,6 +1030,7 @@ function showFinanceView(view="add") {
     ensureTransactionsRange(activeFamilyId,range.start,range.end).then(renderAnnualReport)
       .catch(error=>console.error("載入年度報表失敗",error));
   }
+  if(view==="monthly")loadMonthlyReport();
   if(view==="analysis")renderTransactions();
   if(view==="recurring")renderRecurringItems();
   if(view==="budget")renderBudget($("financeMonth").value||localMonthValue(),transactions.filter(item=>(item.date||"").startsWith($("financeMonth").value||localMonthValue())&&item.type==="expense"));
@@ -1235,6 +1256,10 @@ $("addCategoryButton").addEventListener("click",addCategory);
 $("newCategoryName").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();addCategory();}});
 renderTransactionCategoryOptions();
 $("financeViewSelect").addEventListener("change",event=>showFinanceView(event.target.value));
+$("monthlyReportMonth").value=localMonthValue();
+$("monthlyReportMonth").addEventListener("change",loadMonthlyReport);
+$("monthlyPrevButton").addEventListener("click",()=>{$("monthlyReportMonth").value=shiftMonth($("monthlyReportMonth").value||localMonthValue(),-1);loadMonthlyReport();});
+$("monthlyNextButton").addEventListener("click",()=>{$("monthlyReportMonth").value=shiftMonth($("monthlyReportMonth").value||localMonthValue(),1);loadMonthlyReport();});
 let transactionSearchTimer=0;
 $("transactionSearch").addEventListener("input",()=>{
   clearTimeout(transactionSearchTimer);
