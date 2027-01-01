@@ -2234,7 +2234,7 @@ body.modal-open .pwa-reload-btn{display:none}
 :root[data-style=minimal]{--radius-btn:8px;--radius-input:8px;--radius-card:12px;--radius-chip:6px}
 :root[data-style=retro]{--radius-btn:12px;--radius-input:12px;--radius-card:18px;--radius-chip:999px}
 body,button,input,select,textarea{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
-html[data-style] button:not(.pcard):not(.mtile):not(.dark-cell):not(#miniFab):not(.pwa-reload-btn):not(.theme-fab):not(.theme-swatch):not(.style-swatch):not(.theme-item):not(.sw){border-radius:var(--radius-btn);border-width:1px;min-height:44px}
+html[data-style] button:not(.pcard):not(.mtile):not(.dark-cell):not(#miniFab):not(.pwa-reload-btn):not(.theme-fab):not(.theme-swatch):not(.style-swatch):not(.theme-item):not(.sw):not(.sort-btn):not(.shopping-chip):not(.family-chip):not(.text-button):not(.icon-btn):not(.weather-refresh){border-radius:var(--radius-btn);border-width:1px;min-height:44px}
 html[data-style] input:not([type=hidden]):not([type=checkbox]):not([type=radio]),html[data-style] select,html[data-style] textarea{border-radius:var(--radius-input);border-width:1px;min-height:44px}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 
@@ -2315,3 +2315,23 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  .food-header{margin-left:-15px;margin-right:-15px;padding-left:15px;padding-right:15px}
 }
 @media(max-width:760px){.task-modal .task-panel,.life-modal .life-panel{border-top:0}}
+
+/* ===== 小按鈕高度（2027-01-01）：統一層 min-height:44px 不套小鈕 =====
+   上方統一層已排除 sort-btn／shopping-chip／family-chip／text-button／
+   icon-btn／weather-refresh（各自有 radius／border 定義）；
+   以下再壓過全域 button{min-height:44px}，給密集列合理高度：
+   主要／表單按鈕維持 44，次要文字鈕 38，列表列內 32，排序表頭 24。
+   category／recurring 列內鈕無專屬 class、且統一層 :not(#miniFab)
+   使其 specificity 含 ID，故這兩條以 !important 覆寫 min-height。 */
+.sort-btn{min-height:24px;padding:2px 0}
+.shopping-chip{min-height:32px}
+.family-chip{min-height:36px;padding:5px 13px}
+.text-button{min-height:38px;padding:6px 10px}
+.task-row-actions .text-button,.life-record-actions .text-button,
+.table-actions .text-button,.member-actions .text-button,
+.shopping-row .text-button,.push-time-row .text-button{min-height:32px;padding:4px 8px}
+.icon-btn{min-height:40px;border:1px solid transparent}
+.weather-refresh{min-height:0}
+.category-manager-actions button{min-height:32px!important}
+.recurring-actions button{min-height:36px!important}
+.monthly-report-nav button{padding:0 14px}
