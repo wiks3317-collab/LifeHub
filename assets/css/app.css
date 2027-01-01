@@ -240,6 +240,9 @@
 }
 
 
+/* 關閉連點兩下放大（保留捲動與雙指縮放） */
+html,body{touch-action:manipulation}
+
 /* Mobile correction pass: enforce 16px on form controls (iOS Safari focus zoom) */
 @media (max-width: 760px) {
   html { -webkit-text-size-adjust: 100%; }
