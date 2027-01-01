@@ -2253,3 +2253,26 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 /* 加油紀錄表單：加滿 checkbox 列 */
 .fuel-full-label{display:flex!important;align-items:center;gap:8px}
 .fuel-full-label input{width:auto;min-height:0}
+
+/* ===== PWA 頂部安全區（2027-01-01）=====
+   viewport-fit=cover 時內容延伸到狀態列／動態島底下：sticky 頂欄
+   以 padding-top 吃掉 safe-area-inset-top，高度同步加上同值，
+   內容區維持原高（桌面 68px／手機 60px），按鈕落在安全區下方；
+   背景改不透明並延伸覆蓋狀態列區。桌面 safe-area=0 不受影響。
+   左右 padding 一併納入 safe-area（橫向瀏海），保留桌面置中留白。
+   全螢幕 modal／offline-bar／右下重新整理鈕先前已處理 safe-area。 */
+:root[data-style] .topbar,.topbar{
+  height:calc(68px + env(safe-area-inset-top));
+  padding-top:env(safe-area-inset-top);
+  padding-left:max(22px,calc((100% - 1160px)/2),env(safe-area-inset-left));
+  padding-right:max(22px,calc((100% - 1160px)/2),env(safe-area-inset-right));
+  background:var(--panel);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+@media(max-width:760px){
+  :root[data-style] .topbar,.topbar{
+    height:calc(60px + env(safe-area-inset-top));
+    padding-left:max(12px,env(safe-area-inset-left));
+    padding-right:max(12px,env(safe-area-inset-right));
+  }
+}
