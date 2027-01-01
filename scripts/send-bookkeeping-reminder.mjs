@@ -1,5 +1,5 @@
 // 記帳提醒：排程每 5 分鐘執行，依每台裝置自訂的提醒時間檢查。
-// 家庭今天（Asia/Taipei）沒有任何收支紀錄、且現在是該裝置的提醒時間才推播。
+// 時間到就推播，不看當天是否已記帳（用戶 2027-01-01 指定）。
 // 由 GitHub Actions 排程執行；需要環境變數 FIREBASE_SERVICE_ACCOUNT（服務帳戶 JSON）。
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
@@ -41,9 +41,6 @@ for (const family of families.docs) {
     .map(t => ({ ...t, dueTime: t.token ? dueTimeOf(t) : null }))
     .filter(t => t.dueTime);
   if (!due.length) continue;
-  const txSnap = await family.ref.collection('transactions')
-    .where('date', '>=', today).where('date', '<', tomorrow).limit(1).get();
-  if (!txSnap.empty) { console.log(family.id, '今天已記帳，不提醒'); continue; }
   // 同一 token 只發一次（避免重複訂閱文件造成重複通知）
   const uniqueDue = [...new Map(due.map(t => [t.token, t])).values()];
   // 只用 data 傳送：帶 notification 會讓 FCM 自動顯示一次、SW 又顯示一次
