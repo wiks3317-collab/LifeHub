@@ -1,9 +1,9 @@
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import {collection,doc,getDoc,getDocs,addDoc,setDoc,updateDoc,deleteDoc,serverTimestamp,query,where,orderBy,limit,startAfter,getCountFromServer,getAggregateFromServer,sum,deleteField} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
-import {auth,db} from "./firebase-init.js?v=20270102r";
-import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20270102r";
-import {computeBalances,assetValue,isLinkedAsset,isAccountAsset} from "./account-link.js?v=20270102r";
-import {isLoanAsset,hasLoanTerms,monthlyPayment,nextSplit,remainingPeriods,addMonthsClamped,firstDueDate,loanState} from "./loan.js?v=20270102r";
+import {auth,db} from "./firebase-init.js?v=20270102s";
+import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20270102s";
+import {computeBalances,assetValue,isLinkedAsset,isAccountAsset} from "./account-link.js?v=20270102s";
+import {isLoanAsset,hasLoanTerms,monthlyPayment,nextSplit,remainingPeriods,addMonthsClamped,firstDueDate,loanState} from "./loan.js?v=20270102s";
 const $=id=>document.getElementById(id);
 let user=null,profileName="",families=[],familyId="",members=[],notes=[],assets=[],vehicles=[],vehicleServices=[],fuelLogs=[],shoppingItems=[],savingsGoals=[],pocketPlaces=[],editIds={note:"",asset:"",vehicle:"",savings:""};
 // 延遲載入狀態：首頁只載摘要（count/彙總/最近一筆），完整清單點開模組才抓，
@@ -537,7 +537,8 @@ const expandedStockGroups=new Set();
 const expandedInstitutionGroups=new Set();
 const expandedCategoryGroups=new Set();
 const institutionName=x=>String(x.institution||"").trim()||"未填機構";
-const stockGroupKey=x=>(x.market||"TW")+"|"+String(x.symbol||"").trim().toUpperCase()+"|"+stockCurrency(x)+"|"+assetOwnerKey(x); // 不同計價幣別分開合併，避免加權買價混幣
+const assetOwnerNames=items=>[...new Set(items.map(assetOwnerName))].join("、"); // 合併列涵蓋的擁有者名單（跨成員合併）
+const stockGroupKey=x=>(x.market||"TW")+"|"+String(x.symbol||"").trim().toUpperCase()+"|"+stockCurrency(x); // 跨擁有者合併；不同計價幣別分開，避免加權買價混幣
 function stockGroupStats(items){
  const shares=items.reduce((sum,x)=>sum+(Number(x.shares)||0),0);
  const costShares=items.filter(x=>Number(x.shares)>0&&stockBuyTotal(x)>0);
@@ -591,7 +592,7 @@ function filteredAssetRows(){
    return hit?{key:kind+"|"+cat,title:hit[2],order:sections.indexOf(hit)}:{key:kind+"|"+cat,title:cat+(kind==="liability"?"（負債）":""),order:sections.length};};
   const groups=new Map(),rows=[];
   for(const x of list){
-   const sec=sectionOf(x),inst=institutionName(x),key=sec.key+"|"+inst+"|"+assetOwnerKey(x);
+   const sec=sectionOf(x),inst=institutionName(x),key=sec.key+"|"+inst; // 跨成員合併：同分類同機構一列
    if(!groups.has(key)){const row={categoryGroup:true,key,items:[],name:inst,institution:inst,ownerName:assetOwnerName(x),category:x.category||"其他",kind:x.kind==="liability"?"liability":"asset",sectionKey:sec.key,sectionTitle:sec.title,sectionOrder:sec.order};groups.set(key,row);rows.push(row);}
    groups.get(key).items.push(x);
   }
@@ -613,7 +614,7 @@ function filteredAssetRows(){
  if(f.view==="institution"){
   const groups=new Map(),rows=[];
   for(const x of list){
-   const inst=institutionName(x),key=inst+"|"+assetOwnerKey(x);
+   const inst=institutionName(x),key=inst; // 跨成員合併：同機構一列
    if(!groups.has(key)){const row={institutionGroup:true,key,items:[],name:inst,institution:inst,ownerName:assetOwnerName(x)};groups.set(key,row);rows.push(row);}
    groups.get(key).items.push(x);
   }
@@ -735,7 +736,7 @@ function renderStockGroupCard(row){
  headBtn.append(title,amount);
  headBtn.addEventListener("click",()=>{if(expandedStockGroups.has(row.key))expandedStockGroups.delete(row.key);else expandedStockGroups.add(row.key);renderAssets();});
  const meta=document.createElement("small");
- meta.textContent="股票／基金・擁有者："+assetOwnerName(first)+"・"+(row.market==="US"?"美股":row.market==="FUND"?"基金":"台股")+" "+row.symbol+"・計價 "+st.currency;
+ meta.textContent="股票／基金・擁有者："+assetOwnerNames(items)+"・"+(row.market==="US"?"美股":row.market==="FUND"?"基金":"台股")+" "+row.symbol+"・計價 "+st.currency;
  const sm=document.createElement("small");
  sm.textContent="總股數 "+st.shares.toLocaleString()+" 股/單位・加權平均買價 "+fmtPrice(st.avgBuy,st.currency)+"・購入總計 "+fmtPrice(st.buyTotal,st.currency)+"・總成本 "+money(st.costTwd)+"・現價 "+fmtPrice(st.currentPrice,st.currency)+(st.priceSource?"（"+st.priceSource+"）":"")+"・總市值 "+money(st.value)+(st.profitAmount!==null?"・總損益 "+(st.profitAmount>=0?"+":"−")+money(Math.abs(st.profitAmount))+"（"+(st.profitPct>=0?"+":"")+st.profitPct.toFixed(2)+"%）":"");
  if(st.profitAmount!==null)sm.style.color=st.profitAmount>=0?"#d64545":"#2e9e5b";
@@ -761,7 +762,7 @@ function renderInstitutionGroupCard(row){
  headBtn.append(title,amount);
  headBtn.addEventListener("click",()=>{if(expandedInstitutionGroups.has(row.key))expandedInstitutionGroups.delete(row.key);else expandedInstitutionGroups.add(row.key);renderAssets();});
  const meta=document.createElement("small");
- meta.textContent="擁有者："+row.ownerName+"・資產小計 "+money(row.assetSubtotal)+"・負債小計 "+money(row.liabilitySubtotal)+"・淨額 "+money(row.net);
+ meta.textContent="擁有者："+assetOwnerNames(items)+"・資產小計 "+money(row.assetSubtotal)+"・負債小計 "+money(row.liabilitySubtotal)+"・淨額 "+money(row.net);
  card.append(headBtn,meta);
  if(expanded){
   const detail=document.createElement("div");detail.className="institution-group-detail";
@@ -782,7 +783,7 @@ function renderCategoryGroupCard(row){
  headBtn.append(title,amount);
  headBtn.addEventListener("click",()=>{if(expandedCategoryGroups.has(row.key))expandedCategoryGroups.delete(row.key);else expandedCategoryGroups.add(row.key);renderAssets();});
  const meta=document.createElement("small");
- meta.textContent=row.category+"・擁有者："+row.ownerName+"・合計 "+money(row.value);
+ meta.textContent=row.category+"・擁有者："+assetOwnerNames(items)+"・合計 "+money(row.value);
  card.append(headBtn,meta);
  if(row.profit){const sm=document.createElement("small");sm.style.fontWeight="700";
   sm.textContent=(row.category==="外幣"?"匯兌損益 ":"總損益 ")+(row.profit.amount>=0?"+":"−")+money(Math.abs(row.profit.amount))+(row.profit.pct!==null&&row.profit.pct!==undefined?"（"+(row.profit.pct>=0?"+":"")+row.profit.pct.toFixed(2)+"%）":"");
