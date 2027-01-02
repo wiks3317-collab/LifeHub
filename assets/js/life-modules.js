@@ -1,8 +1,8 @@
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {collection,doc,getDocs,addDoc,updateDoc,deleteDoc,serverTimestamp,query,where,orderBy,limit,startAfter,getCountFromServer,getAggregateFromServer,sum,deleteField} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import {auth,db} from "./firebase-init.js?v=20270102d";
-import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20270102d";
-import {computeBalances,assetValue,isLinkedAsset} from "./account-link.js?v=20270102d";
+import {auth,db} from "./firebase-init.js?v=20270102e";
+import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20270102e";
+import {computeBalances,assetValue,isLinkedAsset} from "./account-link.js?v=20270102e";
 const $=id=>document.getElementById(id);
 let user=null,profileName="",families=[],familyId="",members=[],notes=[],assets=[],vehicles=[],vehicleServices=[],fuelLogs=[],shoppingItems=[],savingsGoals=[],pocketPlaces=[],editIds={note:"",asset:"",vehicle:"",savings:""};
 // 延遲載入狀態：首頁只載摘要（count/彙總/最近一筆），完整清單點開模組才抓，
@@ -315,12 +315,10 @@ async function loadAssets(){const seq=nextLoaderSeq("assets"),uid=user?.uid,targ
  assetBalances=computeBalances(assets,linkedTxs);renderAssets();}
 
 // ── 資產分頁／篩選排序／報表 ──
-const ASSET_TABS={details:["assetTabDetails","assetViewDetails"],add:["assetTabAdd","assetViewAdd"],savings:["assetTabSavings","assetViewSavings"],report:["assetTabReport","assetViewReport"]};
+const ASSET_TABS={details:"assetViewDetails",add:"assetViewAdd",savings:"assetViewSavings",report:"assetViewReport"};
 function showAssetTab(name){
- for(const [key,[tabId,viewId]] of Object.entries(ASSET_TABS)){
-  const tab=$(tabId),view=$(viewId);if(!tab||!view)continue;
-  const on=key===name;tab.classList.toggle("is-active",on);tab.setAttribute("aria-selected",on?"true":"false");view.hidden=!on;
- }
+ for(const [key,viewId] of Object.entries(ASSET_TABS)){const view=$(viewId);if(view)view.hidden=key!==name;}
+ const sel=$("assetViewSelect");if(sel&&sel.value!==name)sel.value=name;
  if(name==="report")renderAssetReport();
 }
 const ASSET_FILTER_KEY="lifehub-asset-filter";
@@ -541,7 +539,7 @@ $("openAssetsButton").addEventListener("click",async()=>{showModal("assetsModal"
 $("openVehiclesButton").addEventListener("click",async()=>{showModal("vehiclesModal");try{await loadVehicles(true);}catch(e){say("vehiclesMessage","載入失敗："+(e.code||e.message),true);}});
 wireModal("notesModal","notesCloseButton","noteForm",()=>loadNotes(true),"notesRefreshButton");
 wireModal("assetsModal","assetsCloseButton","assetForm",loadAssets,"assetsRefreshButton");
-Object.entries(ASSET_TABS).forEach(([name,[tabId]])=>{$(tabId).addEventListener("click",()=>showAssetTab(name));});
+$("assetViewSelect").addEventListener("change",e=>showAssetTab(e.target.value));
 restoreAssetFilter();
 ["assetFilterKind","assetFilterCategory","assetFilterOwner","assetSort"].forEach(id=>{$(id).addEventListener("change",()=>{try{localStorage.setItem(ASSET_FILTER_KEY,JSON.stringify(assetFilterState()));}catch{}renderAssets();});});
 $("assetCancelButton").addEventListener("click",()=>{resetAsset();showAssetTab("details");});

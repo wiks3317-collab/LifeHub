@@ -2347,7 +2347,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 #assetsModal #assetForm{background:var(--bg)}
 #assetsModal #assetForm input,#assetsModal #assetForm select,#assetsModal #assetForm textarea{background:var(--panel)}
 
-/* 20270102d 資產分頁：明細篩選排序／新增／存錢目標／圓餅圖報表 */
+/* 20270102e 資產分頁：明細篩選排序／新增／存錢目標／圓餅圖報表 */
 #assetsModal .asset-tabs{flex-wrap:nowrap;margin:10px 0 12px}
 #assetsModal .asset-tabs::-webkit-scrollbar{display:none}
 #assetsModal .asset-tabs .notes-tab{flex:1 1 0;min-width:0;min-height:44px;white-space:nowrap;padding:10px 2px;font-size:14px}
