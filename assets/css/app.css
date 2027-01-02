@@ -2403,3 +2403,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .institution-group-detail{display:grid;gap:8px;margin-top:10px;padding:10px 0 2px 12px;border-left:3px solid var(--line)}
 .institution-group-detail .life-record>small{display:block;margin-top:4px;line-height:1.5}
 @media(max-width:760px){.institution-group-detail{padding-left:8px}}
+
+.asset-section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:16px 2px 4px;padding-bottom:6px;border-bottom:2px solid var(--line);font-size:15px}
+.asset-section-head span{color:var(--muted);font-size:13px;font-weight:700;white-space:nowrap}
+.category-group-card>small{display:block;margin-top:4px;line-height:1.5}

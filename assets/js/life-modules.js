@@ -1,9 +1,9 @@
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import {collection,doc,getDoc,getDocs,addDoc,setDoc,updateDoc,deleteDoc,serverTimestamp,query,where,orderBy,limit,startAfter,getCountFromServer,getAggregateFromServer,sum,deleteField} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
-import {auth,db} from "./firebase-init.js?v=20270102q";
-import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20270102q";
-import {computeBalances,assetValue,isLinkedAsset,isAccountAsset} from "./account-link.js?v=20270102q";
-import {isLoanAsset,hasLoanTerms,monthlyPayment,nextSplit,remainingPeriods,addMonthsClamped,firstDueDate,loanState} from "./loan.js?v=20270102q";
+import {auth,db} from "./firebase-init.js?v=20270102r";
+import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20270102r";
+import {computeBalances,assetValue,isLinkedAsset,isAccountAsset} from "./account-link.js?v=20270102r";
+import {isLoanAsset,hasLoanTerms,monthlyPayment,nextSplit,remainingPeriods,addMonthsClamped,firstDueDate,loanState} from "./loan.js?v=20270102r";
 const $=id=>document.getElementById(id);
 let user=null,profileName="",families=[],familyId="",members=[],notes=[],assets=[],vehicles=[],vehicleServices=[],fuelLogs=[],shoppingItems=[],savingsGoals=[],pocketPlaces=[],editIds={note:"",asset:"",vehicle:"",savings:""};
 // 延遲載入狀態：首頁只載摘要（count/彙總/最近一筆），完整清單點開模組才抓，
@@ -510,14 +510,14 @@ function showAssetTab(name){
  const sel=$("assetViewSelect");if(sel&&sel.value!==name)sel.value=name;
  if(name==="report")renderAssetReport();
 }
-const ASSET_FILTER_KEY="lifehub-asset-filter";
+const ASSET_FILTER_KEY="lifehub-asset-filter-v2";
 function assetFilterState(){
  let saved={};try{saved=JSON.parse(localStorage.getItem(ASSET_FILTER_KEY)||"{}");}catch{}
- return {view:$("assetGroupView")?.value||saved.view||"detail",kind:$("assetFilterKind")?.value||saved.kind||"all",category:$("assetFilterCategory")?.value||saved.category||"all",owner:$("assetFilterOwner")?.value||saved.owner||"all",sort:$("assetSort")?.value||saved.sort||"amount-desc"};
+ return {view:$("assetGroupView")?.value||saved.view||"category-institution",kind:$("assetFilterKind")?.value||saved.kind||"all",category:$("assetFilterCategory")?.value||saved.category||"all",owner:$("assetFilterOwner")?.value||saved.owner||"all",sort:$("assetSort")?.value||saved.sort||"amount-desc"};
 }
 function restoreAssetFilter(){
  let saved={};try{saved=JSON.parse(localStorage.getItem(ASSET_FILTER_KEY)||"{}");}catch{}
- if(saved.view)$("assetGroupView").value=saved.view;
+ if(["category-institution","institution","detail"].includes(saved.view))$("assetGroupView").value=saved.view;
  if(saved.kind)$("assetFilterKind").value=saved.kind;
  if(saved.category)$("assetFilterCategory").value=saved.category;
  if(saved.sort)$("assetSort").value=saved.sort;
@@ -535,6 +535,7 @@ function populateAssetOwnerFilter(selected){
 }
 const expandedStockGroups=new Set();
 const expandedInstitutionGroups=new Set();
+const expandedCategoryGroups=new Set();
 const institutionName=x=>String(x.institution||"").trim()||"未填機構";
 const stockGroupKey=x=>(x.market||"TW")+"|"+String(x.symbol||"").trim().toUpperCase()+"|"+stockCurrency(x)+"|"+assetOwnerKey(x); // 不同計價幣別分開合併，避免加權買價混幣
 function stockGroupStats(items){
@@ -580,6 +581,35 @@ function sortAssetRows(rows,sort){
 function filteredAssetRows(){
  const f=assetFilterState();
  const list=assets.filter(x=>(f.kind==="all"||x.kind===f.kind)&&(f.category==="all"||(x.category||"其他")===f.category)&&(f.owner==="all"||assetOwnerKey(x)===f.owner));
+ if(f.view==="category-institution"){
+  const sections=[
+   ["asset","銀行存款","銀行存款"],["asset","現金","現金"],["asset","外幣","外幣"],["asset","股票／基金","股票／基金"],
+   ["asset","房屋","房屋"],["asset","汽車","汽車"],["asset","其他","其他資產"],
+   ["liability","貸款","貸款（負債）"],["liability","信用卡未繳","信用卡未繳"],["liability","外幣","外幣負債"],["liability","其他","其他負債"]];
+  const sectionOf=x=>{const kind=x.kind==="liability"?"liability":"asset",cat=x.category||"其他";
+   const hit=sections.find(([k,c])=>k===kind&&c===cat);
+   return hit?{key:kind+"|"+cat,title:hit[2],order:sections.indexOf(hit)}:{key:kind+"|"+cat,title:cat+(kind==="liability"?"（負債）":""),order:sections.length};};
+  const groups=new Map(),rows=[];
+  for(const x of list){
+   const sec=sectionOf(x),inst=institutionName(x),key=sec.key+"|"+inst+"|"+assetOwnerKey(x);
+   if(!groups.has(key)){const row={categoryGroup:true,key,items:[],name:inst,institution:inst,ownerName:assetOwnerName(x),category:x.category||"其他",kind:x.kind==="liability"?"liability":"asset",sectionKey:sec.key,sectionTitle:sec.title,sectionOrder:sec.order};groups.set(key,row);rows.push(row);}
+   groups.get(key).items.push(x);
+  }
+  rows.forEach(row=>{
+   row.value=row.items.reduce((sum,x)=>sum+assetDisplayValue(x),0);
+   row.updated=Math.max(...row.items.map(assetUpdatedMs));
+   const profits=row.category==="股票／基金"?row.items.map(assetProfit).filter(Boolean):row.category==="外幣"?row.items.map(foreignProfit).filter(Boolean):[];
+   if(profits.length){const amount=profits.reduce((sum,pf)=>sum+pf.amount,0);
+    const cost=row.category==="股票／基金"?profits.reduce((sum,pf)=>sum+(pf.costTwd||0),0):profits.reduce((sum,pf)=>sum+(pf.cost||0),0);
+    row.profit={amount,pct:cost>0?amount/cost*100:null};}
+   else row.profit=null;
+  });
+  const bySection=new Map();
+  rows.forEach(row=>{if(!bySection.has(row.sectionKey))bySection.set(row.sectionKey,[]);bySection.get(row.sectionKey).push(row);});
+  const ordered=[...bySection.values()].sort((a,b)=>a[0].sectionOrder-b[0].sectionOrder||a[0].sectionTitle.localeCompare(b[0].sectionTitle,"zh-TW"))
+   .flatMap(secRows=>sortAssetRows(secRows,f.sort));
+  return {rows:ordered,itemCount:list.length,view:f.view};
+ }
  if(f.view==="institution"){
   const groups=new Map(),rows=[];
   for(const x of list){
@@ -741,16 +771,50 @@ function renderInstitutionGroupCard(row){
  }
  return card;
 }
+function renderCategoryGroupCard(row){
+ const items=row.items;
+ const card=document.createElement("article");card.className="life-record category-group-card";
+ const headBtn=document.createElement("button");headBtn.type="button";headBtn.className="stock-group-head";
+ const expanded=expandedCategoryGroups.has(row.key);
+ headBtn.setAttribute("aria-expanded",expanded?"true":"false");
+ const title=document.createElement("strong");title.textContent=(expanded?"▾ ":"▸ ")+row.institution+"（合併 "+items.length+" 筆）";
+ const amount=document.createElement("strong");amount.textContent=(row.kind==="liability"?"負債 ":"資產 ")+money(row.value);
+ headBtn.append(title,amount);
+ headBtn.addEventListener("click",()=>{if(expandedCategoryGroups.has(row.key))expandedCategoryGroups.delete(row.key);else expandedCategoryGroups.add(row.key);renderAssets();});
+ const meta=document.createElement("small");
+ meta.textContent=row.category+"・擁有者："+row.ownerName+"・合計 "+money(row.value);
+ card.append(headBtn,meta);
+ if(row.profit){const sm=document.createElement("small");sm.style.fontWeight="700";
+  sm.textContent=(row.category==="外幣"?"匯兌損益 ":"總損益 ")+(row.profit.amount>=0?"+":"−")+money(Math.abs(row.profit.amount))+(row.profit.pct!==null&&row.profit.pct!==undefined?"（"+(row.profit.pct>=0?"+":"")+row.profit.pct.toFixed(2)+"%）":"");
+  sm.style.color=row.profit.amount>=0?"#d64545":"#2e9e5b";card.append(sm);}
+ if(expanded){
+  const detail=document.createElement("div");detail.className="institution-group-detail";
+  const dh=document.createElement("small");dh.className="stock-group-detail-title";dh.textContent="細項明細（"+items.length+" 筆）";detail.append(dh);
+  sortAssetRows(buildDetailRows(items,row.key+"|"),"amount-desc").forEach(r=>detail.append(r.group&&r.items.length>1?renderStockGroupCard(r):renderSingleAssetCard(r.items[0])));
+  card.append(detail);
+ }
+ return card;
+}
 function renderAssets(){
  const host=$("assetsList");host.replaceChildren();let a=0,l=0;assets.forEach(x=>{const val=assetDisplayValue(x);if(x.kind==="liability")l+=val;else a+=val;});
  populateAssetOwnerFilter(assetFilterState().owner);
  const {rows,itemCount,view}=filteredAssetRows();let subA=0,subL=0;
+ let lastSection="";
  rows.forEach(row=>{
   row.items.forEach(x=>{const val=assetDisplayValue(x);if(x.kind==="liability")subL+=val;else subA+=val;});
-  host.append(row.institutionGroup?renderInstitutionGroupCard(row):row.group&&row.items.length>1?renderStockGroupCard(row):renderSingleAssetCard(row.items[0]));
+  if(row.categoryGroup&&row.sectionKey!==lastSection){
+   lastSection=row.sectionKey;
+   const secRows=rows.filter(r=>r.sectionKey===lastSection);
+   const secTotal=secRows.reduce((sum,r)=>sum+r.value,0),secCount=secRows.reduce((sum,r)=>sum+r.items.length,0);
+   const head=document.createElement("div");head.className="asset-section-head";
+   const t=document.createElement("strong");t.textContent=row.sectionTitle;
+   const v=document.createElement("span");v.textContent=(row.kind==="liability"?"負債小計 ":"小計 ")+money(secTotal)+"・"+secCount+" 筆";
+   head.append(t,v);host.append(head);
+  }
+  host.append(row.categoryGroup?renderCategoryGroupCard(row):row.institutionGroup?renderInstitutionGroupCard(row):row.group&&row.items.length>1?renderStockGroupCard(row):renderSingleAssetCard(row.items[0]));
  });
  $("assetTotal").textContent=money(a);$("liabilityTotal").textContent=money(l);$("netWorthTotal").textContent=money(a-l);updateAssetsHomeSummary(a,l);
- const sumEl=$("assetFilterSummary");if(sumEl)sumEl.textContent="顯示 "+rows.length+(view==="institution"?" 個機構列":" 列")+"（"+itemCount+" 筆）／"+assets.length+" 筆・資產小計 "+money(subA)+(subL?"・負債小計 "+money(subL):"");
+ const sumEl=$("assetFilterSummary");if(sumEl)sumEl.textContent="顯示 "+rows.length+(view==="detail"?" 列":" 個機構列")+"（"+itemCount+" 筆）／"+assets.length+" 筆・資產小計 "+money(subA)+(subL?"・負債小計 "+money(subL):"");
  if(!assets.length)host.innerHTML='<p class="life-empty">'+(assetsLoaded?"尚未建立家庭資產或負債紀錄。":"開啟資產總覽後載入。")+'</p>';
  else if(!rows.length)host.innerHTML='<p class="life-empty">沒有符合篩選條件的紀錄。</p>';
  if(!$("assetViewReport")?.hidden)renderAssetReport();
