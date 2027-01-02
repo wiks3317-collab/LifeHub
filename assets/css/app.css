@@ -2388,3 +2388,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 }
 
 .loan-progress{margin:6px 0 2px}.loan-report-row{padding:10px 0;border-bottom:1px solid var(--line)}.loan-report-row:last-of-type{border-bottom:0}.loan-report-row small{color:var(--muted)}
+/* 20270102o 資產編輯彈窗（表單搬移共用） */
+.asset-edit-modal{z-index:1100}
+.asset-edit-panel{width:min(760px,100%);max-height:calc(100dvh - 40px);overflow:auto;overscroll-behavior:contain}
+#assetEditFormHost #assetForm{border:1px solid var(--line);border-radius:var(--radius-card);padding:14px;margin:0;background:var(--bg)}
+#assetEditFormHost #assetForm input,#assetEditFormHost #assetForm select,#assetEditFormHost #assetForm textarea{background:var(--panel)}
+@media(max-width:760px){
+ .asset-edit-modal{padding:0}
+ .asset-edit-panel{width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0;padding:calc(14px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom))}
+}

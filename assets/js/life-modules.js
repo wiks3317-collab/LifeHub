@@ -1,9 +1,9 @@
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import {collection,doc,getDoc,getDocs,addDoc,setDoc,updateDoc,deleteDoc,serverTimestamp,query,where,orderBy,limit,startAfter,getCountFromServer,getAggregateFromServer,sum,deleteField} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
-import {auth,db} from "./firebase-init.js?v=20270102n";
-import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20270102n";
-import {computeBalances,assetValue,isLinkedAsset,isAccountAsset} from "./account-link.js?v=20270102n";
-import {isLoanAsset,hasLoanTerms,monthlyPayment,nextSplit,remainingPeriods,addMonthsClamped,firstDueDate,loanState} from "./loan.js?v=20270102n";
+import {auth,db} from "./firebase-init.js?v=20270102o";
+import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20270102o";
+import {computeBalances,assetValue,isLinkedAsset,isAccountAsset} from "./account-link.js?v=20270102o";
+import {isLoanAsset,hasLoanTerms,monthlyPayment,nextSplit,remainingPeriods,addMonthsClamped,firstDueDate,loanState} from "./loan.js?v=20270102o";
 const $=id=>document.getElementById(id);
 let user=null,profileName="",families=[],familyId="",members=[],notes=[],assets=[],vehicles=[],vehicleServices=[],fuelLogs=[],shoppingItems=[],savingsGoals=[],pocketPlaces=[],editIds={note:"",asset:"",vehicle:"",savings:""};
 // 延遲載入狀態：首頁只載摘要（count/彙總/最近一筆），完整清單點開模組才抓，
@@ -245,10 +245,13 @@ async function saveNote(e){e.preventDefault();if(!familyId)return say("notesMess
 function resetNote(){editIds.note="";$("noteForm").reset();$("noteSaveButton").textContent="新增記事";$("noteCancelButton").hidden=true;}
 // ── 股票／基金現價（用戶 stock repo data 分支，開啟時抓＋每60秒刷新）──
 const STOCK_DATA_BASE="https://raw.githubusercontent.com/wiks3317-collab/stock/data/";
-let quoteMap=null,usdTwd=null,quoteFetchedAt=0,assetPriceTimer=null,formPriceManual=false,formPriceMeta={source:"",updatedAt:0};
+let quoteMap=null,usdTwd=null,fxMap=new Map(),quoteFetchedAt=0,assetPriceTimer=null,formPriceManual=false,formPriceMeta={source:"",updatedAt:0},formRateManual=false,formRateMeta={source:"",updatedAt:0};
+const FOREIGN_CURRENCIES=["USD","EUR","JPY","GBP","AUD","CAD","NZD","CHF","CNY","HKD","KRW","SGD","THB","MYR","PHP","IDR","VND","INR","MOP"];
+const isForeignAsset=x=>x&&x.category==="外幣"&&x.currency;
+const fmtRate=n=>Number(n).toLocaleString("zh-TW",{maximumFractionDigits:6});
 const isStockAsset=x=>x&&x.category==="股票／基金"&&x.symbol;
 const assetFx=x=>x.market==="US"?(usdTwd||33):1;
-function assetValueTwd(x){if(isStockAsset(x)&&Number(x.shares)>0&&Number(x.currentPrice)>0)return Math.round(Number(x.shares)*Number(x.currentPrice)*assetFx(x));return Number(x.amount)||0;}
+function assetValueTwd(x){if(isForeignAsset(x)&&Number(x.foreignAmount)>0&&Number(x.exchangeRate)>0)return Math.round(Number(x.foreignAmount)*Number(x.exchangeRate));if(isStockAsset(x)&&Number(x.shares)>0&&Number(x.currentPrice)>0)return Math.round(Number(x.shares)*Number(x.currentPrice)*assetFx(x));return Number(x.amount)||0;}
 function assetProfit(x){const sh=Number(x.shares),buy=Number(x.buyPrice),cur=Number(x.currentPrice);if(!(sh>0&&buy>0&&cur>0))return null;const fx=assetFx(x);return{amount:Math.round((cur-buy)*sh*fx),pct:(cur/buy-1)*100};}
 const fmtPrice=(n,market)=>(market==="US"?"US$":"NT$")+Number(n).toLocaleString("zh-TW",{maximumFractionDigits:4});
 async function fetchQuotes(force=false){
@@ -261,8 +264,9 @@ async function fetchQuotes(force=false){
  for(const m of ["TW","US"]){const arr=uniData[m];if(Array.isArray(arr))for(const x of arr){if(Array.isArray(x)&&x[0]&&Number(x[7])>0)map.set(m+String(x[0]).toUpperCase(),{price:Number(x[7]),name:x[1]||"",source:"收盤快照",updatedAt:Date.parse(x[10]||"")||0});}}
  const liveData=live?.data||live?.quotes||live||{};
  for(const [k,v] of Object.entries(liveData)){if(v&&Number(v.p)>0){const key=k.toUpperCase(),t=Date.parse(String(v.ft||"").replace(" ","T"))||Number(v.ft)||0,old=map.get(key);if(!old||t>=old.updatedAt)map.set(key,{price:Number(v.p),name:v.n||v.name||old?.name||"",source:"盤中即時",updatedAt:t||Date.now()});}}
- const fxItem=mkt?.data?.items?.find(i=>i[0]==="USDTWD=X");
- if(fxItem&&Number(fxItem[4])>0)usdTwd=Number(fxItem[4]);
+ const fxItems=mkt?.data?.items||[];
+ for(const i of fxItems){const m=Array.isArray(i)&&String(i[0]).match(/^([A-Z]{3})TWD=X$/);if(m&&Number(i[4])>0)fxMap.set(m[1],{rate:Number(i[4]),name:i[1]||m[1],source:"市場匯率",updatedAt:Date.now()});}
+ if(fxMap.has("USD"))usdTwd=fxMap.get("USD").rate;
  if(map.size){quoteMap=map;quoteFetchedAt=Date.now();}
  return quoteMap;
 }
@@ -273,8 +277,11 @@ async function refreshAssetPrices(persist=true){
  for(const x of assets){if(!isStockAsset(x)||x.priceSource==="手動")continue;const q=lookupQuote(x.market,x.symbol);if(!q)continue;
   if(Math.abs((Number(x.currentPrice)||0)-q.price)>1e-9||x.priceSource!==q.source){x.currentPrice=q.price;x.priceSource=q.source;x.priceUpdatedAt=q.updatedAt||Date.now();x.amount=assetValueTwd(x);changed=true;
    if(persist&&familyId&&x.id)updateDoc(doc(db,"families",familyId,"assets",x.id),{currentPrice:x.currentPrice,priceSource:x.priceSource,priceUpdatedAt:x.priceUpdatedAt,amount:x.amount,updatedBy:user.uid,updatedAt:serverTimestamp()}).catch(()=>{});}}
+ for(const x of assets){if(!isForeignAsset(x)||x.rateSource==="手動")continue;const q=fxMap.get(x.currency);if(!q)continue;
+  if(Math.abs((Number(x.exchangeRate)||0)-q.rate)>1e-9||x.rateSource!==q.source){x.exchangeRate=q.rate;x.rateSource=q.source;x.rateUpdatedAt=q.updatedAt;x.amount=assetValueTwd(x);changed=true;
+   if(persist&&familyId&&x.id)updateDoc(doc(db,"families",familyId,"assets",x.id),{exchangeRate:x.exchangeRate,rateSource:x.rateSource,rateUpdatedAt:x.rateUpdatedAt,amount:x.amount,updatedBy:user.uid,updatedAt:serverTimestamp()}).catch(()=>{});}}
  if(changed||quoteMap)renderAssets();
- updateStockFormFromQuote(false);
+ updateStockFormFromQuote(false);updateForeignFormFromRate(false);
 }
 function startAssetPriceTimer(){stopAssetPriceTimer();refreshAssetPrices();assetPriceTimer=setInterval(()=>{if(!document.hidden&&!$("assetsModal").hidden)refreshAssetPrices();},60000);}
 function stopAssetPriceTimer(){if(assetPriceTimer){clearInterval(assetPriceTimer);assetPriceTimer=null;}}
@@ -307,6 +314,8 @@ function updateLoanPreview(){
  }else info.textContent="本息攤還：到還款日開啟 LifeHub 自動產生還款紀錄，利息計支出、本金扣負債、扣款帳戶扣全額。";
 }
 function toggleStockFields(){const on=$("assetCategory").value==="股票／基金";$("assetStockFields").hidden=!on;if(on)updateStockPreview();
+ const foreignOn=$("assetCategory").value==="外幣";
+ $("assetForeignFields").hidden=!foreignOn;if(foreignOn)updateForeignPreview();
  const loanOn=$("assetKind").value==="liability"&&$("assetCategory").value==="貸款";
  $("assetLoanFields").hidden=!loanOn;
  if(loanOn){populateLoanAccounts($("loanAccount").value);if(!$("loanStartDate").value)$("loanStartDate").value=new Date().toLocaleDateString("sv-SE");if(!$("loanPayDay").value)$("loanPayDay").value=new Date().getDate();updateLoanPreview();}
@@ -334,6 +343,22 @@ async function updateStockFormFromQuote(forceFetch=true){
   if(q.name&&!$("assetName").value.trim())$("assetName").value=q.name;}
  else if(!q&&!formPriceManual)$("assetStockInfo").textContent="查不到代號 "+symbol+" 的自動現價，請確認代號或手動填現價。";
  updateStockPreview();
+}
+function updateForeignPreview(){
+ const cur=$("assetCurrency").value,amt=Number($("assetForeignAmount").value),rate=Number($("assetExchangeRate").value);
+ const info=$("assetForeignInfo");
+ if(amt>0&&rate>0){const twd=Math.round(amt*rate);$("assetAmount").value=twd;
+  info.textContent=cur+" "+amt.toLocaleString("zh-TW",{maximumFractionDigits:2})+" × 匯率 "+fmtRate(rate)+" ＝ 台幣價值 "+money(twd)+(formRateMeta.source?"・匯率來源："+formRateMeta.source+(formRateMeta.updatedAt?"・"+new Date(formRateMeta.updatedAt).toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):""):"");
+ }else info.textContent="輸入外幣金額後自動抓匯率換算台幣價值；抓不到可手動填匯率。";
+}
+async function updateForeignFormFromRate(forceFetch=true){
+ if($("assetCategory").value!=="外幣")return;
+ const cur=$("assetCurrency").value;
+ if(forceFetch){try{await fetchQuotes(true);}catch{}}
+ const q=fxMap.get(cur);
+ if(q&&!formRateManual){$("assetExchangeRate").value=q.rate;formRateMeta={source:q.source,updatedAt:q.updatedAt};}
+ else if(!q&&!formRateManual)$("assetForeignInfo").textContent="查不到 "+cur+" 自動匯率，請手動填匯率。";
+ updateForeignPreview();
 }
 async function loadAssets(){const seq=nextLoaderSeq("assets"),uid=user?.uid,targetFamilyId=familyId;if(!targetFamilyId){assets=[];linkedTxs=[];assetBalances=new Map();return renderAssets();}
  const s=await getDocs(query(collection(db,"families",targetFamilyId,"assets"),orderBy("updatedAt","desc")));
@@ -512,6 +537,9 @@ function renderAssetReport(){
  const group=(list,keyFn)=>{const m=new Map();list.forEach(x=>{const k=keyFn(x);m.set(k,(m.get(k)||0)+Math.max(0,assetDisplayValue(x)));});return [...m.entries()].map(([name,value])=>({name,value}));};
  const assetList=assets.filter(x=>x.kind!=="liability"),liabList=assets.filter(x=>x.kind==="liability");
  renderDonut("assetReportCategoryChart","assetReportCategoryLegend",group(assetList,x=>x.category||"其他"),"尚無資產資料。");
+ const currencyMap=new Map();
+ assetList.filter(isForeignAsset).forEach(x=>{const cur=currencyMap.get(x.currency)||{name:x.currency,value:0};cur.value+=Math.max(0,assetDisplayValue(x));currencyMap.set(x.currency,cur);});
+ renderDonut("assetReportCurrencyChart","assetReportCurrencyLegend",[...currencyMap.values()],"尚無外幣資料。",assetList.reduce((sum,x)=>sum+Math.max(0,assetDisplayValue(x)),0));
  renderDonut("assetReportOwnerChart","assetReportOwnerLegend",group(assetList,x=>assetOwnerName(x)),"尚無資產資料。");
  const stockMap=new Map();
  assetList.filter(isStockAsset).forEach(x=>{const key=(x.market||"TW")+"|"+String(x.symbol).trim().toUpperCase();const cur=stockMap.get(key)||{name:String(x.symbol).trim().toUpperCase()+" "+(x.name||""),value:0};cur.value+=Math.max(0,assetDisplayValue(x));stockMap.set(key,cur);});
@@ -549,6 +577,7 @@ function renderSingleAssetCard(x){
  card.append(top,meta);
  if(isLinkedAsset(x)){const sm=document.createElement("small");const b=assetBalances.get(x.id);sm.textContent=b&&b.linked?("🔗 記帳連動・起始 "+money(b.opening)+"（"+x.openingDate+"）・本月進 "+money(b.monthIn)+"／出 "+money(b.monthOut)):"尚未啟用連動：編輯儲存起始餘額後，記帳會自動更新餘額";sm.style.fontWeight="700";card.append(sm);}
  if(isStockAsset(x)){const sm=document.createElement("small");const pf=assetProfit(x);sm.textContent=assetStockMetaText(x);if(pf)sm.style.color=pf.amount>=0?"#d64545":"#2e9e5b";sm.style.fontWeight="700";card.append(sm);}
+ if(isForeignAsset(x)){const sm=document.createElement("small");sm.style.fontWeight="700";sm.textContent="💱 "+x.currency+" "+Number(x.foreignAmount||0).toLocaleString("zh-TW",{maximumFractionDigits:2})+"・匯率 "+fmtRate(x.exchangeRate||0)+(x.rateSource?"（"+x.rateSource+(x.rateUpdatedAt?" "+new Date(x.rateUpdatedAt).toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):"")+"）":"")+"・台幣價值 "+money(val);card.append(sm);}
  if(hasLoanTerms(x)){const st=loanStates.get(x.id)||loanState(x,linkedTxs);
   const sm=document.createElement("small");sm.style.fontWeight="700";
   sm.textContent=st.balance>0?("🏦 剩餘本金 "+money(st.balance)+"・月付 "+money(st.payment)+"・下一期 "+st.nextDue+"（本金 "+money(st.nextSplit.principalPart)+"＋利息 "+money(st.nextSplit.interestPart)+"）・已繳 "+st.paidPeriods+" 期／剩 "+st.periodsLeft+" 期・預計還清 "+st.payoffDate+"・已繳利息 "+money(st.interestPaid)):"🏦 貸款已還清・已繳利息 "+money(st.interestPaid);
@@ -601,16 +630,27 @@ function renderAssets(){
  else if(!rows.length)host.innerHTML='<p class="life-empty">沒有符合篩選條件的紀錄。</p>';
  if(!$("assetViewReport")?.hidden)renderAssetReport();
 }
-function editAsset(x){editIds.asset=x.id;populateAssetOwners(x.ownerUid||x.createdBy||user?.uid||"");$("assetName").value=x.name;$("assetKind").value=x.kind;$("assetCategory").value=x.category||"其他";$("assetAmount").value=x.amount;$("assetInstitution").value=x.institution||"";$("assetNote").value=x.note||"";$("assetMarket").value=x.market||"TW";$("assetSymbol").value=x.symbol||"";$("assetShares").value=x.shares??"";$("assetBuyPrice").value=x.buyPrice??"";$("assetCurrentPrice").value=x.currentPrice??"";$("assetOpeningBalance").value=x.openingBalance??x.amount??"";$("assetOpeningDate").value=x.openingDate||"";formPriceManual=x.priceSource==="手動";formPriceMeta={source:x.priceSource||"",updatedAt:x.priceUpdatedAt||0};
+function closeAssetEdit(cancel=false){
+ const modal=$("assetEditModal");if(modal.hidden)return;
+ modal.hidden=true;
+ const home=$("assetFormHome");if(home&&$("assetForm").parentElement!==home.parentElement)home.after($("assetForm"));
+ if(cancel){resetAsset();showAssetTab("details");}
+}
+function editAsset(x){editIds.asset=x.id;populateAssetOwners(x.ownerUid||x.createdBy||user?.uid||"");$("assetName").value=x.name;$("assetKind").value=x.kind;$("assetCategory").value=x.category||"其他";$("assetAmount").value=x.amount;$("assetInstitution").value=x.institution||"";$("assetNote").value=x.note||"";$("assetMarket").value=x.market||"TW";$("assetSymbol").value=x.symbol||"";$("assetShares").value=x.shares??"";$("assetBuyPrice").value=x.buyPrice??"";$("assetCurrentPrice").value=x.currentPrice??"";$("assetOpeningBalance").value=x.openingBalance??x.amount??"";$("assetOpeningDate").value=x.openingDate||"";formPriceManual=x.priceSource==="手動";formPriceMeta={source:x.priceSource||"",updatedAt:x.priceUpdatedAt||0};$("assetCurrency").value=FOREIGN_CURRENCIES.includes(x.currency)?x.currency:"USD";$("assetForeignAmount").value=x.foreignAmount??"";$("assetExchangeRate").value=x.exchangeRate??"";formRateManual=x.rateSource==="手動";formRateMeta={source:x.rateSource||"",updatedAt:x.rateUpdatedAt||0};
  editingLoanOriginal=hasLoanTerms(x)?{...x}:null;
  $("loanPrincipal").value=x.loanPrincipal??"";$("loanRate").value=x.loanRate??"";$("loanTermMonths").value=x.loanTermMonths??"";$("loanPayDay").value=x.loanPayDay??"";$("loanStartDate").value=x.loanStartDate||"";$("loanBalance").value=hasLoanTerms(x)?(loanStates.get(x.id)?.balance??x.loanBalance??x.amount):(x.amount??"");$("loanPaidPeriods").value=hasLoanTerms(x)?(loanStates.get(x.id)?.paidPeriods??x.loanPaidPeriods??0):"";$("loanMonthlyPaymentInput").value=x.loanMonthlyPayment??"";
- toggleStockFields();populateLoanAccounts(x.loanAccountId||"");updateStockPreview();updateLoanPreview();$("assetSaveButton").textContent="儲存修改";$("assetCancelButton").hidden=false;showAssetTab("add");}
+ toggleStockFields();populateLoanAccounts(x.loanAccountId||"");updateStockPreview();updateLoanPreview();updateForeignPreview();$("assetSaveButton").textContent="儲存修改";$("assetCancelButton").hidden=false;$("assetFormTitle").textContent="編輯資產／負債";$("assetEditFormHost").append($("assetForm"));$("assetEditModal").hidden=false;$("assetEditModal").querySelector(".asset-edit-panel").scrollTop=0;}
 async function saveAsset(e){e.preventDefault();if(!familyId)return say("assetsMessage","請先建立或加入家庭空間。",true);const amount=Number($("assetAmount").value);if(!Number.isFinite(amount)||amount<0)return say("assetsMessage","請輸入有效金額。",true);const ownerUid=$("assetOwner").value||user.uid;const payload={name:$("assetName").value.trim(),kind:$("assetKind").value,category:$("assetCategory").value,amount,institution:$("assetInstitution").value.trim(),note:$("assetNote").value.trim(),ownerUid,ownerName:memberDisplayName(ownerUid,ownerUid===user.uid?(profileName||user.displayName||"家庭成員"):"家庭成員"),updatedBy:user.uid,updatedAt:serverTimestamp()};if(!payload.name)return;
  if(payload.category==="股票／基金"){const market=$("assetMarket").value,symbol=$("assetSymbol").value.trim().toUpperCase(),shares=Number($("assetShares").value),buyPrice=Number($("assetBuyPrice").value),currentPrice=Number($("assetCurrentPrice").value);
   if(!symbol||!(shares>0)||!(buyPrice>=0)||!(currentPrice>0))return say("assetsMessage","股票／基金請填代號、股數、購買價格與現價（現價可按立即抓現價或手動填）。",true);
   Object.assign(payload,{market,symbol,shares,buyPrice,currentPrice,priceSource:formPriceManual||market==="FUND"?"手動":(formPriceMeta.source||"手動"),priceUpdatedAt:formPriceMeta.updatedAt||Date.now()});
   payload.amount=assetValueTwd(payload);
  }else if(editIds.asset){Object.assign(payload,{market:deleteField(),symbol:deleteField(),shares:deleteField(),buyPrice:deleteField(),currentPrice:deleteField(),priceSource:deleteField(),priceUpdatedAt:deleteField()});}
+ if(payload.category==="外幣"){const currency=$("assetCurrency").value,foreignAmount=Number($("assetForeignAmount").value),exchangeRate=Number($("assetExchangeRate").value);
+  if(!FOREIGN_CURRENCIES.includes(currency)||!(foreignAmount>0)||!(exchangeRate>0))return say("assetsMessage","外幣請選幣別、填外幣金額與匯率（匯率可按立即抓匯率或手動填）。",true);
+  Object.assign(payload,{currency,foreignAmount,exchangeRate,rateSource:formRateManual?"手動":(formRateMeta.source||"手動"),rateUpdatedAt:formRateMeta.updatedAt||Date.now()});
+  payload.amount=Math.round(foreignAmount*exchangeRate);
+ }else if(editIds.asset){Object.assign(payload,{currency:deleteField(),foreignAmount:deleteField(),exchangeRate:deleteField(),rateSource:deleteField(),rateUpdatedAt:deleteField()});}
  const isLoan=payload.kind==="liability"&&payload.category==="貸款";
  if(isLoan){
   const principal=Math.round(Number($("loanPrincipal").value)),rate=Number($("loanRate").value),term=Math.round(Number($("loanTermMonths").value)),payDay=Math.round(Number($("loanPayDay").value)),start=$("loanStartDate").value;
@@ -627,8 +667,8 @@ async function saveAsset(e){e.preventDefault();if(!familyId)return say("assetsMe
   if(!Number.isFinite(ob)||!/^\d{4}-\d{2}-\d{2}$/.test(od))return say("assetsMessage","帳戶請填起始餘額與起始日期，之後記帳自動連動餘額。",true);
   payload.openingBalance=ob;payload.openingDate=od;payload.amount=ob;
  }else if(editIds.asset){Object.assign(payload,{openingBalance:deleteField(),openingDate:deleteField()});}
- const wasEditing=!!editIds.asset;try{if(editIds.asset)await updateDoc(doc(db,"families",familyId,"assets",editIds.asset),payload);else await addDoc(familyCol("assets"),{...payload,createdBy:user.uid,createdByName:profileName||user.displayName||"家庭成員",createdAt:serverTimestamp()});resetAsset();await loadAssets();say("assetsMessage",wasEditing?"資產資料已更新。":"資產資料已新增。");{let el=document.getElementById("lifeToast");if(!el){el=document.createElement("div");el.id="lifeToast";el.className="life-toast";document.body.append(el);}el.textContent=wasEditing?"✅ 更新成功":"✅ 新增成功";el.classList.add("show");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("show"),2200);}}catch(err){say("assetsMessage","儲存失敗："+(err.code||err.message),true);}}
-function resetAsset(){editIds.asset="";editingLoanOriginal=null;$("assetForm").reset();populateAssetOwners(user?.uid||"");$("assetKind").value="asset";formPriceManual=false;formPriceMeta={source:"",updatedAt:0};toggleStockFields();$("assetSaveButton").textContent="新增紀錄";$("assetCancelButton").hidden=true;}
+ const wasEditing=!!editIds.asset;try{if(editIds.asset)await updateDoc(doc(db,"families",familyId,"assets",editIds.asset),payload);else await addDoc(familyCol("assets"),{...payload,createdBy:user.uid,createdByName:profileName||user.displayName||"家庭成員",createdAt:serverTimestamp()});if(wasEditing)closeAssetEdit(false);resetAsset();if(wasEditing)showAssetTab("details");await loadAssets();say("assetsMessage",wasEditing?"資產資料已更新。":"資產資料已新增。");{let el=document.getElementById("lifeToast");if(!el){el=document.createElement("div");el.id="lifeToast";el.className="life-toast";document.body.append(el);}el.textContent=wasEditing?"✅ 更新成功":"✅ 新增成功";el.classList.add("show");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("show"),2200);}}catch(err){say("assetsMessage","儲存失敗："+(err.code||err.message),true);}}
+function resetAsset(){editIds.asset="";editingLoanOriginal=null;$("assetForm").reset();populateAssetOwners(user?.uid||"");$("assetKind").value="asset";formPriceManual=false;formPriceMeta={source:"",updatedAt:0};formRateManual=false;formRateMeta={source:"",updatedAt:0};$("assetFormTitle").textContent="新增資產／負債";toggleStockFields();$("assetSaveButton").textContent="新增紀錄";$("assetCancelButton").hidden=true;}
 
 async function loadVehicles(resetServices=false){
  const seq=nextLoaderSeq("vehicles"),uid=user?.uid,targetFamilyId=familyId;
@@ -740,7 +780,7 @@ function editVehicleService(x){$("serviceVehicle").value=x.vehicleId;$("serviceD
 async function saveVehicleService(e){e.preventDefault();if(!familyId)return say("vehicleServiceMessage","請先建立或加入家庭空間。",true);const mileage=$("serviceMileage").value,payload={vehicleId:$("serviceVehicle").value,serviceDate:$("serviceDate").value,type:$("serviceType").value,mileage:mileage===""?null:Number(mileage),cost:Number($("serviceCost").value),description:$("serviceDescription").value.trim(),updatedBy:user.uid,updatedAt:serverTimestamp()};if(!payload.vehicleId||!payload.serviceDate||!payload.description||!Number.isFinite(payload.cost)||payload.cost<0)return say("vehicleServiceMessage","請確認車輛、日期、說明及費用。",true);if(payload.mileage!==null&&(!Number.isFinite(payload.mileage)||payload.mileage<0))return say("vehicleServiceMessage","里程數格式不正確。",true);try{const editId=$("vehicleServiceForm").dataset.editId;if(editId)await updateDoc(doc(db,"families",familyId,"vehicleMaintenance",editId),payload);else await addDoc(familyCol("vehicleMaintenance"),{...payload,createdBy:user.uid,createdAt:serverTimestamp()});$("vehicleServiceForm").reset();delete $("vehicleServiceForm").dataset.editId;$("vehicleServiceForm").querySelector("button[type=submit]").textContent="新增費用紀錄";await loadVehicles(true);await loadVehiclesSummary();say("vehicleServiceMessage","保養／費用紀錄已儲存。");}catch(err){say("vehicleServiceMessage","儲存失敗："+(err.code||err.message),true);}}
 async function removeRecord(collectionName,id,label){if(!confirm("確定刪除這筆"+label+"？"))return;try{await deleteDoc(doc(db,"families",familyId,collectionName,id));if(collectionName==="notes"){await loadNotes(true);await loadNotesSummary();}else if(collectionName==="assets")await loadAssets();else if(collectionName==="vehicleMaintenance"||collectionName==="fuelLogs"){await loadVehicles(true);await loadVehiclesSummary();}else await loadVehicles();}catch(err){say(collectionName==="notes"?"notesMessage":collectionName==="assets"?"assetsMessage":collectionName==="vehicles"?"vehiclesMessage":collectionName==="fuelLogs"?"fuelLogMessage":"vehicleServiceMessage","刪除失敗："+(err.code||err.message),true);}}
 function showModal(id){$(id).hidden=false;document.body.classList.add("modal-open");}
-function hideModal(id){$(id).hidden=true;document.body.classList.remove("modal-open");if(id==="assetsModal")stopAssetPriceTimer();}
+function hideModal(id){$(id).hidden=true;document.body.classList.remove("modal-open");if(id==="assetsModal"){stopAssetPriceTimer();closeAssetEdit(true);}}
 function wireModal(id,closeId,formId,loader,refreshId){$(closeId).addEventListener("click",()=>hideModal(id));$(id).addEventListener("click",e=>{if(e.target.matches("[data-life-close]"))hideModal(id);});$(refreshId).addEventListener("click",async()=>{try{await loadMembers(true);await loader();await loadHomeSummaries();}catch(err){say(formId==="noteForm"?"notesMessage":formId==="assetForm"?"assetsMessage":"vehiclesMessage","讀取失敗："+(err.code||err.message),true);}});$(formId).addEventListener("submit",formId==="noteForm"?saveNote:formId==="assetForm"?saveAsset:saveVehicle);}
 $("openNotesButton").addEventListener("click",async()=>{showModal("notesModal");try{await loadMembers(true);await loadNotes(true);}catch(e){say("notesMessage","載入失敗："+(e.code||e.message),true);}});
 $("openAssetsButton").addEventListener("click",async()=>{showModal("assetsModal");showAssetTab("details");try{await loadMembers();populateAssetOwners();await Promise.all([loadAssets(),loadSavingsGoals()]);startAssetPriceTimer();}catch(e){say("assetsMessage","載入失敗："+(e.code||e.message),true);}});
@@ -750,9 +790,15 @@ wireModal("assetsModal","assetsCloseButton","assetForm",loadAssets,"assetsRefres
 $("assetViewSelect").addEventListener("change",e=>showAssetTab(e.target.value));
 restoreAssetFilter();
 ["assetFilterKind","assetFilterCategory","assetFilterOwner","assetSort"].forEach(id=>{$(id).addEventListener("change",()=>{try{localStorage.setItem(ASSET_FILTER_KEY,JSON.stringify(assetFilterState()));}catch{}renderAssets();});});
-$("assetCancelButton").addEventListener("click",()=>{resetAsset();showAssetTab("details");});
+$("assetCancelButton").addEventListener("click",()=>closeAssetEdit(true));
+$("assetEditCloseButton").addEventListener("click",()=>closeAssetEdit(true));
+$("assetEditModal").addEventListener("click",e=>{if(e.target.matches("[data-asset-edit-close]"))closeAssetEdit(true);});
 wireModal("vehiclesModal","vehiclesCloseButton","vehicleForm",()=>loadVehicles(true),"vehiclesRefreshButton");
-$("assetCategory").addEventListener("change",()=>{toggleStockFields();updateStockFormFromQuote();});$("assetKind").addEventListener("change",toggleStockFields);toggleStockFields();
+$("assetCategory").addEventListener("change",()=>{toggleStockFields();updateStockFormFromQuote();updateForeignFormFromRate();});
+$("assetCurrency").addEventListener("change",()=>{formRateManual=false;updateForeignFormFromRate();});
+$("assetForeignAmount").addEventListener("input",updateForeignPreview);
+$("assetExchangeRate").addEventListener("input",()=>{formRateManual=true;formRateMeta={source:"手動",updatedAt:Date.now()};updateForeignPreview();});
+$("assetRateRefresh").addEventListener("click",async()=>{formRateManual=false;await updateForeignFormFromRate(true);refreshAssetPrices();});$("assetKind").addEventListener("change",toggleStockFields);toggleStockFields();
 ["loanPrincipal","loanRate","loanTermMonths","loanPayDay","loanStartDate","loanBalance","loanPaidPeriods","loanMonthlyPaymentInput"].forEach(id=>$(id).addEventListener("input",updateLoanPreview));
 $("assetMarket").addEventListener("change",()=>{formPriceManual=false;updateStockFormFromQuote();});
 let symbolTimer=null;$("assetSymbol").addEventListener("input",()=>{formPriceManual=false;clearTimeout(symbolTimer);symbolTimer=setTimeout(()=>updateStockFormFromQuote(),600);});
@@ -766,10 +812,10 @@ $("notesTabTasks").addEventListener("click",()=>showNotesTab("tasks"));
 $("shoppingForm").addEventListener("submit",async e=>{e.preventDefault();await addShoppingItem($("shoppingName").value,$("shoppingQty").value);$("shoppingName").value="";$("shoppingQty").value="";$("shoppingName").focus();});
 $("shoppingClearDone").addEventListener("click",clearDoneShopping);
 $("shoppingRefreshButton").addEventListener("click",()=>loadShopping().catch(shoppingError));
-renderShoppingCommon();$("assetCancelButton").addEventListener("click",resetAsset);$("vehicleCancelButton").addEventListener("click",resetVehicle);
+renderShoppingCommon();$("vehicleCancelButton").addEventListener("click",resetVehicle);
 $("vehicleServiceForm").addEventListener("submit",saveVehicleService);
 $("fuelLogForm").addEventListener("submit",saveFuelLog);$("fuelDate").value=new Date().toISOString().slice(0,10);
-document.addEventListener("keydown",e=>{if(e.key==="Escape")["notesModal","assetsModal","vehiclesModal"].forEach(id=>{if(!$(id).hidden)hideModal(id);});});
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!$("assetEditModal").hidden){closeAssetEdit(true);return;}["notesModal","assetsModal","vehiclesModal"].forEach(id=>{if(!$(id).hidden)hideModal(id);});});
 
 // ===== 存錢目標（整合在資產總覽）=====
 function savingsError(e){say("savingsMessage",e.code==="permission-denied"?"權限不足：請先把新版 Firestore Rules 發布到 Firebase Console。":"操作失敗："+(e.code||e.message),true);}
