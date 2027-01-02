@@ -5,12 +5,12 @@ import {
   persistentLocalCache, persistentMultipleTabManager,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check.js";
-import { firebaseConfig, appCheckSiteKey } from "../../config/firebase-config.js?v=20270102k";
+import { firebaseConfig, appCheckSiteKey } from "../../config/firebase-config.js?v=20270102l";
 
 // 唯一 Firebase 初始化入口：App Check 必須在 getAuth/getFirestore 前完成。
 const existing = getApps().some(x => x.name === "[DEFAULT]");
 export const app = existing ? getApp() : initializeApp(firebaseConfig);
-if (!existing && appCheckSiteKey) {
+if (false && !existing && appCheckSiteKey) { // 20270102l 暫停 App Check 診斷登入 internal-error，確認後恢復
   initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(appCheckSiteKey), isTokenAutoRefreshEnabled: true });
 }
 export const auth = getAuth(app);
