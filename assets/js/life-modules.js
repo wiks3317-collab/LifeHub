@@ -1,9 +1,9 @@
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import {collection,doc,getDoc,getDocs,addDoc,setDoc,updateDoc,deleteDoc,serverTimestamp,query,where,orderBy,limit,startAfter,getCountFromServer,getAggregateFromServer,sum,deleteField} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
-import {auth,db} from "./firebase-init.js?v=20270102s";
-import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20270102s";
-import {computeBalances,assetValue,isLinkedAsset,isAccountAsset} from "./account-link.js?v=20270102s";
-import {isLoanAsset,hasLoanTerms,monthlyPayment,nextSplit,remainingPeriods,addMonthsClamped,firstDueDate,loanState} from "./loan.js?v=20270102s";
+import {auth,db} from "./firebase-init.js?v=20270102t";
+import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20270102t";
+import {computeBalances,assetValue,isLinkedAsset,isAccountAsset} from "./account-link.js?v=20270102t";
+import {isLoanAsset,hasLoanTerms,monthlyPayment,nextSplit,remainingPeriods,addMonthsClamped,firstDueDate,loanState} from "./loan.js?v=20270102t";
 const $=id=>document.getElementById(id);
 let user=null,profileName="",families=[],familyId="",members=[],notes=[],assets=[],vehicles=[],vehicleServices=[],fuelLogs=[],shoppingItems=[],savingsGoals=[],pocketPlaces=[],editIds={note:"",asset:"",vehicle:"",savings:""};
 // 延遲載入狀態：首頁只載摘要（count/彙總/最近一筆），完整清單點開模組才抓，
@@ -565,7 +565,7 @@ function buildDetailRows(list,keyPrefix=""){
   row.updated=Math.max(...row.items.map(assetUpdatedMs));
   row.stats=row.group?stockGroupStats(row.items):null;
   row.profit=row.group?(row.stats.profitAmount===null?null:{amount:row.stats.profitAmount,pct:row.stats.profitPct}):assetProfit(row.items[0]);
-  if(row.group&&row.items.length>1)row.name=row.symbol+" "+(row.items[0].name||"");
+  if(row.group&&row.items.length>1)row.name=row.items[0].name||row.symbol;
  });
  return rows;
 }
@@ -731,7 +731,7 @@ function renderStockGroupCard(row){
  const headBtn=document.createElement("button");headBtn.type="button";headBtn.className="stock-group-head";
  const expanded=expandedStockGroups.has(row.key);
  headBtn.setAttribute("aria-expanded",expanded?"true":"false");
- const title=document.createElement("strong");title.textContent=(expanded?"▾ ":"▸ ")+row.symbol+" "+(first.name||"")+"（合併 "+items.length+" 筆）";
+ const title=document.createElement("strong");title.textContent=(expanded?"▾ ":"▸ ")+(first.name||row.symbol)+"（合併 "+items.length+" 筆）";
  const amount=document.createElement("strong");amount.textContent="資產 "+money(row.value);
  headBtn.append(title,amount);
  headBtn.addEventListener("click",()=>{if(expandedStockGroups.has(row.key))expandedStockGroups.delete(row.key);else expandedStockGroups.add(row.key);renderAssets();});
