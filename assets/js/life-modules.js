@@ -1,9 +1,9 @@
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {collection,doc,getDoc,getDocs,addDoc,setDoc,updateDoc,deleteDoc,serverTimestamp,query,where,orderBy,limit,startAfter,getCountFromServer,getAggregateFromServer,sum,deleteField} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import {auth,db} from "./firebase-init.js?v=20270102l";
-import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20270102l";
-import {computeBalances,assetValue,isLinkedAsset,isAccountAsset} from "./account-link.js?v=20270102l";
-import {isLoanAsset,hasLoanTerms,monthlyPayment,nextSplit,remainingPeriods,addMonthsClamped,firstDueDate,loanState} from "./loan.js?v=20270102l";
+import {auth,db} from "./firebase-init.js?v=20270102m";
+import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20270102m";
+import {computeBalances,assetValue,isLinkedAsset,isAccountAsset} from "./account-link.js?v=20270102m";
+import {isLoanAsset,hasLoanTerms,monthlyPayment,nextSplit,remainingPeriods,addMonthsClamped,firstDueDate,loanState} from "./loan.js?v=20270102m";
 const $=id=>document.getElementById(id);
 let user=null,profileName="",families=[],familyId="",members=[],notes=[],assets=[],vehicles=[],vehicleServices=[],fuelLogs=[],shoppingItems=[],savingsGoals=[],pocketPlaces=[],editIds={note:"",asset:"",vehicle:"",savings:""};
 // 延遲載入狀態：首頁只載摘要（count/彙總/最近一筆），完整清單點開模組才抓，
