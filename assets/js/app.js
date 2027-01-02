@@ -3,16 +3,16 @@ import {
   doc, getDoc, setDoc, serverTimestamp, collection,
   getDocs, getDocsFromCache, writeBatch, query, where, deleteDoc, updateDoc, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "../../config/firebase-config.js?v=20270102g";
-import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20270102g";
-import { initFoodModule } from "./food.js?v=20270102g";
+import { firebaseConfig } from "../../config/firebase-config.js?v=20270102h";
+import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20270102h";
+import { initFoodModule } from "./food.js?v=20270102h";
 import {
   loadSharedProfile, loadSharedFamilies, loadSharedMembers,
   clearSharedCache, invalidateFamilies, invalidateMembers, updateCachedProfileName,
-} from "./shared-data.js?v=20270102g";
-import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20270102g";
-import { shiftMonth, buildMonthlyReportData, renderMonthlyReportData } from "./monthly-report.js?v=20270102g";
-import { isAccountAsset, isCashAccount, isCardLiability, paymentLabel, txTypeLabel } from "./account-link.js?v=20270102g";
+} from "./shared-data.js?v=20270102h";
+import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20270102h";
+import { shiftMonth, buildMonthlyReportData, renderMonthlyReportData } from "./monthly-report.js?v=20270102h";
+import { isAccountAsset, isCashAccount, isCardLiability, paymentLabel, txTypeLabel } from "./account-link.js?v=20270102h";
 
 
 const $ = id => document.getElementById(id);
@@ -135,7 +135,7 @@ async function saveCategorySettings(next){
  if(!activeFamilyId||!activeUser||!["owner","admin"].includes(activeRole))throw new Error("只有家庭建立者或管理員可以修改共用分類。");
  const normalized={};for(const key of ["incomeCategories","expenseCategories","disabledIncomeCategories","disabledExpenseCategories"])normalized[key]=Array.isArray(next[key])?next[key].slice(0,30):[];
  await setDoc(doc(db,"families",activeFamilyId,"settings","finance"),{...normalized,updatedBy:activeUser.uid,updatedAt:serverTimestamp()});
- categorySettings=normalized;budgetCategories=[...categorySettings.expenseCategories];renderTransactionCategoryOptions();renderBudgetCategoryInputs();renderCategoryManager();
+ categorySettings=normalized;budgetCategories=[...categorySettings.expenseCategories];renderTransactionCategoryOptions();renderBudgetCategoryInputs();$("budgetCategoryInputs").querySelectorAll("input").forEach(input=>input.value=currentBudget?.categoryLimits?.[input.dataset.budgetCategory]??"");renderCategoryManager();
 }
 function renderCategoryManager(){
  const host=$("categoryManagerList");if(!host)return;host.replaceChildren();
@@ -146,6 +146,16 @@ function renderCategoryManager(){
  makeAction("上移",async()=>{const a=[...all];[a[index-1],a[index]]=[a[index],a[index-1]];try{await saveCategorySettings({...categorySettings,[field]:a});}catch(e){$("categoryManagerMessage").textContent="排序更新失敗："+(e.code||e.message);}},index===0);
  makeAction("下移",async()=>{const a=[...all];[a[index+1],a[index]]=[a[index],a[index+1]];try{await saveCategorySettings({...categorySettings,[field]:a});}catch(e){$("categoryManagerMessage").textContent="排序更新失敗："+(e.code||e.message);}},index===all.length-1);
  makeAction(disabled.has(name)?"啟用":"停用",async()=>{try{const a=disabled.has(name)?categorySettings[disabledField].filter(x=>x!==name):[...categorySettings[disabledField],name];await saveCategorySettings({...categorySettings,[disabledField]:a});$("categoryManagerMessage").textContent="分類狀態已更新。";}catch(e){$("categoryManagerMessage").textContent="更新失敗："+(e.code||e.message);}});
+ makeAction("改名",()=>{
+  const input=document.createElement("input");input.type="text";input.maxLength=20;input.value=name;input.className="category-rename-input";input.setAttribute("aria-label","新分類名稱");
+  const save=document.createElement("button");save.type="button";save.className="primary";save.textContent="儲存";
+  const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="取消";
+  title.replaceWith(input);actions.replaceChildren(save,cancel);input.focus();input.select();
+  cancel.addEventListener("click",renderCategoryManager);
+  save.addEventListener("click",async()=>{save.disabled=true;cancel.disabled=true;await renameCategory(type,name,input.value.trim());});
+  input.addEventListener("keydown",e=>{if(e.key==="Enter")save.click();if(e.key==="Escape")renderCategoryManager();});
+ });
+ makeAction("移除",()=>removeCategory(type,name),all.length<=1);
  row.append(title,actions);host.append(row);});
  if(!all.length)host.textContent="尚無分類，請新增分類。";
 }
@@ -156,6 +166,73 @@ async function addCategory(){
  if(all.some(x=>x.toLocaleLowerCase()===name.toLocaleLowerCase())){$("categoryManagerMessage").textContent="此分類已存在。";return;}
  if(all.length>=30){$("categoryManagerMessage").textContent="每種收支類型最多 30 個分類。";return;}
  try{await saveCategorySettings({...categorySettings,[field]:[...all,name]});$("newCategoryName").value="";$("categoryManagerMessage").textContent="已新增「"+name+"」。";}catch(e){$("categoryManagerMessage").textContent="新增失敗："+(e.code||e.message||"未知錯誤")+"。請確認最新版 Firestore Rules 已發布。";}
+}
+
+
+// 分類改名／移除同步策略：先批次更新交易、固定支出、所有月份預算，最後才更新分類設定。
+// 中途失敗時舊分類仍在清單中，使用者可直接重按改名/移除重試（已更新的資料不會重複處理）。
+async function commitInChunks(ops){
+ for(let i=0;i<ops.length;i+=400){const batch=writeBatch(db);ops.slice(i,i+400).forEach(op=>op(batch));await batch.commit();}
+}
+async function renameCategory(type,oldName,newName){
+ const msg=$("categoryManagerMessage"),field=categoryField(type),disabledField=disabledCategoryField(type),all=categorySettings[field]||[];
+ if(!["owner","admin"].includes(activeRole)){msg.textContent="只有家庭建立者或管理員可以修改分類。";return;}
+ if(!newName||newName.length>20){msg.textContent="分類名稱請輸入 1 至 20 個字元。";return;}
+ if(newName===oldName){renderCategoryManager();return;}
+ if(all.some(x=>x!==oldName&&x.toLocaleLowerCase()===newName.toLocaleLowerCase())){msg.textContent="此分類已存在，不能改成重複名稱。";return;}
+ msg.textContent="正在同步改名（交易／固定支出／預算）…";
+ try{
+  const familyId=activeFamilyId,ops=[];let txCount=0,recCount=0,budgetCount=0;
+  const txSnap=await getDocs(query(collection(db,"families",familyId,"transactions"),where("type","==",type),where("category","==",oldName)));
+  txSnap.forEach(d=>{ops.push(b=>b.update(d.ref,{category:newName,updatedAt:serverTimestamp()}));txCount++;});
+  const recSnap=await getDocs(query(collection(db,"families",familyId,"recurringItems"),where("category","==",oldName)));
+  recSnap.forEach(d=>{if(d.data().type===type){ops.push(b=>b.update(d.ref,{category:newName,updatedAt:serverTimestamp()}));recCount++;}});
+  if(type==="expense"){
+   const budgetSnap=await getDocs(collection(db,"families",familyId,"budgets"));
+   budgetSnap.forEach(d=>{const limits=d.data().categoryLimits||{};if(oldName in limits){const next={...limits};next[newName]=next[oldName];delete next[oldName];ops.push(b=>b.update(d.ref,{categoryLimits:next,updatedBy:activeUser.uid,updatedAt:serverTimestamp()}));budgetCount++;}});
+  }
+  await commitInChunks(ops);
+  // 資料都改完才更新設定（分類清單＋停用清單）
+  await saveCategorySettings({...categorySettings,[field]:all.map(x=>x===oldName?newName:x),[disabledField]:(categorySettings[disabledField]||[]).map(x=>x===oldName?newName:x)});
+  // 本機狀態同步：交易、固定支出、目前預算、篩選與報表即時反映
+  transactions.forEach(t=>{if(t.type===type&&t.category===oldName)t.category=newName;});
+  recurringItems.forEach(r=>{if(r.type===type&&r.category===oldName)r.category=newName;});
+  if(type==="expense"&&currentBudget?.categoryLimits&&oldName in currentBudget.categoryLimits){currentBudget.categoryLimits[newName]=currentBudget.categoryLimits[oldName];delete currentBudget.categoryLimits[oldName];}
+  $("budgetCategoryInputs").querySelectorAll("input").forEach(input=>input.value=currentBudget?.categoryLimits?.[input.dataset.budgetCategory]??"");
+  renderTransactions();renderRecurringItems();
+  const month=$("financeMonth").value||localMonthValue();
+  renderBudget(month,transactions.filter(item=>(item.date||"").startsWith(month)&&item.type==="expense"));
+  msg.textContent="已改名為「"+newName+"」，同步交易 "+txCount+" 筆、固定支出 "+recCount+" 筆"+(type==="expense"?"、預算 "+budgetCount+" 個月份":"")+"。";
+ }catch(e){
+  console.error("分類改名失敗",e);renderCategoryManager();
+  msg.textContent="改名未完成："+(e.code||e.message||"未知錯誤")+"。舊分類仍保留，可再按一次改名重試；請確認最新版 Firestore Rules 已發布。";
+ }
+}
+async function removeCategory(type,name){
+ const msg=$("categoryManagerMessage"),field=categoryField(type),disabledField=disabledCategoryField(type),all=categorySettings[field]||[];
+ if(!["owner","admin"].includes(activeRole)){msg.textContent="只有家庭建立者或管理員可以修改分類。";return;}
+ if(all.length<=1){msg.textContent="至少要保留 1 個分類，不能全部移除。";return;}
+ const budgetNote=type==="expense"?"家庭月預算中此分類的上限也會一併移除。":"";
+ if(!confirm("確定移除分類「"+name+"」？\n移除後記帳選單不再出現；既有交易保留原分類名稱顯示（歷史不改）。"+budgetNote))return;
+ msg.textContent="正在移除分類…";
+ try{
+  let budgetCount=0;
+  if(type==="expense"){
+   const ops=[];const budgetSnap=await getDocs(collection(db,"families",activeFamilyId,"budgets"));
+   budgetSnap.forEach(d=>{const limits=d.data().categoryLimits||{};if(name in limits){const next={...limits};delete next[name];ops.push(b=>b.update(d.ref,{categoryLimits:next,updatedBy:activeUser.uid,updatedAt:serverTimestamp()}));budgetCount++;}});
+   await commitInChunks(ops);
+  }
+  await saveCategorySettings({...categorySettings,[field]:all.filter(x=>x!==name),[disabledField]:(categorySettings[disabledField]||[]).filter(x=>x!==name)});
+  if(type==="expense"&&currentBudget?.categoryLimits)delete currentBudget.categoryLimits[name];
+  $("budgetCategoryInputs").querySelectorAll("input").forEach(input=>input.value=currentBudget?.categoryLimits?.[input.dataset.budgetCategory]??"");
+  renderTransactions();
+  const month=$("financeMonth").value||localMonthValue();
+  renderBudget(month,transactions.filter(item=>(item.date||"").startsWith(month)&&item.type==="expense"));
+  msg.textContent="已移除分類「"+name+"」"+(type==="expense"?"，並清除 "+budgetCount+" 個月份的預算上限":"")+"；既有交易保留原分類名稱。";
+ }catch(e){
+  console.error("分類移除失敗",e);renderCategoryManager();
+  msg.textContent="移除未完成："+(e.code||e.message||"未知錯誤")+"。可再按一次移除重試；請確認最新版 Firestore Rules 已發布。";
+ }
 }
 
 function message(id, text, error = false) {

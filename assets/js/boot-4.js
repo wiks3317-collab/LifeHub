@@ -1,1 +1,1 @@
-import{initWeatherModule}from"./weather.js?v=20270102g";initWeatherModule();
+import{initWeatherModule}from"./weather.js?v=20270102h";initWeatherModule();

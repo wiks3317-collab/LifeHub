@@ -2375,3 +2375,5 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .life-record .stock-group-head{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;min-height:44px;padding:2px 0!important;flex-direction:row!important}
 .stock-group-card>small{display:block;margin-top:4px;line-height:1.5}
 .stock-group-detail .life-record>small{display:block;margin-top:4px;line-height:1.5}
+
+.category-rename-input{min-height:38px;padding:6px 10px;border:1px solid var(--line);border-radius:var(--radius-input,8px);background:var(--panel);color:var(--text);font:inherit;font-size:14px;min-width:0;flex:1}
