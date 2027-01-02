@@ -2377,3 +2377,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .stock-group-detail .life-record>small{display:block;margin-top:4px;line-height:1.5}
 
 .category-rename-input{min-height:38px;padding:6px 10px;border:1px solid var(--line);border-radius:var(--radius-input,8px);background:var(--panel);color:var(--text);font:inherit;font-size:14px;min-width:0;flex:1}
+/* 20270102i 記帳欄寬：付款方式與收支類型同寬，日期時間占兩欄不擠壓 */
+.transaction-fields label:nth-child(4){grid-column:span 1}
+.transaction-fields label:has(.tx-datetime){grid-column:span 2;min-width:0}
+.tx-datetime input[type=date]{flex:1 1 160px;min-width:145px;max-width:none}
+@media(max-width:640px){
+ .transaction-fields label:nth-child(4){grid-column:span 1}
+ .transaction-fields label:has(.tx-datetime){grid-column:span 2}
+ .tx-datetime input[type=date]{flex:1 1 auto;min-width:0}
+}
