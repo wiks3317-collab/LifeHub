@@ -3,15 +3,15 @@ import {
   doc, getDoc, setDoc, serverTimestamp, collection,
   getDocs, getDocsFromCache, writeBatch, query, where, deleteDoc, updateDoc, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "../../config/firebase-config.js?v=20270101f";
-import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20270101f";
-import { initFoodModule } from "./food.js?v=20270101f";
+import { firebaseConfig } from "../../config/firebase-config.js?v=20270102a";
+import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20270102a";
+import { initFoodModule } from "./food.js?v=20270102a";
 import {
   loadSharedProfile, loadSharedFamilies, loadSharedMembers,
   clearSharedCache, invalidateFamilies, invalidateMembers, updateCachedProfileName,
-} from "./shared-data.js?v=20270101f";
-import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20270101f";
-import { shiftMonth, buildMonthlyReportData, renderMonthlyReportData } from "./monthly-report.js?v=20270101f";
+} from "./shared-data.js?v=20270102a";
+import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20270102a";
+import { shiftMonth, buildMonthlyReportData, renderMonthlyReportData } from "./monthly-report.js?v=20270102a";
 
 
 const $ = id => document.getElementById(id);
