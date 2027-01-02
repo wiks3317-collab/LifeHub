@@ -2407,3 +2407,31 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .asset-section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:16px 2px 4px;padding-bottom:6px;border-bottom:2px solid var(--line);font-size:15px}
 .asset-section-head span{color:var(--muted);font-size:13px;font-weight:700;white-space:nowrap}
 .category-group-card>small{display:block;margin-top:4px;line-height:1.5}
+
+/* ===== 間距標準統一（2027-01-02）=====
+   容器 margin auto 置中、內容靠左；.container 手機左右 14、桌面（>=761px）24，
+   topbar 左右同步對齊容器內容緣（safe-area env 公式原樣保留，只換對齊值）；
+   模組卡/首頁方塊內距 16、方塊間距 14；主要按鈕/輸入框 44、次要文字鈕 38。
+   小控制項排除（維持原尺寸，不套 44）：排序鈕 .sort-btn 24px、.shopping-chip 32px、
+   .family-chip 36px、列內 .text-button 32px、.icon-btn 40px、.weather-refresh、
+   category/recurring 列內小鈕、風格色票 .style-swatch、右下 reload 48px。
+   不動：六風格 radius、1px 框線、focus 2px、Noto Sans TC、safe-area 公式、
+   touch-action、modal/overlay/drawer 內距與 sticky 凍結標題列、收摺天氣 !important 版面。 */
+:root{--space-page:14px;--space-card:16px;--space-section:14px;--space-gap:8px;--space-gap-lg:12px;--btn-h:44px;--btn-h-sm:38px;--input-h:44px}
+.container{margin-left:auto;margin-right:auto;text-align:left;padding-left:var(--space-page);padding-right:var(--space-page)}
+.modules{gap:var(--space-section)}
+.module{padding:var(--space-card)}
+.weather-dashboard{padding:var(--space-card);margin-bottom:var(--space-section)}
+.today-overview{margin:var(--space-section) 0 0;padding:var(--space-card)}
+.account-strip,.privacy-note{padding:var(--space-card);margin:var(--space-section) 0}
+.section-heading{margin-bottom:var(--space-section)}
+.module-action,.finance-module>.finance-entry-button{min-height:var(--btn-h)}
+html[data-style] input:not([type=hidden]):not([type=checkbox]):not([type=radio]),html[data-style] select,html[data-style] textarea{min-height:var(--input-h)}
+:root[data-style] .topbar,.topbar{padding-left:max(24px,calc((100% - 1160px)/2 + 24px),env(safe-area-inset-left));padding-right:max(24px,calc((100% - 1160px)/2 + 24px),env(safe-area-inset-right))}
+@media(max-width:760px){
+  :root[data-style] .topbar,.topbar{padding-left:max(var(--space-page),env(safe-area-inset-left));padding-right:max(var(--space-page),env(safe-area-inset-right))}
+}
+@media(min-width:761px){.container{padding-left:24px;padding-right:24px}}
+/* 間距標準補齊：手機天氣方塊內距對齊 16（壓過舊 compact !important；
+   收摺態 .weather-dashboard.weather-collapsed specificity 較高，維持原值不動） */
+@media(max-width:760px){.weather-dashboard{padding:var(--space-card)!important}}

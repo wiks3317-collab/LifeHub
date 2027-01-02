@@ -1,6 +1,6 @@
 // 記帳提醒推播訂閱：取得 FCM token 並存到目前家庭的 pushTokens。
-import { app, auth, db } from "./firebase-init.js?v=20270102t";
-import { vapidKey } from "../../config/push-config.js?v=20270102t";
+import { app, auth, db } from "./firebase-init.js?v=20270102u";
+import { vapidKey } from "../../config/push-config.js?v=20270102u";
 import { getMessaging, getToken, deleteToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-messaging.js";
 import { doc, setDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
