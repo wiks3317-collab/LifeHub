@@ -3,16 +3,16 @@ import {
   doc, getDoc, setDoc, serverTimestamp, collection,
   getDocs, getDocsFromCache, writeBatch, query, where, deleteDoc, updateDoc, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "../../config/firebase-config.js?v=20270102j";
-import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20270102j";
-import { initFoodModule } from "./food.js?v=20270102j";
+import { firebaseConfig } from "../../config/firebase-config.js?v=20270102k";
+import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20270102k";
+import { initFoodModule } from "./food.js?v=20270102k";
 import {
   loadSharedProfile, loadSharedFamilies, loadSharedMembers,
   clearSharedCache, invalidateFamilies, invalidateMembers, updateCachedProfileName,
-} from "./shared-data.js?v=20270102j";
-import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20270102j";
-import { shiftMonth, buildMonthlyReportData, renderMonthlyReportData } from "./monthly-report.js?v=20270102j";
-import { isAccountAsset, isCashAccount, isCardLiability, paymentLabel, txTypeLabel } from "./account-link.js?v=20270102j";
+} from "./shared-data.js?v=20270102k";
+import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20270102k";
+import { shiftMonth, buildMonthlyReportData, renderMonthlyReportData } from "./monthly-report.js?v=20270102k";
+import { isAccountAsset, isCashAccount, isCardLiability, paymentLabel, txTypeLabel } from "./account-link.js?v=20270102k";
 
 
 const $ = id => document.getElementById(id);

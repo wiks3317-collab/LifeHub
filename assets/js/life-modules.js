@@ -1,9 +1,9 @@
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {collection,doc,getDoc,getDocs,addDoc,setDoc,updateDoc,deleteDoc,serverTimestamp,query,where,orderBy,limit,startAfter,getCountFromServer,getAggregateFromServer,sum,deleteField} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import {auth,db} from "./firebase-init.js?v=20270102j";
-import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20270102j";
-import {computeBalances,assetValue,isLinkedAsset,isAccountAsset} from "./account-link.js?v=20270102j";
-import {isLoanAsset,hasLoanTerms,monthlyPayment,nextSplit,remainingPeriods,addMonthsClamped,firstDueDate,loanState} from "./loan.js?v=20270102j";
+import {auth,db} from "./firebase-init.js?v=20270102k";
+import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20270102k";
+import {computeBalances,assetValue,isLinkedAsset,isAccountAsset} from "./account-link.js?v=20270102k";
+import {isLoanAsset,hasLoanTerms,monthlyPayment,nextSplit,remainingPeriods,addMonthsClamped,firstDueDate,loanState} from "./loan.js?v=20270102k";
 const $=id=>document.getElementById(id);
 let user=null,profileName="",families=[],familyId="",members=[],notes=[],assets=[],vehicles=[],vehicleServices=[],fuelLogs=[],shoppingItems=[],savingsGoals=[],pocketPlaces=[],editIds={note:"",asset:"",vehicle:"",savings:""};
 // 延遲載入狀態：首頁只載摘要（count/彙總/最近一筆），完整清單點開模組才抓，
@@ -286,6 +286,7 @@ function populateLoanAccounts(selected=""){
  sel.value=accounts.some(a=>a.id===selected)?selected:(sel.value||"");
 }
 function loanFormPayment(){
+ const manual=Math.round(Number($("loanMonthlyPaymentInput")?.value)||0);if(manual>0)return manual;
  const principal=Number($("loanPrincipal").value),rate=Number($("loanRate").value),term=Math.round(Number($("loanTermMonths").value)),balance=Number($("loanBalance").value),paid=Math.round(Number($("loanPaidPeriods").value)||0);
  const orig=editingLoanOriginal;
  if(orig&&Number(orig.loanMonthlyPayment)>0&&principal===Number(orig.loanPrincipal)&&term===Number(orig.loanTermMonths)){
@@ -602,7 +603,7 @@ function renderAssets(){
 }
 function editAsset(x){editIds.asset=x.id;populateAssetOwners(x.ownerUid||x.createdBy||user?.uid||"");$("assetName").value=x.name;$("assetKind").value=x.kind;$("assetCategory").value=x.category||"其他";$("assetAmount").value=x.amount;$("assetInstitution").value=x.institution||"";$("assetNote").value=x.note||"";$("assetMarket").value=x.market||"TW";$("assetSymbol").value=x.symbol||"";$("assetShares").value=x.shares??"";$("assetBuyPrice").value=x.buyPrice??"";$("assetCurrentPrice").value=x.currentPrice??"";$("assetOpeningBalance").value=x.openingBalance??x.amount??"";$("assetOpeningDate").value=x.openingDate||"";formPriceManual=x.priceSource==="手動";formPriceMeta={source:x.priceSource||"",updatedAt:x.priceUpdatedAt||0};
  editingLoanOriginal=hasLoanTerms(x)?{...x}:null;
- $("loanPrincipal").value=x.loanPrincipal??"";$("loanRate").value=x.loanRate??"";$("loanTermMonths").value=x.loanTermMonths??"";$("loanPayDay").value=x.loanPayDay??"";$("loanStartDate").value=x.loanStartDate||"";$("loanBalance").value=hasLoanTerms(x)?(loanStates.get(x.id)?.balance??x.loanBalance??x.amount):(x.amount??"");$("loanPaidPeriods").value=hasLoanTerms(x)?(loanStates.get(x.id)?.paidPeriods??x.loanPaidPeriods??0):"";
+ $("loanPrincipal").value=x.loanPrincipal??"";$("loanRate").value=x.loanRate??"";$("loanTermMonths").value=x.loanTermMonths??"";$("loanPayDay").value=x.loanPayDay??"";$("loanStartDate").value=x.loanStartDate||"";$("loanBalance").value=hasLoanTerms(x)?(loanStates.get(x.id)?.balance??x.loanBalance??x.amount):(x.amount??"");$("loanPaidPeriods").value=hasLoanTerms(x)?(loanStates.get(x.id)?.paidPeriods??x.loanPaidPeriods??0):"";$("loanMonthlyPaymentInput").value=x.loanMonthlyPayment??"";
  toggleStockFields();populateLoanAccounts(x.loanAccountId||"");updateStockPreview();updateLoanPreview();$("assetSaveButton").textContent="儲存修改";$("assetCancelButton").hidden=false;showAssetTab("add");}
 async function saveAsset(e){e.preventDefault();if(!familyId)return say("assetsMessage","請先建立或加入家庭空間。",true);const amount=Number($("assetAmount").value);if(!Number.isFinite(amount)||amount<0)return say("assetsMessage","請輸入有效金額。",true);const ownerUid=$("assetOwner").value||user.uid;const payload={name:$("assetName").value.trim(),kind:$("assetKind").value,category:$("assetCategory").value,amount,institution:$("assetInstitution").value.trim(),note:$("assetNote").value.trim(),ownerUid,ownerName:memberDisplayName(ownerUid,ownerUid===user.uid?(profileName||user.displayName||"家庭成員"):"家庭成員"),updatedBy:user.uid,updatedAt:serverTimestamp()};if(!payload.name)return;
  if(payload.category==="股票／基金"){const market=$("assetMarket").value,symbol=$("assetSymbol").value.trim().toUpperCase(),shares=Number($("assetShares").value),buyPrice=Number($("assetBuyPrice").value),currentPrice=Number($("assetCurrentPrice").value);
@@ -752,7 +753,7 @@ restoreAssetFilter();
 $("assetCancelButton").addEventListener("click",()=>{resetAsset();showAssetTab("details");});
 wireModal("vehiclesModal","vehiclesCloseButton","vehicleForm",()=>loadVehicles(true),"vehiclesRefreshButton");
 $("assetCategory").addEventListener("change",()=>{toggleStockFields();updateStockFormFromQuote();});$("assetKind").addEventListener("change",toggleStockFields);toggleStockFields();
-["loanPrincipal","loanRate","loanTermMonths","loanPayDay","loanStartDate","loanBalance","loanPaidPeriods"].forEach(id=>$(id).addEventListener("input",updateLoanPreview));
+["loanPrincipal","loanRate","loanTermMonths","loanPayDay","loanStartDate","loanBalance","loanPaidPeriods","loanMonthlyPaymentInput"].forEach(id=>$(id).addEventListener("input",updateLoanPreview));
 $("assetMarket").addEventListener("change",()=>{formPriceManual=false;updateStockFormFromQuote();});
 let symbolTimer=null;$("assetSymbol").addEventListener("input",()=>{formPriceManual=false;clearTimeout(symbolTimer);symbolTimer=setTimeout(()=>updateStockFormFromQuote(),600);});
 ["assetShares","assetBuyPrice"].forEach(id=>$(id).addEventListener("input",updateStockPreview));
