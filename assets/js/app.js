@@ -1,18 +1,18 @@
-import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import {
   doc, getDoc, setDoc, serverTimestamp, collection,
   getDocs, getDocsFromCache, writeBatch, query, where, deleteDoc, updateDoc, runTransaction
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "../../config/firebase-config.js?v=20270102m";
-import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20270102m";
-import { initFoodModule } from "./food.js?v=20270102m";
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { firebaseConfig } from "../../config/firebase-config.js?v=20270102n";
+import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20270102n";
+import { initFoodModule } from "./food.js?v=20270102n";
 import {
   loadSharedProfile, loadSharedFamilies, loadSharedMembers,
   clearSharedCache, invalidateFamilies, invalidateMembers, updateCachedProfileName,
-} from "./shared-data.js?v=20270102m";
-import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20270102m";
-import { shiftMonth, buildMonthlyReportData, renderMonthlyReportData } from "./monthly-report.js?v=20270102m";
-import { isAccountAsset, isCashAccount, isCardLiability, paymentLabel, txTypeLabel } from "./account-link.js?v=20270102m";
+} from "./shared-data.js?v=20270102n";
+import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20270102n";
+import { shiftMonth, buildMonthlyReportData, renderMonthlyReportData } from "./monthly-report.js?v=20270102n";
+import { isAccountAsset, isCashAccount, isCardLiability, paymentLabel, txTypeLabel } from "./account-link.js?v=20270102n";
 
 
 const $ = id => document.getElementById(id);
@@ -1444,7 +1444,7 @@ $("recurringNextDate").value = localDateValue();
 $("recurringInlineFields").hidden = true;
 setTxDateTime(localDateTimeValue());
 addEventListener("online", async () => {
-  try { const { waitForPendingWrites } = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js"); await waitForPendingWrites(db); } catch {}
+  try { const { waitForPendingWrites } = await import("https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js"); await waitForPendingWrites(db); } catch {}
   document.dispatchEvent(new CustomEvent("lifehub-writes-synced"));
   if (activeFamilyId) { invalidateTransactions(); loadTransactions(activeFamilyId); }
 });

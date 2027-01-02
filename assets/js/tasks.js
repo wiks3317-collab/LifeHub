@@ -1,7 +1,7 @@
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { collection, doc, getDocs, getDocsFromCache, addDoc, updateDoc, deleteDoc, serverTimestamp, query, where, orderBy, limit, startAfter } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { auth, db } from "./firebase-init.js?v=20270102m";
-import { loadSharedProfile, loadSharedFamilies, loadSharedMembers, clearSharedCache } from "./shared-data.js?v=20270102m";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { collection, doc, getDocs, getDocsFromCache, addDoc, updateDoc, deleteDoc, serverTimestamp, query, where, orderBy, limit, startAfter } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { auth, db } from "./firebase-init.js?v=20270102n";
+import { loadSharedProfile, loadSharedFamilies, loadSharedMembers, clearSharedCache } from "./shared-data.js?v=20270102n";
 const $ = id => document.getElementById(id);
 let user = null, profileName = "", families = [], familyId = "", familyMembers = [], tasks = [], editingId = "";
 // 已完成待辦延遲分頁載入：首頁摘要只需要未完成，不抓全部歷史。
