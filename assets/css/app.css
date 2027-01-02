@@ -2338,3 +2338,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .category-manager-actions button{min-height:32px!important}
 .recurring-actions button{min-height:36px!important}
 .monthly-report-nav button{padding:0 14px}
+
+/* 20270102c 資產 modal：新增資產粉底方塊、存錢目標上方間距縮減 */
+#assetsModal .asset-summary{margin:10px 0 8px}
+#assetsModal .savings-section{margin:8px 0 12px}
+#assetsModal .collapsible-box:has(>#assetForm){margin:12px 0;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-card)}
+#assetsModal .collapsible-box:has(>#assetForm)>summary{background:var(--bg)}
+#assetsModal #assetForm{background:var(--bg)}
+#assetsModal #assetForm input,#assetsModal #assetForm select,#assetsModal #assetForm textarea{background:var(--panel)}
