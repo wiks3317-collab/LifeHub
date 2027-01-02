@@ -138,15 +138,19 @@ service cloud.firestore {
       match /transactions/{transactionId} {
         function validTransaction(data) {
           return data.keys().hasOnly([
-              'type', 'amount', 'category', 'paymentMethod', 'date', 'note',
+              'type', 'amount', 'category', 'paymentMethod', 'accountId', 'fromAccountId', 'toAccountId', 'cardAccountId', 'date', 'note',
               'createdBy', 'createdByName', 'createdAt', 'updatedAt'
             ])
             && data.keys().hasAll([
               'type', 'amount', 'category', 'date', 'note',
               'createdBy', 'createdByName', 'createdAt', 'updatedAt'
             ])
-            && data.type in ['income', 'expense', 'cardPayment']
-            && (!('paymentMethod' in data) || data.paymentMethod in ['cash', 'card', 'voucher'])
+            && data.type in ['income', 'expense', 'cardPayment', 'transfer']
+            && (!('paymentMethod' in data) || data.paymentMethod in ['cash', 'card', 'voucher', 'transfer'])
+            && (!('accountId' in data) || (data.accountId is string && data.accountId.size() <= 100))
+            && (!('fromAccountId' in data) || (data.fromAccountId is string && data.fromAccountId.size() <= 100))
+            && (!('toAccountId' in data) || (data.toAccountId is string && data.toAccountId.size() <= 100))
+            && (!('cardAccountId' in data) || (data.cardAccountId is string && data.cardAccountId.size() <= 100))
             && data.amount is int
             && data.amount > 0
             && data.amount <= 1000000000
@@ -210,14 +214,18 @@ service cloud.firestore {
 
       match /recurringItems/{itemId} {
         function validRecurring(data) {
-          return data.keys().hasOnly(['kind','type','name','amount','category','paymentMethod','cycle','nextDueDate','note','active','createdBy','createdByName','createdAt','updatedAt'])
+          return data.keys().hasOnly(['kind','type','name','amount','category','paymentMethod','accountId','fromAccountId','toAccountId','cardAccountId','cycle','nextDueDate','note','active','createdBy','createdByName','createdAt','updatedAt'])
             && data.keys().hasAll(['kind','type','name','amount','category','cycle','nextDueDate','note','active','createdBy','createdByName','createdAt','updatedAt'])
             && data.kind in ['fixed','subscription']
             && data.type in ['income','expense']
             && data.name is string && data.name.size() > 0 && data.name.size() <= 60
             && data.amount is int && data.amount > 0 && data.amount <= 1000000000
             && data.category is string && data.category.size() > 0 && data.category.size() <= 30
-            && (!('paymentMethod' in data) || data.paymentMethod in ['cash', 'card', 'voucher'])
+            && (!('paymentMethod' in data) || data.paymentMethod in ['cash', 'card', 'voucher', 'transfer'])
+            && (!('accountId' in data) || (data.accountId is string && data.accountId.size() <= 100))
+            && (!('fromAccountId' in data) || (data.fromAccountId is string && data.fromAccountId.size() <= 100))
+            && (!('toAccountId' in data) || (data.toAccountId is string && data.toAccountId.size() <= 100))
+            && (!('cardAccountId' in data) || (data.cardAccountId is string && data.cardAccountId.size() <= 100))
             && data.cycle in ['monthly','quarterly','yearly']
             && data.nextDueDate is string && data.nextDueDate.size() == 10
             && data.note is string && data.note.size() <= 200
@@ -430,7 +438,7 @@ service cloud.firestore {
 
       match /assets/{assetId} {
         function validAsset(data) {
-          return data.keys().hasOnly(['name','kind','category','amount','institution','note','createdBy','updatedBy','createdAt','updatedAt'])
+          return data.keys().hasOnly(['name','kind','category','amount','institution','note','market','symbol','shares','buyPrice','currentPrice','priceSource','priceUpdatedAt','openingBalance','openingDate','createdBy','updatedBy','createdAt','updatedAt'])
             && data.keys().hasAll(['name','kind','category','amount','institution','note','createdBy','updatedBy','createdAt','updatedAt'])
             && data.name is string && data.name.size() > 0 && data.name.size() <= 80
             && data.kind in ['asset','liability']
@@ -438,6 +446,15 @@ service cloud.firestore {
             && (data.amount is int || data.amount is float) && data.amount >= 0 && data.amount <= 100000000000
             && data.institution is string && data.institution.size() <= 80
             && data.note is string && data.note.size() <= 200
+            && (!('market' in data) || data.market in ['TW','US','FUND'])
+            && (!('symbol' in data) || (data.symbol is string && data.symbol.size() <= 20))
+            && (!('shares' in data) || ((data.shares is int || data.shares is float) && data.shares >= 0 && data.shares <= 1000000000))
+            && (!('buyPrice' in data) || ((data.buyPrice is int || data.buyPrice is float) && data.buyPrice >= 0 && data.buyPrice <= 100000000))
+            && (!('currentPrice' in data) || ((data.currentPrice is int || data.currentPrice is float) && data.currentPrice >= 0 && data.currentPrice <= 100000000))
+            && (!('priceSource' in data) || (data.priceSource is string && data.priceSource.size() <= 20))
+            && (!('priceUpdatedAt' in data) || data.priceUpdatedAt is int)
+            && (!('openingBalance' in data) || ((data.openingBalance is int || data.openingBalance is float) && data.openingBalance >= -100000000000 && data.openingBalance <= 100000000000))
+            && (!('openingDate' in data) || (data.openingDate is string && data.openingDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
             && data.createdBy is string
             && data.updatedBy is string && data.updatedBy == request.auth.uid
             && data.createdAt is timestamp && data.updatedAt is timestamp;

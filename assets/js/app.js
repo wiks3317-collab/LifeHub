@@ -3,15 +3,16 @@ import {
   doc, getDoc, setDoc, serverTimestamp, collection,
   getDocs, getDocsFromCache, writeBatch, query, where, deleteDoc, updateDoc, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "../../config/firebase-config.js?v=20270102a";
-import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20270102a";
-import { initFoodModule } from "./food.js?v=20270102a";
+import { firebaseConfig } from "../../config/firebase-config.js?v=20270102b";
+import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20270102b";
+import { initFoodModule } from "./food.js?v=20270102b";
 import {
   loadSharedProfile, loadSharedFamilies, loadSharedMembers,
   clearSharedCache, invalidateFamilies, invalidateMembers, updateCachedProfileName,
-} from "./shared-data.js?v=20270102a";
-import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20270102a";
-import { shiftMonth, buildMonthlyReportData, renderMonthlyReportData } from "./monthly-report.js?v=20270102a";
+} from "./shared-data.js?v=20270102b";
+import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20270102b";
+import { shiftMonth, buildMonthlyReportData, renderMonthlyReportData } from "./monthly-report.js?v=20270102b";
+import { isAccountAsset, isCashAccount, isCardLiability, paymentLabel, txTypeLabel } from "./account-link.js?v=20270102b";
 
 
 const $ = id => document.getElementById(id);
@@ -20,7 +21,7 @@ const requiredKeys = ["apiKey", "authDomain", "projectId", "appId"];
 const configReady = !!firebaseConfig && requiredKeys.every(key =>
   typeof firebaseConfig[key] === "string" && firebaseConfig[key].trim() && !firebaseConfig[key].includes("YOUR_")
 );
-let auth = null, db = null, activeUser = null, activeFamilyId = null, activeRole = null, families = [], activeMembers = new Map(), profileDisplayName = "", transactions = [], loadedTxRanges = [], recurringItems = [], currentBudget = null, editingTransactionId = null, editingRecurringId = null;
+let auth = null, db = null, activeUser = null, activeFamilyId = null, activeRole = null, families = [], activeMembers = new Map(), profileDisplayName = "", transactions = [], loadedTxRanges = [], recurringItems = [], currentBudget = null, editingTransactionId = null, editingRecurringId = null, financeAccounts = [];
 const foodModule = initFoodModule();
 // 本機快取先渲染、背景抓到不同資料時，重新載入家庭與成員顯示
 window.addEventListener("lifehub:shared-refreshed", (event) => {
@@ -56,12 +57,62 @@ function disabledCategoryField(type){return type==="income"?"disabledIncomeCateg
 function activeCategories(type){const all=categorySettings[categoryField(type)]||defaultCategories[type];const disabled=new Set(categorySettings[disabledCategoryField(type)]||[]);return all.filter(name=>!disabled.has(name));}
 function renderTransactionCategoryOptions(preferred){
  const select=$("transactionCategory");
- if($("transactionType").value==="cardPayment"){select.replaceChildren();const option=document.createElement("option");option.value="繳卡費";option.textContent="繳卡費";select.append(option);select.value="繳卡費";return;}
+ if(["cardPayment","transfer"].includes($("transactionType").value)){select.replaceChildren();const option=document.createElement("option");const v=$("transactionType").value==="transfer"?"帳戶轉移":"繳卡費";option.value=v;option.textContent=v;select.append(option);select.value=v;return;}
  const type=$("transactionType").value==="income"?"income":"expense",current=preferred??select.value,available=activeCategories(type);select.replaceChildren();
  available.forEach(name=>{const option=document.createElement("option");option.value=name;option.textContent=name;select.append(option);});
  if(current&&!available.includes(current)){const option=document.createElement("option");option.value=current;option.textContent=current+"（歷史分類／已停用）";select.append(option);select.value=current;}
  else if(current&&available.includes(current))select.value=current;
  if(!select.value&&available.length)select.value=available[0];
+}
+
+// ── 帳戶連動：帳戶選單依付款方式篩選，預設帳戶記憶 ──
+const accountName=id=>financeAccounts.find(a=>a.id===id)?.name||"";
+async function loadFinanceAccounts(){
+ if(!activeFamilyId||!activeUser)return;
+ try{const snap=await getDocs(collection(db,"families",activeFamilyId,"assets"));financeAccounts=snap.docs.map(d=>({id:d.id,...d.data()}));}
+ catch(e){console.warn("載入帳戶清單失敗",e);financeAccounts=[];}
+ refreshAccountOptions();
+}
+function fillAccountSelect(select,assets,preferred,emptyText){
+ const current=preferred??select.value;select.replaceChildren();
+ const none=document.createElement("option");none.value="";none.textContent=emptyText;select.append(none);
+ assets.forEach(a=>{const o=document.createElement("option");o.value=a.id;o.textContent=a.name+"（"+a.category+"）";select.append(o);});
+ if(current&&assets.some(a=>a.id===current))select.value=current;
+ else if(assets.length===1)select.value=assets[0].id;
+}
+function refreshAccountOptions(preferred={}){
+ const type=$("transactionType").value,pay=$("transactionPaymentMethod").value;
+ const accounts=financeAccounts.filter(isAccountAsset),cash=accounts.filter(isCashAccount),cards=financeAccounts.filter(isCardLiability);
+ const stocks=financeAccounts.filter(a=>a.kind==="asset"&&a.category==="股票／基金");
+ $("transactionPaymentMethodField").hidden=(type==="transfer"||type==="cardPayment");
+ $("transactionAccountField").hidden=(type==="transfer");
+ $("transactionFromAccountField").hidden=type!=="transfer";
+ $("transactionToAccountField").hidden=type!=="transfer";
+ $("transactionCardAccountField").hidden=!(type==="cardPayment"||(type!=="transfer"&&pay==="card"));
+ const saved=localStorage.getItem("lifehub-default-account")||"";
+ if(type==="cardPayment")fillAccountSelect($("transactionAccount"),accounts,preferred.accountId??saved,"不連動（不扣帳戶）");
+ else if(pay==="cash")fillAccountSelect($("transactionAccount"),cash,preferred.accountId??localStorage.getItem("lifehub-default-cash")??"","不連動（先在資產新增現金錢包）");
+ else if(pay==="card")fillAccountSelect($("transactionAccount"),[],"","信用卡不扣帳戶");
+ else fillAccountSelect($("transactionAccount"),accounts,preferred.accountId??saved,"不連動（不扣帳戶）");
+ $("transactionAccountField").hidden=(type==="transfer"||pay==="card"&&type!=="cardPayment");
+ fillAccountSelect($("transactionCardAccount"),cards,preferred.cardAccountId??(pay==="card"?preferred.accountId:undefined)??localStorage.getItem("lifehub-default-card")??"","不連動（先在資產新增信用卡未繳）");
+ fillAccountSelect($("transactionFromAccount"),[...accounts,...stocks],preferred.fromAccountId??saved,"選擇來源帳戶");
+ fillAccountSelect($("transactionToAccount"),[...accounts,...stocks,...cards],preferred.toAccountId??"","選擇目的帳戶");
+}
+// 首次連動某帳戶時，以目前金額為起始餘額、記帳日期為起始日寫回資產
+async function ensureOpening(assetId,dateStr){
+ const a=financeAccounts.find(x=>x.id===assetId);
+ if(!a||a.openingDate)return;
+ const openingDate=(dateStr||"").slice(0,10);
+ try{await updateDoc(doc(db,"families",activeFamilyId,"assets",assetId),{openingBalance:Number(a.amount)||0,openingDate,updatedBy:activeUser.uid,updatedAt:serverTimestamp()});a.openingBalance=Number(a.amount)||0;a.openingDate=openingDate;}
+ catch(e){console.warn("寫入起始餘額失敗（Rules 未發布新版？）",e);}
+}
+function txAccountFields(){
+ const type=$("transactionType").value,pay=$("transactionPaymentMethod").value;
+ if(type==="transfer")return{paymentMethod:"transfer",accountId:"",fromAccountId:$("transactionFromAccount").value,toAccountId:$("transactionToAccount").value,cardAccountId:""};
+ if(type==="cardPayment")return{paymentMethod:"transfer",accountId:$("transactionAccount").value,fromAccountId:"",toAccountId:"",cardAccountId:$("transactionCardAccount").value};
+ if(pay==="card")return{paymentMethod:"card",accountId:$("transactionCardAccount").value,fromAccountId:"",toAccountId:"",cardAccountId:""};
+ return{paymentMethod:pay,accountId:$("transactionAccount").value,fromAccountId:"",toAccountId:"",cardAccountId:""};
 }
 async function loadCategorySettings(familyId){
   const seq=nextLoaderSeq("categories"),user=activeUser;
@@ -666,9 +717,9 @@ function renderTransactions() {
     return String(va).localeCompare(String(vb),"zh-Hant")*sd;
   });
   rows.forEach(item=>{
-    const creatorName=memberDisplayName(item.createdBy,item.createdByName);const tr=document.createElement("tr"),values=[(item.date||"").slice(0,16).replace("T"," "),item.type==="income"?"收入":item.type==="cardPayment"?"繳卡費":"支出",item.category||"未分類",item.paymentMethod==="card"?"信用卡":item.paymentMethod==="voucher"?"禮券":"現金",item.note||"",creatorName||""];
+    const creatorName=memberDisplayName(item.createdBy,item.createdByName);const tr=document.createElement("tr"),values=[(item.date||"").slice(0,16).replace("T"," "),txTypeLabel(item.type),item.category||"未分類",paymentLabel(item.paymentMethod)+(item.type==="transfer"&&accountName(item.fromAccountId)?"："+accountName(item.fromAccountId)+"→"+accountName(item.toAccountId):accountName(item.accountId)?"："+accountName(item.accountId):""),item.note||"",creatorName||""];
     values.forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td);});
-    const amount=document.createElement("td");amount.className="numeric "+(item.type==="income"?"income-value":item.type==="cardPayment"?"":"expense-value");amount.textContent=(item.type==="income"?"+":item.type==="cardPayment"?"":"−")+formatTwd(item.amount);tr.append(amount);
+    const amount=document.createElement("td");amount.className="numeric "+(item.type==="income"?"income-value":item.type==="cardPayment"?"":"expense-value");amount.textContent=(item.type==="income"?"+":["cardPayment","transfer"].includes(item.type)?"":"−")+formatTwd(item.amount);tr.append(amount);
     const actions=document.createElement("td");actions.className="table-actions";
     const canManage=activeRole==="owner"||activeRole==="admin"||item.createdBy===activeUser?.uid;
     if(canManage){const edit=document.createElement("button");edit.type="button";edit.className="text-button";edit.textContent="編輯";edit.addEventListener("click",()=>beginEditTransaction(item));const remove=document.createElement("button");remove.type="button";remove.className="text-button danger-text";remove.textContent="刪除";remove.addEventListener("click",()=>removeTransaction(item));actions.append(edit,remove);}
@@ -791,12 +842,13 @@ async function importJsonBackup(file){
    if(pending>=400)await commitIfNeeded();
   };
   for(const item of data.transactions){
-   if(!item||!["income","expense"].includes(item.type)||!Number.isSafeInteger(item.amount)||item.amount<1||item.amount>1000000000||typeof item.date!=="string"||typeof item.category!=="string")throw new Error("收支資料格式不正確，已停止匯入。");
-   await addDocIfMissing("transactions",item.id,{type:item.type,amount:item.amount,category:item.category,date:item.date,note:typeof item.note==="string"?item.note.slice(0,200):"",createdBy:activeUser.uid,createdByName:displayName,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+   if(!item||!["income","expense","cardPayment","transfer"].includes(item.type)||!Number.isSafeInteger(item.amount)||item.amount<1||item.amount>1000000000||typeof item.date!=="string"||typeof item.category!=="string")throw new Error("收支資料格式不正確，已停止匯入。");
+   const sid=v=>typeof v==="string"?v.slice(0,100):"";
+   await addDocIfMissing("transactions",item.id,{type:item.type,amount:item.amount,category:item.category,paymentMethod:["cash","card","voucher","transfer"].includes(item.paymentMethod)?item.paymentMethod:"cash",accountId:sid(item.accountId),fromAccountId:sid(item.fromAccountId),toAccountId:sid(item.toAccountId),cardAccountId:sid(item.cardAccountId),date:item.date,note:typeof item.note==="string"?item.note.slice(0,200):"",createdBy:activeUser.uid,createdByName:displayName,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
   }
   for(const item of data.recurringItems){
    if(!item||item.kind!=="fixed"||item.type!=="expense"||!Number.isSafeInteger(item.amount)||item.amount<1||item.amount>1000000000||!["monthly","quarterly","yearly"].includes(item.cycle)||typeof item.nextDueDate!=="string"||typeof item.name!=="string")throw new Error("固定支出資料格式不正確，已停止匯入。");
-   await addDocIfMissing("recurringItems",item.id,{kind:"fixed",type:"expense",name:item.name.slice(0,60),amount:item.amount,category:String(item.category||"其他支出").slice(0,30),cycle:item.cycle,nextDueDate:item.nextDueDate.slice(0,10),note:typeof item.note==="string"?item.note.slice(0,200):"",active:item.active!==false,createdBy:activeUser.uid,createdByName:displayName,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+   await addDocIfMissing("recurringItems",item.id,{kind:"fixed",type:"expense",name:item.name.slice(0,60),amount:item.amount,category:String(item.category||"其他支出").slice(0,30),paymentMethod:["cash","card","voucher","transfer"].includes(item.paymentMethod)?item.paymentMethod:"cash",accountId:typeof item.accountId==="string"?item.accountId.slice(0,100):"",fromAccountId:"",toAccountId:"",cardAccountId:"",cycle:item.cycle,nextDueDate:item.nextDueDate.slice(0,10),note:typeof item.note==="string"?item.note.slice(0,200):"",active:item.active!==false,createdBy:activeUser.uid,createdByName:displayName,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
   }
   for(const item of data.budgets){
    if(!item||typeof item.month!=="string"||!/^\d{4}-\d{2}$/.test(item.month)||!Number.isSafeInteger(item.totalLimit)||item.totalLimit<0||item.totalLimit>1000000000)throw new Error("預算資料格式不正確，已停止匯入。");
@@ -900,8 +952,9 @@ async function saveBudget(event){
 
 function beginEditTransaction(item) {
   editingTransactionId = item.id;
-  $("transactionType").value = ["income","cardPayment"].includes(item.type) ? item.type : "expense"; $("recurringInlineFields").hidden = true;
-  $("transactionPaymentMethod").value = ["card","voucher"].includes(item.paymentMethod) ? item.paymentMethod : "cash";
+  $("transactionType").value = ["income","cardPayment","transfer"].includes(item.type) ? item.type : "expense"; $("recurringInlineFields").hidden = true;
+  $("transactionPaymentMethod").value = ["card","transfer"].includes(item.paymentMethod) ? item.paymentMethod : "cash";
+  refreshAccountOptions({accountId:item.accountId,fromAccountId:item.fromAccountId,toAccountId:item.toAccountId,cardAccountId:item.cardAccountId});
   $("transactionAmount").value = item.amount;
   renderTransactionCategoryOptions(item.category);
   setTxDateTime(item.date?.length === 10 ? item.date + "T00:00" : (item.date || localDateTimeValue()).slice(0,16));
@@ -929,7 +982,7 @@ function resetTransactionForm() {
   editingRecurringId = null;
   $("transactionForm").reset();
   setTxDateTime(localDateTimeValue());
-  $("transactionType").value = "expense"; $("recurringInlineFields").hidden = true;
+  $("transactionType").value = "expense"; $("recurringInlineFields").hidden = true; refreshAccountOptions();
   $("transactionFormTitle").textContent = "新增一筆收支";
   $("saveTransactionButton").textContent = "新增記錄";
   $("cancelEditTransactionButton").hidden = true;
@@ -952,7 +1005,7 @@ async function saveTransaction(event) {
     if(!/^\d{4}-\d{2}-\d{2}$/.test(nextDueDate)){setTransactionMessage("請選擇下次到期日。",true);return;}
     const button=$("saveTransactionButton");setBusy(button,true,editingRecurringId?"更新中…":"儲存中…");
     try{
-      const payload={kind:"fixed",type:"expense",name,amount,category:$("transactionCategory").value,paymentMethod:["card","voucher"].includes($("transactionPaymentMethod").value)?$("transactionPaymentMethod").value:"cash",cycle,nextDueDate,note,updatedAt:serverTimestamp()};
+      const af=txAccountFields();const payload={kind:"fixed",type:"expense",name,amount,category:$("transactionCategory").value,paymentMethod:af.paymentMethod,accountId:af.accountId,fromAccountId:"",toAccountId:"",cardAccountId:"",cycle,nextDueDate,note,updatedAt:serverTimestamp()};
       if(editingRecurringId){
         await updateDoc(doc(db,"families",activeFamilyId,"recurringItems",editingRecurringId),payload);
         setTransactionMessage("固定支出項目已更新。");
@@ -965,15 +1018,23 @@ async function saveTransaction(event) {
     finally{setBusy(button,false);if(!editingRecurringId)button.textContent="新增記錄";}
     return;
   }
+  const af=txAccountFields();
+  if($("transactionType").value==="transfer"&&(!af.fromAccountId||!af.toAccountId||af.fromAccountId===af.toAccountId)){setTransactionMessage("帳戶轉移請選不同的來源與目的帳戶。",true);return;}
   const payload = {
     type: $("transactionType").value,
     amount,
     category: $("transactionCategory").value,
-    paymentMethod: ["card","voucher"].includes($("transactionPaymentMethod").value) ? $("transactionPaymentMethod").value : "cash",
+    paymentMethod: af.paymentMethod,
+    accountId: af.accountId, fromAccountId: af.fromAccountId, toAccountId: af.toAccountId, cardAccountId: af.cardAccountId,
     date,
     note,
     updatedAt: serverTimestamp()
   };
+  if(af.accountId&&af.paymentMethod==="transfer")localStorage.setItem("lifehub-default-account",af.accountId);
+  if(af.accountId&&af.paymentMethod==="cash")localStorage.setItem("lifehub-default-cash",af.accountId);
+  if(af.paymentMethod==="card"&&af.accountId)localStorage.setItem("lifehub-default-card",af.accountId);
+  if(af.cardAccountId)localStorage.setItem("lifehub-default-card",af.cardAccountId);
+  await Promise.all([af.accountId,af.fromAccountId,af.toAccountId,af.cardAccountId].filter(Boolean).map(id=>ensureOpening(id,date)));
   const button = $("saveTransactionButton"); setBusy(button, true, "儲存中…");
   try {
     const write = editingTransactionId
@@ -1051,6 +1112,7 @@ async function openFinanceModule(view="add") {
     loadTransactions(activeFamilyId),
     loadRecurringItems(activeFamilyId),
     loadBudget(activeFamilyId),
+    loadFinanceAccounts(),
   ]);
   renderTransactions();
 }
@@ -1076,7 +1138,7 @@ function renderRecurringItems(){
   const row=document.createElement("article");row.className="recurring-item";const main=document.createElement("div");main.className="recurring-main";
   const title=document.createElement("strong");title.textContent=(item.name||"未命名項目")+" · "+formatTwd(item.amount);
   const status=document.createElement("span");status.className="recurring-status"+(item.active?"":" paused");status.textContent=item.active?"啟用中":"已暫停";title.append(status);
-  const small=document.createElement("small");small.textContent=("固定支出")+" · "+(item.type==="income"?"收入":"支出")+" · "+(item.paymentMethod==="card"?"信用卡":item.paymentMethod==="voucher"?"禮券":"現金")+" · "+({monthly:"每月",quarterly:"每季",yearly:"每年"}[item.cycle]||"週期未設定")+" · 下次到期："+(item.nextDueDate||"未設定")+(item.note?" · "+item.note:"");main.append(title,small);
+  const small=document.createElement("small");small.textContent=("固定支出")+" · "+(item.type==="income"?"收入":"支出")+" · "+paymentLabel(item.paymentMethod)+(accountName(item.accountId)?"："+accountName(item.accountId):"")+" · "+({monthly:"每月",quarterly:"每季",yearly:"每年"}[item.cycle]||"週期未設定")+" · 下次到期："+(item.nextDueDate||"未設定")+(item.note?" · "+item.note:"");main.append(title,small);
   const actions=document.createElement("div");actions.className="recurring-actions";
   const canManage=activeRole==="owner"||activeRole==="admin"||item.createdBy===activeUser?.uid;
   const toggle=document.createElement("button");toggle.type="button";toggle.textContent=item.active?"暫停":"恢復";toggle.addEventListener("click",()=>toggleRecurring(item));
@@ -1093,7 +1155,8 @@ function beginEditRecurring(item){
  renderTransactionCategoryOptions(item.category||"其他支出");
  $("transactionDate").value=(item.nextDueDate||localDateValue())+"T00:00";
  $("transactionNote").value=item.note||"";
- $("transactionPaymentMethod").value=["card","voucher"].includes(item.paymentMethod)?item.paymentMethod:"cash";
+ $("transactionPaymentMethod").value=["card","transfer"].includes(item.paymentMethod)?item.paymentMethod:"cash";
+ refreshAccountOptions({accountId:item.accountId});
  $("recurringName").value=item.name||"";
  $("recurringCycle").value=item.cycle||"monthly";
  $("recurringNextDate").value=item.nextDueDate||localDateValue();
@@ -1118,7 +1181,7 @@ async function generateRecurringTransactions(item,{auto=false}={}){
    if(!current.active||!current.nextDueDate||current.nextDueDate>today)return {advanced:false,created:false};
    const dueDate=current.nextDueDate,transactionId="rec_"+item.id+"_"+dueDate.replace(/-/g,""),transactionRef=doc(db,"families",familyId,"transactions",transactionId),existing=await tx.get(transactionRef);
    if(!existing.exists()){const displayName=($("profileName").value.trim()||activeUser.displayName||activeUser.email||"家庭成員").slice(0,40);
-    tx.set(transactionRef,{type:current.type,amount:current.amount,category:current.category,paymentMethod:["card","voucher"].includes(current.paymentMethod)?current.paymentMethod:"cash",date:dueDate,note:current.note||"",createdBy:activeUser.uid,createdByName:displayName,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});}
+    tx.set(transactionRef,{type:current.type,amount:current.amount,category:current.category,paymentMethod:["card","transfer"].includes(current.paymentMethod)?current.paymentMethod:"cash",accountId:current.accountId||"",fromAccountId:"",toAccountId:"",cardAccountId:"",date:dueDate,note:current.note||"",createdBy:activeUser.uid,createdByName:displayName,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});}
    tx.update(recurringRef,{nextDueDate:addRecurringCycle(dueDate,current.cycle),updatedAt:serverTimestamp()});return {advanced:true,created:!existing.exists()};});
   if(!result.advanced)break;advanced++;if(result.created)created++;}
   if(!auto){invalidateTransactions();await Promise.all([loadRecurringItems(familyId),loadTransactions(familyId)]);recurringMessage("已處理 "+advanced+" 個到期週期，新增 "+created+" 筆帳目；重複操作不會重複入帳。");}
@@ -1244,10 +1307,11 @@ $("accountMenuToggle").addEventListener("click", () => { $("accountModal").hidde
 $("closeAccountButton").addEventListener("click",()=>{ $("accountModal").hidden=true; $("accountMenuToggle").setAttribute("aria-expanded","false"); });
 $("accountModal").addEventListener("click",event=>{if(event.target.matches("[data-close-account]")){$("accountModal").hidden=true;$("accountMenuToggle").setAttribute("aria-expanded","false");}});
 
-$("transactionType").addEventListener("change",event=>{const fixed=event.target.value==="fixed";if(!fixed)editingRecurringId=null;$("recurringInlineFields").hidden=!fixed;renderTransactionCategoryOptions();if(fixed&&!editingRecurringId){$("recurringNextDate").value=($("transactionDate").value||localDateTimeValue()).slice(0,10);$("recurringName").value=$("transactionNote").value.trim();$("transactionFormTitle").textContent="新增一筆收支";$("saveTransactionButton").textContent="新增記錄";}});
+$("transactionType").addEventListener("change",event=>{const fixed=event.target.value==="fixed";if(!fixed)editingRecurringId=null;$("recurringInlineFields").hidden=!fixed;renderTransactionCategoryOptions();refreshAccountOptions();if(fixed&&!editingRecurringId){$("recurringNextDate").value=($("transactionDate").value||localDateTimeValue()).slice(0,10);$("recurringName").value=$("transactionNote").value.trim();$("transactionFormTitle").textContent="新增一筆收支";$("saveTransactionButton").textContent="新增記錄";}});
 $("transactionForm").addEventListener("submit", saveTransaction);
 $("cancelEditTransactionButton").addEventListener("click", resetTransactionForm);
 $("financeMonth").addEventListener("change", () => { loadTransactions(activeFamilyId); loadBudget(activeFamilyId); });
+$("transactionPaymentMethod").addEventListener("change",()=>refreshAccountOptions());
 $("financeRefreshButton").addEventListener("click", async () => { invalidateTransactions(); refreshActiveMembers(); await loadRecurringItems(activeFamilyId); await autoGenerateDueRecurring(activeFamilyId); loadTransactions(activeFamilyId); loadBudget(activeFamilyId); });
 $("budgetForm").addEventListener("submit",saveBudget);
 renderBudgetCategoryInputs();
@@ -1294,7 +1358,7 @@ $("exportXlsxButton").addEventListener("click", async () => {
     const XLSX=await loadXlsx();
     const month=$("financeMonth").value||localMonthValue(),range=monthRange(month);
     await ensureTransactionsRange(activeFamilyId,range.start,range.end);
-    const rows=transactions.filter(x=>(x.date||"").startsWith(month)).map(x=>({"日期":x.date,"收支類型":x.type==="income"?"收入":x.type==="cardPayment"?"繳卡費":"支出","分類":x.category||"未分類","付款方式":x.paymentMethod==="card"?"信用卡":x.paymentMethod==="voucher"?"禮券":"現金","金額":x.amount,"備註":x.note||"","建立者":memberDisplayName(x.createdBy,x.createdByName)}));
+    await loadFinanceAccounts();const rows=transactions.filter(x=>(x.date||"").startsWith(month)).map(x=>({"日期":x.date,"收支類型":txTypeLabel(x.type),"分類":x.category||"未分類","付款方式":paymentLabel(x.paymentMethod),"帳戶":x.type==="transfer"?accountName(x.fromAccountId)+"→"+accountName(x.toAccountId):accountName(x.accountId),"金額":x.amount,"備註":x.note||"","建立者":memberDisplayName(x.createdBy,x.createdByName)}));
     const sheet=XLSX.utils.json_to_sheet(rows);const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,sheet,"收支明細");XLSX.writeFile(book,"LifeHub_家庭收支_"+month+".xlsx");
   }catch(error){console.error(error);setTransactionMessage("Excel 匯出失敗，請確認網路後再試。",true);}
   finally{setBusy(button,false);}
@@ -1307,6 +1371,7 @@ addEventListener("online", async () => {
   document.dispatchEvent(new CustomEvent("lifehub-writes-synced"));
   if (activeFamilyId) { invalidateTransactions(); loadTransactions(activeFamilyId); }
 });
+refreshAccountOptions();
 showFinanceView("add");
 $("financeMonth").value = localMonthValue();
 $("themeToggle").addEventListener("click", () => {
