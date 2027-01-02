@@ -1,8 +1,8 @@
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {collection,doc,getDocs,addDoc,updateDoc,deleteDoc,serverTimestamp,query,where,orderBy,limit,startAfter,getCountFromServer,getAggregateFromServer,sum,deleteField} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import {auth,db} from "./firebase-init.js?v=20270102e";
-import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20270102e";
-import {computeBalances,assetValue,isLinkedAsset} from "./account-link.js?v=20270102e";
+import {auth,db} from "./firebase-init.js?v=20270102f";
+import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20270102f";
+import {computeBalances,assetValue,isLinkedAsset} from "./account-link.js?v=20270102f";
 const $=id=>document.getElementById(id);
 let user=null,profileName="",families=[],familyId="",members=[],notes=[],assets=[],vehicles=[],vehicleServices=[],fuelLogs=[],shoppingItems=[],savingsGoals=[],pocketPlaces=[],editIds={note:"",asset:"",vehicle:"",savings:""};
 // 延遲載入狀態：首頁只載摘要（count/彙總/最近一筆），完整清單點開模組才抓，
@@ -419,7 +419,7 @@ async function saveAsset(e){e.preventDefault();if(!familyId)return say("assetsMe
   if(!Number.isFinite(ob)||!/^\d{4}-\d{2}-\d{2}$/.test(od))return say("assetsMessage","帳戶請填起始餘額與起始日期，之後記帳自動連動餘額。",true);
   payload.openingBalance=ob;payload.openingDate=od;payload.amount=ob;
  }else if(editIds.asset){Object.assign(payload,{openingBalance:deleteField(),openingDate:deleteField()});}
- try{if(editIds.asset)await updateDoc(doc(db,"families",familyId,"assets",editIds.asset),payload);else await addDoc(familyCol("assets"),{...payload,createdBy:user.uid,createdByName:profileName||user.displayName||"家庭成員",createdAt:serverTimestamp()});resetAsset();await loadAssets();showAssetTab("details");say("assetsMessage","資產資料已儲存。");}catch(err){say("assetsMessage","儲存失敗："+(err.code||err.message),true);}}
+ const wasEditing=!!editIds.asset;try{if(editIds.asset)await updateDoc(doc(db,"families",familyId,"assets",editIds.asset),payload);else await addDoc(familyCol("assets"),{...payload,createdBy:user.uid,createdByName:profileName||user.displayName||"家庭成員",createdAt:serverTimestamp()});resetAsset();await loadAssets();say("assetsMessage",wasEditing?"資產資料已更新。":"資產資料已新增。");{let el=document.getElementById("lifeToast");if(!el){el=document.createElement("div");el.id="lifeToast";el.className="life-toast";document.body.append(el);}el.textContent=wasEditing?"✅ 更新成功":"✅ 新增成功";el.classList.add("show");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("show"),2200);}}catch(err){say("assetsMessage","儲存失敗："+(err.code||err.message),true);}}
 function resetAsset(){editIds.asset="";$("assetForm").reset();populateAssetOwners(user?.uid||"");$("assetKind").value="asset";formPriceManual=false;formPriceMeta={source:"",updatedAt:0};toggleStockFields();$("assetSaveButton").textContent="新增紀錄";$("assetCancelButton").hidden=true;}
 
 async function loadVehicles(resetServices=false){
