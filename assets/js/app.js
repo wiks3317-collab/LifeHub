@@ -3,16 +3,16 @@ import {
   doc, getDoc, setDoc, serverTimestamp, collection,
   getDocs, getDocsFromCache, writeBatch, query, where, deleteDoc, updateDoc, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "../../config/firebase-config.js?v=20270102i";
-import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20270102i";
-import { initFoodModule } from "./food.js?v=20270102i";
+import { firebaseConfig } from "../../config/firebase-config.js?v=20270102j";
+import { auth as sharedAuth, db as sharedDb } from "./firebase-init.js?v=20270102j";
+import { initFoodModule } from "./food.js?v=20270102j";
 import {
   loadSharedProfile, loadSharedFamilies, loadSharedMembers,
   clearSharedCache, invalidateFamilies, invalidateMembers, updateCachedProfileName,
-} from "./shared-data.js?v=20270102i";
-import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20270102i";
-import { shiftMonth, buildMonthlyReportData, renderMonthlyReportData } from "./monthly-report.js?v=20270102i";
-import { isAccountAsset, isCashAccount, isCardLiability, paymentLabel, txTypeLabel } from "./account-link.js?v=20270102i";
+} from "./shared-data.js?v=20270102j";
+import { monthRange, yearRange, nextDay, rangeCovered, mergeById } from "./range-utils.js?v=20270102j";
+import { shiftMonth, buildMonthlyReportData, renderMonthlyReportData } from "./monthly-report.js?v=20270102j";
+import { isAccountAsset, isCashAccount, isCardLiability, paymentLabel, txTypeLabel } from "./account-link.js?v=20270102j";
 
 
 const $ = id => document.getElementById(id);
@@ -921,7 +921,7 @@ async function importJsonBackup(file){
   for(const item of data.transactions){
    if(!item||!["income","expense","cardPayment","transfer"].includes(item.type)||!Number.isSafeInteger(item.amount)||item.amount<1||item.amount>1000000000||typeof item.date!=="string"||typeof item.category!=="string")throw new Error("收支資料格式不正確，已停止匯入。");
    const sid=v=>typeof v==="string"?v.slice(0,100):"";
-   await addDocIfMissing("transactions",item.id,{type:item.type,amount:item.amount,category:item.category,paymentMethod:["cash","card","voucher","transfer"].includes(item.paymentMethod)?item.paymentMethod:"cash",accountId:sid(item.accountId),fromAccountId:sid(item.fromAccountId),toAccountId:sid(item.toAccountId),cardAccountId:sid(item.cardAccountId),date:item.date,note:typeof item.note==="string"?item.note.slice(0,200):"",createdBy:activeUser.uid,createdByName:displayName,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+   await addDocIfMissing("transactions",item.id,{type:item.type,amount:item.amount,category:item.category,paymentMethod:["cash","card","voucher","transfer"].includes(item.paymentMethod)?item.paymentMethod:"cash",accountId:sid(item.accountId),fromAccountId:sid(item.fromAccountId),toAccountId:sid(item.toAccountId),cardAccountId:sid(item.cardAccountId),loanId:sid(item.loanId),loanKind:["scheduled","prepay"].includes(item.loanKind)?item.loanKind:"",principalPart:Number.isSafeInteger(item.principalPart)?item.principalPart:0,interestPart:Number.isSafeInteger(item.interestPart)?item.interestPart:0,date:item.date,note:typeof item.note==="string"?item.note.slice(0,200):"",createdBy:activeUser.uid,createdByName:displayName,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
   }
   for(const item of data.recurringItems){
    if(!item||item.kind!=="fixed"||item.type!=="expense"||!Number.isSafeInteger(item.amount)||item.amount<1||item.amount>1000000000||!["monthly","quarterly","yearly"].includes(item.cycle)||typeof item.nextDueDate!=="string"||typeof item.name!=="string")throw new Error("固定支出資料格式不正確，已停止匯入。");

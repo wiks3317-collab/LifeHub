@@ -1,8 +1,9 @@
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {collection,doc,getDocs,addDoc,updateDoc,deleteDoc,serverTimestamp,query,where,orderBy,limit,startAfter,getCountFromServer,getAggregateFromServer,sum,deleteField} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import {auth,db} from "./firebase-init.js?v=20270102i";
-import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20270102i";
-import {computeBalances,assetValue,isLinkedAsset} from "./account-link.js?v=20270102i";
+import {collection,doc,getDoc,getDocs,addDoc,setDoc,updateDoc,deleteDoc,serverTimestamp,query,where,orderBy,limit,startAfter,getCountFromServer,getAggregateFromServer,sum,deleteField} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {auth,db} from "./firebase-init.js?v=20270102j";
+import {loadSharedProfile,loadSharedFamilies,loadSharedMembers,clearSharedCache} from "./shared-data.js?v=20270102j";
+import {computeBalances,assetValue,isLinkedAsset,isAccountAsset} from "./account-link.js?v=20270102j";
+import {isLoanAsset,hasLoanTerms,monthlyPayment,nextSplit,remainingPeriods,addMonthsClamped,firstDueDate,loanState} from "./loan.js?v=20270102j";
 const $=id=>document.getElementById(id);
 let user=null,profileName="",families=[],familyId="",members=[],notes=[],assets=[],vehicles=[],vehicleServices=[],fuelLogs=[],shoppingItems=[],savingsGoals=[],pocketPlaces=[],editIds={note:"",asset:"",vehicle:"",savings:""};
 // 延遲載入狀態：首頁只載摘要（count/彙總/最近一筆），完整清單點開模組才抓，
@@ -10,7 +11,7 @@ let user=null,profileName="",families=[],familyId="",members=[],notes=[],assets=
 const PAGE_SIZE=30;
 let notesCursor=null,notesHasMore=false,notesLoaded=false;
 let notesSummary={count:0,pinned:0,latestTitle:""};
-let assetsLoaded=false;let linkedTxs=[],assetBalances=new Map();
+let assetsLoaded=false;let linkedTxs=[],assetBalances=new Map(),loanStates=new Map(),editingLoanOriginal=null,loanGenerating=false;
 let servicesCursor=null,servicesHasMore=false,servicesLoaded=false,serviceCount=0;
 function resetPaging(){notesCursor=null;notesHasMore=false;notesLoaded=false;assetsLoaded=false;servicesCursor=null;servicesHasMore=false;servicesLoaded=false;}
 const loaderSeq={families:0,members:0,notes:0,assets:0,vehicles:0,shopping:0,savings:0,pocket:0};
@@ -278,7 +279,36 @@ async function refreshAssetPrices(persist=true){
 function startAssetPriceTimer(){stopAssetPriceTimer();refreshAssetPrices();assetPriceTimer=setInterval(()=>{if(!document.hidden&&!$("assetsModal").hidden)refreshAssetPrices();},60000);}
 function stopAssetPriceTimer(){if(assetPriceTimer){clearInterval(assetPriceTimer);assetPriceTimer=null;}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&assetPriceTimer&&!$("assetsModal").hidden)refreshAssetPrices();});
+function populateLoanAccounts(selected=""){
+ const sel=$("loanAccount");if(!sel)return;
+ const accounts=assets.filter(isAccountAsset);
+ sel.replaceChildren(new Option("不連動（不扣帳戶）",""),...accounts.map(a=>new Option(a.name+"（"+a.category+"）",a.id)));
+ sel.value=accounts.some(a=>a.id===selected)?selected:(sel.value||"");
+}
+function loanFormPayment(){
+ const principal=Number($("loanPrincipal").value),rate=Number($("loanRate").value),term=Math.round(Number($("loanTermMonths").value)),balance=Number($("loanBalance").value),paid=Math.round(Number($("loanPaidPeriods").value)||0);
+ const orig=editingLoanOriginal;
+ if(orig&&Number(orig.loanMonthlyPayment)>0&&principal===Number(orig.loanPrincipal)&&term===Number(orig.loanTermMonths)){
+  if(rate===Number(orig.loanRate))return Number(orig.loanMonthlyPayment);
+  return monthlyPayment(balance||principal,rate,Math.max(1,term-paid)); // 浮動利率：以剩餘本金+剩餘期數重算，歷史不回溯
+ }
+ return monthlyPayment(principal,rate,term);
+}
+function updateLoanPreview(){
+ const principal=Number($("loanPrincipal").value),rate=Number($("loanRate").value),term=Math.round(Number($("loanTermMonths").value));
+ const balance=Number($("loanBalance").value)||principal,payDay=Math.round(Number($("loanPayDay").value)),start=$("loanStartDate").value;
+ const info=$("loanPreview");if(!info)return;
+ if(principal>0&&term>0&&balance>=0){
+  const payment=loanFormPayment(),split=nextSplit(balance,rate,payment),left=remainingPeriods(balance,rate,payment);
+  const nextDue=firstDueDate(start,payDay);
+  $("assetAmount").value=Math.round(balance);
+  info.textContent="月付金 "+money(payment)+"・下一期 "+(nextDue||"—")+"（本金 "+money(split.principalPart)+"＋利息 "+money(split.interestPart)+"）・剩餘約 "+left+" 期・預計還清 "+(nextDue?addMonthsClamped(nextDue,Math.max(0,left-1),payDay):"—")+"。到還款日開啟 LifeHub 自動產生還款，利息計支出、本金扣負債。";
+ }else info.textContent="本息攤還：到還款日開啟 LifeHub 自動產生還款紀錄，利息計支出、本金扣負債、扣款帳戶扣全額。";
+}
 function toggleStockFields(){const on=$("assetCategory").value==="股票／基金";$("assetStockFields").hidden=!on;if(on)updateStockPreview();
+ const loanOn=$("assetKind").value==="liability"&&$("assetCategory").value==="貸款";
+ $("assetLoanFields").hidden=!loanOn;
+ if(loanOn){populateLoanAccounts($("loanAccount").value);if(!$("loanStartDate").value)$("loanStartDate").value=new Date().toLocaleDateString("sv-SE");if(!$("loanPayDay").value)$("loanPayDay").value=new Date().getDate();updateLoanPreview();}
  const linked=($("assetKind").value==="asset"&&["銀行存款","現金"].includes($("assetCategory").value))||($("assetKind").value==="liability"&&$("assetCategory").value==="信用卡未繳");
  $("assetOpeningFields").hidden=!linked;
  if(linked&&!$("assetOpeningDate").value)$("assetOpeningDate").value=new Date().toLocaleDateString("sv-SE");
@@ -308,11 +338,76 @@ async function loadAssets(){const seq=nextLoaderSeq("assets"),uid=user?.uid,targ
  const s=await getDocs(query(collection(db,"families",targetFamilyId,"assets"),orderBy("updatedAt","desc")));
  if(!isCurrentLoader("assets",seq)||user?.uid!==uid||familyId!==targetFamilyId)return;
  assets=s.docs.map(d=>({id:d.id,...d.data()}));assetsLoaded=true;
- const openings=assets.filter(a=>isLinkedAsset(a)&&a.openingDate).map(a=>a.openingDate).sort();
- if(openings.length){try{const ts=await getDocs(query(collection(db,"families",targetFamilyId,"transactions"),where("date",">=",openings[0])));linkedTxs=ts.docs.map(d=>({id:d.id,...d.data()}));}catch(e){console.warn("載入連動記帳失敗",e);linkedTxs=[];}}
+ const openings=assets.filter(a=>isLinkedAsset(a)&&a.openingDate).map(a=>a.openingDate);
+ const loanDates=assets.filter(hasLoanTerms).map(a=>a.loanBalanceDate||a.loanStartDate).filter(Boolean);
+ const fromDate=[...openings,...loanDates].sort()[0];
+ if(fromDate){try{const ts=await getDocs(query(collection(db,"families",targetFamilyId,"transactions"),where("date",">=",fromDate)));linkedTxs=ts.docs.map(d=>({id:d.id,...d.data()}));}catch(e){console.warn("載入連動記帳失敗",e);linkedTxs=[];}}
  else linkedTxs=[];
  if(!isCurrentLoader("assets",seq)||user?.uid!==uid||familyId!==targetFamilyId)return;
- assetBalances=computeBalances(assets,linkedTxs);renderAssets();}
+ const created=await generateDueLoanPayments(targetFamilyId);
+ if(created>0&&fromDate){try{const ts=await getDocs(query(collection(db,"families",targetFamilyId,"transactions"),where("date",">=",fromDate)));linkedTxs=ts.docs.map(d=>({id:d.id,...d.data()}));}catch{}}
+ if(!isCurrentLoader("assets",seq)||user?.uid!==uid||familyId!==targetFamilyId)return;
+ assetBalances=computeBalances(assets,linkedTxs);
+ loanStates=new Map(assets.filter(hasLoanTerms).map(a=>[a.id,loanState(a,linkedTxs)]));
+ renderAssets();}
+// 貸款到期自動還款：利息一筆 expense（分類貸款利息）、本金一筆 transfer，
+// 確定性 ID loan_{id}_{日期}_i/_p 防重複；只產生到期未產生期數，並推進 loanNextDueDate。
+async function generateDueLoanPayments(targetFamilyId){
+ if(loanGenerating||!user)return 0;
+ const today=new Date().toLocaleDateString("sv-SE");
+ const dueLoans=assets.filter(a=>hasLoanTerms(a)&&a.loanNextDueDate&&a.loanNextDueDate<=today&&(a.createdBy===user.uid||a.ownerUid===user.uid));
+ if(!dueLoans.length)return 0;
+ loanGenerating=true;let created=0;
+ try{
+  // 「貸款利息」分類不存在時自動加入支出分類（需管理員權限，失敗不擋還款，月報表仍以交易分類顯示）
+  try{const setRef=doc(db,"families",targetFamilyId,"settings","finance");const setSnap=await getDoc(setRef);
+   if(setSnap.exists()){const data=setSnap.data();const cats=Array.isArray(data.expenseCategories)?data.expenseCategories:[];
+    if(!cats.includes("貸款利息")&&cats.length<30)await updateDoc(setRef,{expenseCategories:[...cats,"貸款利息"],updatedBy:user.uid,updatedAt:serverTimestamp()});}}catch(e){console.warn("貸款利息分類自動加入失敗",e);}
+  for(const loan of dueLoans){
+   let guard=0;
+   while(guard++<60){
+    const state=loanState(loan,linkedTxs);
+    if(state.balance<=0||!loan.loanNextDueDate||loan.loanNextDueDate>today)break;
+    const dueDate=loan.loanNextDueDate,split=nextSplit(state.balance,loan.loanRate,state.payment);
+    const base={loanId:loan.id,loanKind:"scheduled",date:dueDate,createdBy:user.uid,createdByName:profileName||user.displayName||"家庭成員",createdAt:serverTimestamp(),updatedAt:serverTimestamp()};
+    const intRef=doc(db,"families",targetFamilyId,"transactions","loan_"+loan.id+"_"+dueDate.replace(/-/g,"")+"_i");
+    const prinRef=doc(db,"families",targetFamilyId,"transactions","loan_"+loan.id+"_"+dueDate.replace(/-/g,"")+"_p");
+    const [intSnap,prinSnap]=await Promise.all([getDoc(intRef),getDoc(prinRef)]);
+    if(split.interestPart>0&&!intSnap.exists()){await setDoc(intRef,{...base,type:"expense",amount:split.interestPart,category:"貸款利息",paymentMethod:"transfer",accountId:loan.loanAccountId||"",fromAccountId:"",toAccountId:"",cardAccountId:"",principalPart:0,interestPart:split.interestPart,note:loan.name+" 第"+(state.paidPeriods+1)+"期利息"});created++;}
+    if(split.principalPart>0&&!prinSnap.exists()){await setDoc(prinRef,{...base,type:"transfer",amount:split.principalPart,category:"貸款還款",paymentMethod:"transfer",accountId:"",fromAccountId:loan.loanAccountId||"",toAccountId:loan.id,cardAccountId:"",principalPart:split.principalPart,interestPart:0,note:loan.name+" 第"+(state.paidPeriods+1)+"期本金"});created++;}
+    // 本機先補上剛產生的紀錄，讓下一期拆分正確
+    if(split.interestPart>0&&!linkedTxs.some(t=>t.id===intRef.id))linkedTxs.push({id:intRef.id,...base,type:"expense",amount:split.interestPart,category:"貸款利息",paymentMethod:"transfer",accountId:loan.loanAccountId||"",principalPart:0,interestPart:split.interestPart});
+    if(split.principalPart>0&&!linkedTxs.some(t=>t.id===prinRef.id))linkedTxs.push({id:prinRef.id,...base,type:"transfer",amount:split.principalPart,category:"貸款還款",paymentMethod:"transfer",fromAccountId:loan.loanAccountId||"",toAccountId:loan.id,principalPart:split.principalPart,interestPart:0});
+    const nextDue=split.balanceAfter>0?addMonthsClamped(dueDate,1,loan.loanPayDay):"";
+    loan.loanNextDueDate=nextDue;
+    await updateDoc(doc(db,"families",targetFamilyId,"assets",loan.id),{loanNextDueDate:nextDue,amount:split.balanceAfter,updatedBy:user.uid,updatedAt:serverTimestamp()}).catch(e=>console.warn("貸款下期日期更新失敗",e));
+    if(split.balanceAfter<=0)break;
+   }
+  }
+ }catch(e){console.warn("貸款自動還款失敗",e);}
+ finally{loanGenerating=false;}
+ if(created>0){let el=document.getElementById("lifeToast");if(!el){el=document.createElement("div");el.id="lifeToast";el.className="life-toast";document.body.append(el);}el.textContent="✅ 已自動產生貸款還款紀錄";el.classList.add("show");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("show"),2200);}
+ return created;
+}
+async function prepayLoan(loan){
+ const state=loanStates.get(loan.id)||loanState(loan,linkedTxs);
+ if(state.balance<=0)return;
+ const amountText=prompt("提前還款金額（剩餘本金 "+money(state.balance)+"，月付不變、期數縮短）",String(Math.min(state.balance,state.payment||state.balance)));
+ if(amountText===null)return;
+ const amount=Math.round(Number(amountText));
+ if(!(amount>0)||amount>state.balance)return say("assetsMessage","提前還款金額需介於 1 與剩餘本金之間。",true);
+ const date=prompt("提前還款日期（YYYY-MM-DD）",new Date().toLocaleDateString("sv-SE"));
+ if(date===null)return;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return say("assetsMessage","日期格式不正確。",true);
+ const accounts=assets.filter(isAccountAsset);
+ let accountId=loan.loanAccountId||"";
+ if(accounts.length>1){const pick=prompt("扣款帳戶編號：\n"+accounts.map((a,i)=>(i+1)+". "+a.name).join("\n"),String(Math.max(1,accounts.findIndex(a=>a.id===accountId)+1)));if(pick===null)return;accountId=accounts[Math.round(Number(pick))-1]?.id||accountId;}
+ else if(accounts.length===1)accountId=accounts[0].id;
+ try{
+  await addDoc(familyCol("transactions"),{type:"transfer",amount,category:"貸款還款",paymentMethod:"transfer",accountId:"",fromAccountId:accountId||"",toAccountId:loan.id,cardAccountId:"",loanId:loan.id,loanKind:"prepay",principalPart:amount,interestPart:0,date,note:loan.name+" 提前還款",createdBy:user.uid,createdByName:profileName||user.displayName||"家庭成員",createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+  await loadAssets();say("assetsMessage","提前還款已記錄，剩餘本金已扣除、期數縮短。");
+ }catch(err){say("assetsMessage","提前還款失敗："+(err.code||err.message),true);}
+}
 
 // ── 資產分頁／篩選排序／報表 ──
 const ASSET_TABS={details:"assetViewDetails",add:"assetViewAdd",savings:"assetViewSavings",report:"assetViewReport"};
@@ -333,7 +428,7 @@ function restoreAssetFilter(){
  if(saved.sort)$("assetSort").value=saved.sort;
 }
 const assetOwnerKey=x=>x.ownerUid||x.createdBy||"";
-const assetDisplayValue=x=>isLinkedAsset(x)?assetValue(x,assetBalances):assetValueTwd(x);
+const assetDisplayValue=x=>hasLoanTerms(x)?(loanStates.get(x.id)?.balance??loanState(x,linkedTxs).balance):isLinkedAsset(x)?assetValue(x,assetBalances):assetValueTwd(x);
 const assetUpdatedMs=x=>{const t=x.updatedAt;if(!t)return 0;if(typeof t.toMillis==="function")return t.toMillis();if(t.seconds)return t.seconds*1000;return Date.parse(t)||0;};
 function populateAssetOwnerFilter(selected){
  const sel=$("assetFilterOwner");if(!sel)return;
@@ -420,6 +515,20 @@ function renderAssetReport(){
  const stockMap=new Map();
  assetList.filter(isStockAsset).forEach(x=>{const key=(x.market||"TW")+"|"+String(x.symbol).trim().toUpperCase();const cur=stockMap.get(key)||{name:String(x.symbol).trim().toUpperCase()+" "+(x.name||""),value:0};cur.value+=Math.max(0,assetDisplayValue(x));stockMap.set(key,cur);});
  renderDonut("assetReportStockChart","assetReportStockLegend",[...stockMap.values()],"尚無股票／基金資料。",assetList.reduce((sum,x)=>sum+Math.max(0,assetDisplayValue(x)),0));
+ const loanHost=$("assetReportLoan");
+ if(loanHost){loanHost.replaceChildren();const loans=liabList.filter(hasLoanTerms);
+  if(!loans.length)loanHost.innerHTML='<p class="life-empty">尚無貸款資料。</p>';
+  else{let totalBalance=0,totalMonthly=0,totalInterestPaid=0,totalInterestLeft=0;
+   loans.forEach(x=>{const st=loanStates.get(x.id)||loanState(x,linkedTxs);totalBalance+=st.balance;totalMonthly+=st.balance>0?st.payment:0;totalInterestPaid+=st.interestPaid;totalInterestLeft+=st.interestLeft;
+    const row=document.createElement("div");row.className="loan-report-row";
+    const head=document.createElement("div");head.className="budget-progress-head";
+    const nm=document.createElement("strong");nm.textContent=x.name;const amt=document.createElement("span");amt.textContent="剩餘 "+money(st.balance)+"・月付 "+money(st.payment);
+    head.append(nm,amt);
+    const track=document.createElement("div");track.className="budget-progress-track";const fill=document.createElement("span");fill.className="budget-progress-fill";fill.style.width=st.progressPct.toFixed(1)+"%";track.append(fill);
+    const sm=document.createElement("small");sm.textContent="已還本金 "+st.progressPct.toFixed(1)+"%・下一期 "+(st.nextDue||"—")+"・預計還清 "+(st.payoffDate||"—")+"・已繳利息 "+money(st.interestPaid)+"・剩餘利息估 "+money(st.interestLeft);
+    row.append(head,track,sm);loanHost.append(row);});
+   const sum=document.createElement("p");sum.className="field-hint";sum.textContent="貸款合計：剩餘本金 "+money(totalBalance)+"・每月還款 "+money(totalMonthly)+"・已繳利息 "+money(totalInterestPaid)+"・剩餘利息估 "+money(totalInterestLeft);
+   loanHost.append(sum);}}
  const a=assetList.reduce((s,x)=>s+assetDisplayValue(x),0),l=liabList.reduce((s,x)=>s+assetDisplayValue(x),0);
  renderDonut("assetReportBalanceChart","assetReportBalanceLegend",[{name:"資產",value:Math.max(0,a)},{name:"負債",value:Math.max(0,l)}],"尚無資產或負債資料。");
 }
@@ -439,7 +548,17 @@ function renderSingleAssetCard(x){
  card.append(top,meta);
  if(isLinkedAsset(x)){const sm=document.createElement("small");const b=assetBalances.get(x.id);sm.textContent=b&&b.linked?("🔗 記帳連動・起始 "+money(b.opening)+"（"+x.openingDate+"）・本月進 "+money(b.monthIn)+"／出 "+money(b.monthOut)):"尚未啟用連動：編輯儲存起始餘額後，記帳會自動更新餘額";sm.style.fontWeight="700";card.append(sm);}
  if(isStockAsset(x)){const sm=document.createElement("small");const pf=assetProfit(x);sm.textContent=assetStockMetaText(x);if(pf)sm.style.color=pf.amount>=0?"#d64545":"#2e9e5b";sm.style.fontWeight="700";card.append(sm);}
- card.append(recordActions(()=>editAsset(x),()=>removeRecord("assets",x.id,"資產紀錄")));
+ if(hasLoanTerms(x)){const st=loanStates.get(x.id)||loanState(x,linkedTxs);
+  const sm=document.createElement("small");sm.style.fontWeight="700";
+  sm.textContent=st.balance>0?("🏦 剩餘本金 "+money(st.balance)+"・月付 "+money(st.payment)+"・下一期 "+st.nextDue+"（本金 "+money(st.nextSplit.principalPart)+"＋利息 "+money(st.nextSplit.interestPart)+"）・已繳 "+st.paidPeriods+" 期／剩 "+st.periodsLeft+" 期・預計還清 "+st.payoffDate+"・已繳利息 "+money(st.interestPaid)):"🏦 貸款已還清・已繳利息 "+money(st.interestPaid);
+  const track=document.createElement("div");track.className="budget-progress-track loan-progress";
+  const fill=document.createElement("span");fill.className="budget-progress-fill";fill.style.width=st.progressPct.toFixed(1)+"%";track.append(fill);
+  const pct=document.createElement("small");pct.textContent="已還本金 "+st.progressPct.toFixed(1)+"%（"+money(Math.max(0,(Number(x.loanPrincipal)||0)-st.balance))+"／"+money(x.loanPrincipal)+"）・年利率 "+x.loanRate+"%";
+  card.append(sm,track,pct);
+ }
+ const actions=recordActions(()=>editAsset(x),()=>removeRecord("assets",x.id,"資產紀錄"));
+ if(hasLoanTerms(x)&&(loanStates.get(x.id)?.balance??1)>0){const b=document.createElement("button");b.type="button";b.className="text-button";b.textContent="提前還款";b.addEventListener("click",()=>prepayLoan(x));actions.prepend(b);}
+ card.append(actions);
  return card;
 }
 function renderStockGroupCard(row){
@@ -481,20 +600,34 @@ function renderAssets(){
  else if(!rows.length)host.innerHTML='<p class="life-empty">沒有符合篩選條件的紀錄。</p>';
  if(!$("assetViewReport")?.hidden)renderAssetReport();
 }
-function editAsset(x){editIds.asset=x.id;populateAssetOwners(x.ownerUid||x.createdBy||user?.uid||"");$("assetName").value=x.name;$("assetKind").value=x.kind;$("assetCategory").value=x.category||"其他";$("assetAmount").value=x.amount;$("assetInstitution").value=x.institution||"";$("assetNote").value=x.note||"";$("assetMarket").value=x.market||"TW";$("assetSymbol").value=x.symbol||"";$("assetShares").value=x.shares??"";$("assetBuyPrice").value=x.buyPrice??"";$("assetCurrentPrice").value=x.currentPrice??"";$("assetOpeningBalance").value=x.openingBalance??x.amount??"";$("assetOpeningDate").value=x.openingDate||"";formPriceManual=x.priceSource==="手動";formPriceMeta={source:x.priceSource||"",updatedAt:x.priceUpdatedAt||0};toggleStockFields();updateStockPreview();$("assetSaveButton").textContent="儲存修改";$("assetCancelButton").hidden=false;showAssetTab("add");}
+function editAsset(x){editIds.asset=x.id;populateAssetOwners(x.ownerUid||x.createdBy||user?.uid||"");$("assetName").value=x.name;$("assetKind").value=x.kind;$("assetCategory").value=x.category||"其他";$("assetAmount").value=x.amount;$("assetInstitution").value=x.institution||"";$("assetNote").value=x.note||"";$("assetMarket").value=x.market||"TW";$("assetSymbol").value=x.symbol||"";$("assetShares").value=x.shares??"";$("assetBuyPrice").value=x.buyPrice??"";$("assetCurrentPrice").value=x.currentPrice??"";$("assetOpeningBalance").value=x.openingBalance??x.amount??"";$("assetOpeningDate").value=x.openingDate||"";formPriceManual=x.priceSource==="手動";formPriceMeta={source:x.priceSource||"",updatedAt:x.priceUpdatedAt||0};
+ editingLoanOriginal=hasLoanTerms(x)?{...x}:null;
+ $("loanPrincipal").value=x.loanPrincipal??"";$("loanRate").value=x.loanRate??"";$("loanTermMonths").value=x.loanTermMonths??"";$("loanPayDay").value=x.loanPayDay??"";$("loanStartDate").value=x.loanStartDate||"";$("loanBalance").value=hasLoanTerms(x)?(loanStates.get(x.id)?.balance??x.loanBalance??x.amount):(x.amount??"");$("loanPaidPeriods").value=hasLoanTerms(x)?(loanStates.get(x.id)?.paidPeriods??x.loanPaidPeriods??0):"";
+ toggleStockFields();populateLoanAccounts(x.loanAccountId||"");updateStockPreview();updateLoanPreview();$("assetSaveButton").textContent="儲存修改";$("assetCancelButton").hidden=false;showAssetTab("add");}
 async function saveAsset(e){e.preventDefault();if(!familyId)return say("assetsMessage","請先建立或加入家庭空間。",true);const amount=Number($("assetAmount").value);if(!Number.isFinite(amount)||amount<0)return say("assetsMessage","請輸入有效金額。",true);const ownerUid=$("assetOwner").value||user.uid;const payload={name:$("assetName").value.trim(),kind:$("assetKind").value,category:$("assetCategory").value,amount,institution:$("assetInstitution").value.trim(),note:$("assetNote").value.trim(),ownerUid,ownerName:memberDisplayName(ownerUid,ownerUid===user.uid?(profileName||user.displayName||"家庭成員"):"家庭成員"),updatedBy:user.uid,updatedAt:serverTimestamp()};if(!payload.name)return;
  if(payload.category==="股票／基金"){const market=$("assetMarket").value,symbol=$("assetSymbol").value.trim().toUpperCase(),shares=Number($("assetShares").value),buyPrice=Number($("assetBuyPrice").value),currentPrice=Number($("assetCurrentPrice").value);
   if(!symbol||!(shares>0)||!(buyPrice>=0)||!(currentPrice>0))return say("assetsMessage","股票／基金請填代號、股數、購買價格與現價（現價可按立即抓現價或手動填）。",true);
   Object.assign(payload,{market,symbol,shares,buyPrice,currentPrice,priceSource:formPriceManual||market==="FUND"?"手動":(formPriceMeta.source||"手動"),priceUpdatedAt:formPriceMeta.updatedAt||Date.now()});
   payload.amount=assetValueTwd(payload);
  }else if(editIds.asset){Object.assign(payload,{market:deleteField(),symbol:deleteField(),shares:deleteField(),buyPrice:deleteField(),currentPrice:deleteField(),priceSource:deleteField(),priceUpdatedAt:deleteField()});}
+ const isLoan=payload.kind==="liability"&&payload.category==="貸款";
+ if(isLoan){
+  const principal=Math.round(Number($("loanPrincipal").value)),rate=Number($("loanRate").value),term=Math.round(Number($("loanTermMonths").value)),payDay=Math.round(Number($("loanPayDay").value)),start=$("loanStartDate").value;
+  const balance=Math.round(Number($("loanBalance").value)||principal),paid=Math.max(0,Math.round(Number($("loanPaidPeriods").value)||0));
+  if(!(principal>0)||!(rate>=0&&rate<=100)||!(term>0&&term<=600)||!(payDay>=1&&payDay<=31)||!/^\d{4}-\d{2}-\d{2}$/.test(start)||balance<0||balance>principal)return say("assetsMessage","貸款請填總額、年利率、總期數、還款日、開始日期與目前剩餘本金（不可大於總額）。",true);
+  const payment=loanFormPayment();
+  let nextDue=balance>0?addMonthsClamped(firstDueDate(start,payDay),paid,payDay):"";
+  if(editingLoanOriginal?.loanNextDueDate&&nextDue&&editingLoanOriginal.loanNextDueDate>nextDue)nextDue=editingLoanOriginal.loanNextDueDate;
+  Object.assign(payload,{loanPrincipal:principal,loanRate:rate,loanTermMonths:term,loanPayDay:payDay,loanStartDate:start,loanBalance:balance,loanBalanceDate:nextDue?addMonthsClamped(nextDue,-1,payDay):start,loanAccountId:$("loanAccount").value||"",loanMonthlyPayment:payment,loanNextDueDate:nextDue,loanPaidPeriods:paid,loanInterestPaidBase:editingLoanOriginal?((loanStates.get(editIds.asset)?.interestPaid??(Number(editingLoanOriginal.loanInterestPaidBase)||0))):0});
+  payload.amount=balance;
+ }else if(editIds.asset){Object.assign(payload,{loanPrincipal:deleteField(),loanRate:deleteField(),loanTermMonths:deleteField(),loanPayDay:deleteField(),loanStartDate:deleteField(),loanBalance:deleteField(),loanBalanceDate:deleteField(),loanAccountId:deleteField(),loanMonthlyPayment:deleteField(),loanNextDueDate:deleteField(),loanPaidPeriods:deleteField(),loanInterestPaidBase:deleteField()});}
  const linked=(payload.kind==="asset"&&["銀行存款","現金"].includes(payload.category))||(payload.kind==="liability"&&payload.category==="信用卡未繳");
  if(linked){const ob=Number($("assetOpeningBalance").value),od=$("assetOpeningDate").value;
   if(!Number.isFinite(ob)||!/^\d{4}-\d{2}-\d{2}$/.test(od))return say("assetsMessage","帳戶請填起始餘額與起始日期，之後記帳自動連動餘額。",true);
   payload.openingBalance=ob;payload.openingDate=od;payload.amount=ob;
  }else if(editIds.asset){Object.assign(payload,{openingBalance:deleteField(),openingDate:deleteField()});}
  const wasEditing=!!editIds.asset;try{if(editIds.asset)await updateDoc(doc(db,"families",familyId,"assets",editIds.asset),payload);else await addDoc(familyCol("assets"),{...payload,createdBy:user.uid,createdByName:profileName||user.displayName||"家庭成員",createdAt:serverTimestamp()});resetAsset();await loadAssets();say("assetsMessage",wasEditing?"資產資料已更新。":"資產資料已新增。");{let el=document.getElementById("lifeToast");if(!el){el=document.createElement("div");el.id="lifeToast";el.className="life-toast";document.body.append(el);}el.textContent=wasEditing?"✅ 更新成功":"✅ 新增成功";el.classList.add("show");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("show"),2200);}}catch(err){say("assetsMessage","儲存失敗："+(err.code||err.message),true);}}
-function resetAsset(){editIds.asset="";$("assetForm").reset();populateAssetOwners(user?.uid||"");$("assetKind").value="asset";formPriceManual=false;formPriceMeta={source:"",updatedAt:0};toggleStockFields();$("assetSaveButton").textContent="新增紀錄";$("assetCancelButton").hidden=true;}
+function resetAsset(){editIds.asset="";editingLoanOriginal=null;$("assetForm").reset();populateAssetOwners(user?.uid||"");$("assetKind").value="asset";formPriceManual=false;formPriceMeta={source:"",updatedAt:0};toggleStockFields();$("assetSaveButton").textContent="新增紀錄";$("assetCancelButton").hidden=true;}
 
 async function loadVehicles(resetServices=false){
  const seq=nextLoaderSeq("vehicles"),uid=user?.uid,targetFamilyId=familyId;
@@ -619,6 +752,7 @@ restoreAssetFilter();
 $("assetCancelButton").addEventListener("click",()=>{resetAsset();showAssetTab("details");});
 wireModal("vehiclesModal","vehiclesCloseButton","vehicleForm",()=>loadVehicles(true),"vehiclesRefreshButton");
 $("assetCategory").addEventListener("change",()=>{toggleStockFields();updateStockFormFromQuote();});$("assetKind").addEventListener("change",toggleStockFields);toggleStockFields();
+["loanPrincipal","loanRate","loanTermMonths","loanPayDay","loanStartDate","loanBalance","loanPaidPeriods"].forEach(id=>$(id).addEventListener("input",updateLoanPreview));
 $("assetMarket").addEventListener("change",()=>{formPriceManual=false;updateStockFormFromQuote();});
 let symbolTimer=null;$("assetSymbol").addEventListener("input",()=>{formPriceManual=false;clearTimeout(symbolTimer);symbolTimer=setTimeout(()=>updateStockFormFromQuote(),600);});
 ["assetShares","assetBuyPrice"].forEach(id=>$(id).addEventListener("input",updateStockPreview));
