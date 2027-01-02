@@ -436,7 +436,7 @@ service cloud.firestore {
 
       match /assets/{assetId} {
         function validAsset(data) {
-          return data.keys().hasOnly(['name','kind','category','amount','institution','note','market','symbol','shares','buyPrice','currentPrice','priceSource','priceUpdatedAt','openingBalance','openingDate','loanPrincipal','loanRate','loanTermMonths','loanPayDay','loanStartDate','loanBalance','loanBalanceDate','loanAccountId','loanMonthlyPayment','loanNextDueDate','loanPaidPeriods','loanInterestPaidBase','currency','foreignAmount','exchangeRate','rateSource','rateUpdatedAt','ownerUid','ownerName','createdBy','createdByName','updatedBy','createdAt','updatedAt'])
+          return data.keys().hasOnly(['name','kind','category','amount','institution','note','market','symbol','shares','buyPrice','buyTotal','buyPriceMode','buyCurrency','buyExchangeRate','currentExchangeRate','currentPrice','priceSource','priceUpdatedAt','openingBalance','openingDate','loanPrincipal','loanRate','loanTermMonths','loanPayDay','loanStartDate','loanBalance','loanBalanceDate','loanAccountId','loanMonthlyPayment','loanNextDueDate','loanPaidPeriods','loanInterestPaidBase','currency','foreignAmount','foreignBuyCostTWD','exchangeRate','rateSource','rateUpdatedAt','ownerUid','ownerName','createdBy','createdByName','updatedBy','createdAt','updatedAt'])
             && data.keys().hasAll(['name','kind','category','amount','institution','note','createdBy','updatedBy','createdAt','updatedAt'])
             && data.name is string && data.name.size() > 0 && data.name.size() <= 80
             && data.kind in ['asset','liability']
@@ -448,6 +448,11 @@ service cloud.firestore {
             && (!('symbol' in data) || (data.symbol is string && data.symbol.size() <= 20))
             && (!('shares' in data) || ((data.shares is int || data.shares is float) && data.shares >= 0 && data.shares <= 1000000000))
             && (!('buyPrice' in data) || ((data.buyPrice is int || data.buyPrice is float) && data.buyPrice >= 0 && data.buyPrice <= 100000000))
+            && (!('buyTotal' in data) || ((data.buyTotal is int || data.buyTotal is float) && data.buyTotal >= 0 && data.buyTotal <= 1000000000000))
+            && (!('buyPriceMode' in data) || data.buyPriceMode in ['unit','total'])
+            && (!('buyCurrency' in data) || data.buyCurrency in ['TWD','USD','EUR','JPY','GBP','AUD','CAD','NZD','CHF','CNY','HKD','KRW','SGD','THB','MYR','PHP','IDR','VND','INR','MOP'])
+            && (!('buyExchangeRate' in data) || ((data.buyExchangeRate is int || data.buyExchangeRate is float) && data.buyExchangeRate > 0 && data.buyExchangeRate <= 100000))
+            && (!('currentExchangeRate' in data) || ((data.currentExchangeRate is int || data.currentExchangeRate is float) && data.currentExchangeRate > 0 && data.currentExchangeRate <= 100000))
             && (!('currentPrice' in data) || ((data.currentPrice is int || data.currentPrice is float) && data.currentPrice >= 0 && data.currentPrice <= 100000000))
             && (!('priceSource' in data) || (data.priceSource is string && data.priceSource.size() <= 20))
             && (!('priceUpdatedAt' in data) || data.priceUpdatedAt is int)
@@ -467,6 +472,7 @@ service cloud.firestore {
             && (!('loanInterestPaidBase' in data) || ((data.loanInterestPaidBase is int || data.loanInterestPaidBase is float) && data.loanInterestPaidBase >= 0 && data.loanInterestPaidBase <= 100000000000))
             && (!('currency' in data) || data.currency in ['USD','EUR','JPY','GBP','AUD','CAD','NZD','CHF','CNY','HKD','KRW','SGD','THB','MYR','PHP','IDR','VND','INR','MOP'])
             && (!('foreignAmount' in data) || ((data.foreignAmount is int || data.foreignAmount is float) && data.foreignAmount >= 0 && data.foreignAmount <= 1000000000000))
+            && (!('foreignBuyCostTWD' in data) || ((data.foreignBuyCostTWD is int || data.foreignBuyCostTWD is float) && data.foreignBuyCostTWD > 0 && data.foreignBuyCostTWD <= 100000000000))
             && (!('exchangeRate' in data) || ((data.exchangeRate is int || data.exchangeRate is float) && data.exchangeRate > 0 && data.exchangeRate <= 100000))
             && (!('rateSource' in data) || (data.rateSource is string && data.rateSource.size() <= 20))
             && (!('rateUpdatedAt' in data) || data.rateUpdatedAt is int)
